@@ -69,7 +69,7 @@ export function ExpandText({ paragraphs, portrait }: { paragraphs: IntroPara[]; 
           onMouseEnter={flood}
           onMouseLeave={flood}
         >
-          {seg.text}
+          <span className="hl-t">{seg.text}</span>
         </button>
       );
     });

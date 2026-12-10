@@ -43,7 +43,7 @@
    pointer enters. */
 .hl {
   position: relative; isolation: isolate; display: inline-block; cursor: pointer; white-space: nowrap;
-  border: 0; border-radius: 999px; padding: 0 .38em; margin: 0 .02em;
+  border: 0; border-radius: 999px; padding: 0 .46em; margin: 0 .02em;
   font: inherit; line-height: 1.3; letter-spacing: inherit; color: inherit;
   --tint: color-mix(in srgb, var(--c) 26%, rgba(255, 255, 255, .55));
   --rim: color-mix(in srgb, var(--c) 45%, transparent);
@@ -60,7 +60,10 @@
   transition: color .26s var(--ease-out), box-shadow .2s ease, transform .2s var(--ease-spring);
 }
 /* The lens: the word grows a touch under the glass. */
-.hl:hover { transform: scale(1.06); }
+.hl-t { display: inline-block; padding: .06em .38em; margin: -.06em -.38em; transform: scale(1.05); transition: transform .26s var(--ease-spring); }
+.hl:hover .hl-t { transform: scale(1.07); }
+.lens .hl-t { filter: url(#hl-lens); }
+.lens-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
 /* Pressed: the bubble gives a little before it turns into plain text. */
 .hl:active { transform: scale(.98); box-shadow: inset 0 1px 3px rgba(20, 20, 19, .2), inset 0 0 0 1px var(--rim); }
 .hl.n { --tint: rgba(20, 20, 19, .07); --rim: rgba(20, 20, 19, .16); }
@@ -102,7 +105,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   .xw, .xpp, .hl, .hl::before, .portrait img, .now-item { transition: none !important; }
-  .hl:hover, .hl:active { transform: none; }
+  .hl:active { transform: none; }
+  .hl:hover .hl-t { transform: scale(1.05); }
+  .hl-t { transition: none; }
   .now-item:hover { transform: none; }
   .xpp { filter: none !important; }
   .portrait:hover img { transform: none; }
