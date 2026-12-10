@@ -1,6 +1,6 @@
 # johnrubino.design — portfolio beta
 
-The home page of John Rubino's portfolio: a light sidebar and one content column, in a **simple modern skeuomorphic** system (after Cofounder): a warm neutral palette, objects set in recessed trays, icons in raised tiles, and depth that shows state. Each body of work (FoWA, FPL, PPR, Labs, Writing) keeps a short code and a small accent colour.
+John Rubino's portfolio: five pages (Home, Labs, About, Writing, Resume, matching the live site's navigation), each a light sidebar and one content column, in a **simple modern skeuomorphic** system (after Cofounder): a warm neutral palette, objects set in recessed trays, icons in raised tiles, and depth that shows state. Each body of work (FoWA, FPL, PPR, Labs, Writing) keeps a short code and a small accent colour.
 
 The v5 brief's transit-map identity (dark rail, line map, train) was retired at John's request; it's in git history before this change, and `../design/v5/` keeps its reference and map generator.
 
@@ -61,9 +61,25 @@ grep -rn "TODO(john)" src index.html
 
 ---
 
+## Pages
+
+| Page | Path | Content |
+|---|---|---|
+| Home | `/` | Intro, Currently shipping for, How I AI, Every stop (`src/content/home.ts`) |
+| Labs | `/labs` | Three projects and the Navori story, which opens in place |
+| About | `/about` | John's about page (replaces the link out to the old site) |
+| Writing | `/writing` | The latest Design Thinker posts |
+| Resume | `/resume` | Experience and a PDF download (`public/john-rubino-resume.pdf`) |
+
+Routes live in `src/routes.ts`. `npm run build` prerenders each page to its own file (`index.html`, `labs.html`, …); Vercel serves them at clean paths (`cleanUrls` in `vercel.json`). Links between pages are ordinary links, so there's no client-side router.
+
+**Copy is John's, verbatim.** About, Labs (including the Navori story), Writing and Resume copy were extracted from the live johnrubino.design pages into `src/content/pages/*.json` by `scripts/extract-live-pages.py` and `scripts/extract-navori.py`. Edit the JSON directly, or re-run the scripts after changing the live pages (see the notes at the top of each script).
+
+**Writing posts:** `npm run build` first runs `scripts/fetch-posts.mjs`, which writes the latest 12 posts from `johnrubino.substack.com/feed` to `src/content/posts.generated.json` (git-ignored). If the feed can't be reached, the page lists the essays already linked on Home (`src/content/posts.ts`).
+
 ## The sidebar
 
-`src/components/Sidebar.tsx` lists the bodies of work in groups (Case studies, Labs, Design Thinker), then Timetable. Items come from `src/content/lines.ts`; the groups are a small array at the top of the component. Each item sits flat in its sheet and lifts on hover or focus, and a preview card appears beside the sidebar. On phones the sidebar becomes a sticky bar with a sideways-scrolling strip of chips.
+`src/components/Sidebar.tsx` is the site navigation: Home, Labs, About, Writing and Resume (from `src/routes.ts`), with the current page raised, then the three case studies (from `src/content/lines.ts`), which land on their Every stop rows on Home. Items sit flat in the sheet and lift on hover or focus; hovering a case study shows a preview card beside the sidebar. On phones the sidebar becomes a sticky bar with a sideways-scrolling strip of page chips.
 
 **Hard rule (spec §6):** the sidebar never filters, highlights, dims or scroll-syncs the content column, and the content never drives the sidebar. Hover state lives inside `Sidebar.tsx` only. A test asserts that a sidebar hover changes nothing under `<main>`.
 

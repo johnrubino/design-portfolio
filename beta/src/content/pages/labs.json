@@ -1,0 +1,43 @@
+{
+  "title": "Labs",
+  "intro": "Things I build to solve problems I have. Some ship. Some don't. All of them teach me something.",
+  "projects": [
+    {
+      "name": "Navori",
+      "status": "Building",
+      "text": "A personal AI operating system built around four specialized agents — designed to replace fragmented productivity tools with something that actually knows where you left off.",
+      "stackLabel": "Stack",
+      "stack": [
+        "Claude",
+        "Claude Code",
+        "SwiftUI",
+        "OpenCLAW"
+      ],
+      "story": "Read the story"
+    },
+    {
+      "name": "Music Maker",
+      "status": "Concept",
+      "text": "A browser-based sequencer that makes it easy to sketch musical ideas without knowing how to play an instrument. Still figuring out the right interaction model.",
+      "stackLabel": "Stack",
+      "stack": [
+        "Web Audio API",
+        "React",
+        "Tone.js"
+      ],
+      "story": null
+    },
+    {
+      "name": "AI Knowledge Co-op",
+      "status": "Concept",
+      "text": "A shared context layer for design teams — where institutional knowledge, critique, and past decisions live alongside your AI assistant instead of getting buried in Notion.",
+      "stackLabel": "Stack",
+      "stack": [
+        "Claude API",
+        "pgvector",
+        "Next.js"
+      ],
+      "story": null
+    }
+  ]
+}

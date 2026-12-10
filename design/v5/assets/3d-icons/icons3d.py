@@ -38,6 +38,7 @@ JOBS = [
     ('lab', 'lab-labs', 0), ('notebook', 'notebook-write', 0),
     ('boy', 'boy-base', 0), ('clock', 'clock-base', 0), ('clock', 'clock-write', 0),
     ('lock', 'lock-base', 0), ('tool', 'tool-ppr', 0),
+    ('map-pin', 'map-pin-nav', 0), ('file', 'file-nav', 0),   # sidebar: Home, Resume
 ]
 for name, out, shift in JOBS:
     build(name, out, shift)

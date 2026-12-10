@@ -1,29 +1,30 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import headshot from '../assets/headshot.webp';
-import { LINE, LINE_IDS, type LineId } from '../content/lines';
+import { LINE, type LineId } from '../content/lines';
 import { SITE } from '../content/site';
+import { href, ROUTES, type RouteId } from '../routes';
 import { Icon3D, type Icon3DId } from './Icon3D';
 
 const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
-/** Sidebar groups, in reading order. Group titles match the "Every stop" groups. */
-const GROUPS: { title: string; items: LineId[] }[] = [
-  { title: 'Case studies', items: ['fowa', 'fpl', 'ppr'] },
-  { title: 'Labs', items: ['labs'] },
-  { title: 'Design Thinker', items: ['write'] },
-];
+/** The icon for each page in the navigation. */
+const NAV_ICON: Record<RouteId, Icon3DId> = { home: 'home', labs: 'lab', about: 'about', writing: 'essay', resume: 'resume' };
+
+/** Case studies listed under the navigation; they land on their "Every stop" rows on Home. */
+const CASES: LineId[] = ['fowa', 'fpl', 'ppr'];
 
 /**
- * The sidebar: a light tray on desktop, a strip of chips on phones.
+ * The sidebar: the site's navigation (Home, Labs, About, Writing, Resume)
+ * with the current page raised, then the case studies.
  *
- * Simple modern skeuomorphism: items sit flat in the tray and lift into a
- * raised sheet on hover or focus; each leads with its icon in a small tile.
+ * Simple modern skeuomorphism: items sit flat in a sheet and lift on hover or
+ * focus; the current page stays lifted. Each item leads with its icon in a tile.
  *
  * HARD RULE (brief §6): nothing here reads or changes the content column.
  * Hover state lives in this component only, and the preview card is a child
  * of the sidebar that overlays the content without touching it.
  */
-export function Sidebar() {
+export function Sidebar({ route }: { route: RouteId }) {
   const [active, setActive] = useState<LineId | null>(null);
   /** The card keeps its last content while it fades out. */
   const [shown, setShown] = useState<LineId>('fowa');
@@ -52,12 +53,12 @@ export function Sidebar() {
   }, [active]);
 
   const card = LINE[shown].card;
-  const external = (id: LineId) => (LINE[id].external ? { target: '_blank', rel: 'noopener' } : {});
-  const label = (id: LineId) => `${LINE[id].name}${LINE[id].external ? ' (opens in a new tab)' : ''}`;
+  /** Case-study rows live on Home, so other pages link there first. */
+  const caseHref = (id: LineId) => (route === 'home' ? LINE[id].href : href('home', LINE[id].href));
 
   return (
     <nav className="side" aria-label="Site" ref={navRef}>
-      <a className="side-me" href="#home" aria-label={`${SITE.name}, home`}>
+      <a className="side-me" href={href('home')} aria-label={`${SITE.name}, home`}>
         <span className="tile tile-photo"><img src={headshot} alt="" width="256" height="256" decoding="async" /></span>
         <span>
           <span className="side-name">{SITE.name}</span>
@@ -66,43 +67,41 @@ export function Sidebar() {
       </a>
 
       <div className="side-tray">
-        {GROUPS.map((g) => (
-          <div key={g.title} className="side-grp">
-            <div className="side-lab">{g.title}</div>
-            <ul>
-              {g.items.map((id) => (
-                <li key={id}>
-                  <a
-                    className="side-item"
-                    data-stop={id}
-                    href={LINE[id].href}
-                    aria-label={label(id)}
-                    style={{ '--c': LINE[id].colour } as CSSProperties}
-                    onMouseEnter={() => enter(id)}
-                    onMouseLeave={leave}
-                    onFocus={() => enter(id)}
-                    onBlur={leave}
-                    {...external(id)}
-                  >
-                    <span className="tile"><Icon3D id={LINE[id].icon as Icon3DId} line={id} size={22} /></span>
-                    <span className="side-text">
-                      <span className="side-t">{id === 'write' ? 'Latest essay' : LINE[id].name}</span>
-                      <span className="side-s"><i className="dot" aria-hidden="true" />{LINE[id].code}</span>
-                    </span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
-        <div className="side-grp">
-          <ul>
-            <li>
-              <a className="side-item" href="#stop-timetable" aria-label="Timetable">
-                <span className="tile"><Icon3D id="time" size={22} /></span>
-                <span className="side-text"><span className="side-t">Timetable</span></span>
+        <ul className="side-nav">
+          {ROUTES.map((r) => (
+            <li key={r.id}>
+              <a className="side-item" href={href(r.id)} aria-current={r.id === route ? 'page' : undefined}>
+                <span className="tile"><Icon3D id={NAV_ICON[r.id]} size={22} /></span>
+                <span className="side-text"><span className="side-t">{r.label}</span></span>
               </a>
             </li>
+          ))}
+        </ul>
+
+        <div className="side-grp">
+          <div className="side-lab">Case studies</div>
+          <ul>
+            {CASES.map((id) => (
+              <li key={id}>
+                <a
+                  className="side-item"
+                  data-stop={id}
+                  href={caseHref(id)}
+                  aria-label={LINE[id].name}
+                  style={{ '--c': LINE[id].colour } as CSSProperties}
+                  onMouseEnter={() => enter(id)}
+                  onMouseLeave={leave}
+                  onFocus={() => enter(id)}
+                  onBlur={leave}
+                >
+                  <span className="tile"><Icon3D id={LINE[id].icon as Icon3DId} line={id} size={22} /></span>
+                  <span className="side-text">
+                    <span className="side-t">{LINE[id].name}</span>
+                    <span className="side-s"><i className="dot" aria-hidden="true" />{LINE[id].code}</span>
+                  </span>
+                </a>
+              </li>
+            ))}
           </ul>
         </div>
       </div>
@@ -122,19 +121,11 @@ export function Sidebar() {
         )}
       </div>
 
-      {/* Phones: the sidebar becomes a strip of chips. */}
+      {/* Phones: the navigation becomes a strip of chips. */}
       <div className="strip">
-        <a href="#home" className="st">Home</a>
-        {LINE_IDS.map((id) => (
-          <a
-            key={id}
-            href={LINE[id].href}
-            className="st"
-            style={{ '--c': LINE[id].colour } as CSSProperties}
-            aria-label={`${LINE[id].code}: ${label(id)}`}
-            {...external(id)}
-          >
-            <i className="dot" aria-hidden="true" />{LINE[id].code}
+        {ROUTES.map((r) => (
+          <a key={r.id} href={href(r.id)} className="st" aria-current={r.id === route ? 'page' : undefined}>
+            {r.label}
           </a>
         ))}
       </div>

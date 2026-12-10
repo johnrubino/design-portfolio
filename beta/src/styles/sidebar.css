@@ -23,6 +23,7 @@
   padding: 10px 8px; border-radius: var(--r-lg); background: var(--sheet); box-shadow: var(--raise-1);
   scrollbar-width: thin;
 }
+.side-nav { display: grid; gap: 2px; padding-bottom: 12px; border-bottom: 1px solid var(--hair); }
 .side-grp { position: relative; }
 .side-lab { font-family: var(--mono); font-size: var(--t-12); color: var(--muted); text-transform: uppercase; letter-spacing: .08em; padding: 0 8px 6px; }
 /* A dashed connector runs down through the tiles of a group. */
@@ -36,6 +37,9 @@
 }
 .side-item .tile { position: relative; z-index: 1; }
 .side-item:hover, .side-item:focus-visible { background: var(--white); box-shadow: var(--raise-2); }
+/* The current page stays lifted. */
+.side-item[aria-current="page"] { background: var(--white); box-shadow: var(--raise-1); }
+.side-item[aria-current="page"] .side-t { font-weight: 600; }
 .side-item:focus-visible { box-shadow: var(--raise-2), var(--focus-glow); }
 .side-item:active { box-shadow: var(--press); background: var(--tray); transform: translateY(1px); }
 .side-text { min-width: 0; }
@@ -83,7 +87,7 @@
     position: relative; flex: none; display: inline-flex; align-items: center; font-family: var(--mono); font-size: var(--t-12);
     line-height: 18px; padding: 3px 10px; border-radius: 999px; background: var(--white); box-shadow: var(--raise-1); color: var(--ink);
   }
-  .strip .st .dot { width: 6px; height: 6px; }
+  .strip .st[aria-current="page"] { background: var(--dark); color: var(--paper); box-shadow: var(--key-edge); }
   .strip .st:active { box-shadow: var(--press); background: var(--tray); }
   /* A larger tap area than the chip itself. */
   .strip .st::after { content: ""; position: absolute; inset: -6px -3px; }

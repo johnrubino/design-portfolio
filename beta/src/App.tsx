@@ -1,17 +1,21 @@
-import { Hero } from './components/Hero';
-import { HowIAI } from './components/HowIAI';
 import { Sidebar } from './components/Sidebar';
-import { StopList } from './components/StopList';
+import { About } from './pages/About';
+import { Home } from './pages/Home';
+import { Labs } from './pages/Labs';
+import { Resume } from './pages/Resume';
+import { Writing } from './pages/Writing';
+import type { RouteId } from './routes';
 
-/** The home page: a sidebar and one content column. */
-export function App() {
+const PAGES: Record<RouteId, () => React.JSX.Element> = { home: Home, labs: Labs, about: About, writing: Writing, resume: Resume };
+
+/** One page: the sidebar and a content column. */
+export function App({ route }: { route: RouteId }) {
+  const Page = PAGES[route];
   return (
     <div className="app">
-      <Sidebar />
-      <main className="main">
-        <Hero />
-        <HowIAI />
-        <StopList />
+      <Sidebar route={route} />
+      <main className="main" data-route={route}>
+        <Page />
       </main>
     </div>
   );

@@ -5,3 +5,5 @@ dist-artifact
 .vercel
 test-results
 playwright-report
+src/content/posts.generated.json
+__pycache__/

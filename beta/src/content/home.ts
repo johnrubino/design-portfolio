@@ -7,6 +7,7 @@
  */
 import type { IconId, LineId } from './lines';
 import { ESSAY_URL } from './lines';
+import { href } from '../routes';
 import { SITE } from './site';
 
 /** A run of text: plain, an expanding word, a link, or John's name with his photo beside it. */
@@ -347,7 +348,7 @@ export const STOP_LIST = {
       title: 'About & Timetable',
       lines: [],
       rows: [
-        { icon: 'about', title: 'About', sub: 'Who I am and how the work connects', href: SITE.about },
+        { icon: 'about', title: 'About', sub: 'Who I am and how the work connects', href: href('about') },
         // TODO(john): the Timetable page is out of scope for this build; the rail links here.
         { id: 'stop-timetable', icon: 'time', title: 'Timetable', sub: 'Where I have worked, and how to reach me' },
       ],

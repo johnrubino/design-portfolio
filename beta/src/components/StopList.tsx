@@ -55,7 +55,7 @@ function row(r: StopRow, n: number) {
   return (
     <li key={n} id={r.id}>
       {r.href ? (
-        <a className="li" style={style} href={r.href} target="_blank" rel="noopener">{body}</a>
+        <a className="li" style={style} href={r.href} {...(/^https?:/.test(r.href) ? { target: '_blank', rel: 'noopener' } : {})}>{body}</a>
       ) : (
         <div className="li" style={style}>{body}</div>
       )}

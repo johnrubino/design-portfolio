@@ -1,12 +1,15 @@
 import { StrictMode } from 'react';
 import { createRoot, hydrateRoot } from 'react-dom/client';
 import { App } from './App';
+import { routeForPath, type RouteId } from './routes';
 import './styles/index.css';
 
 const root = document.getElementById('root')!;
+// Prerendered pages say which page they are; in dev, read it from the URL.
+const route = (root.dataset.route as RouteId | undefined) ?? routeForPath(location.pathname);
 const app = (
   <StrictMode>
-    <App />
+    <App route={route} />
   </StrictMode>
 );
 

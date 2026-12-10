@@ -1,0 +1,169 @@
+{
+  "sections": [
+    {
+      "id": "overview",
+      "blocks": [
+        {
+          "facts": [
+            [
+              "Role",
+              "Designer & Builder"
+            ],
+            [
+              "Tools",
+              "Claude, Claude Code, SwiftUI, OpenCLAW"
+            ],
+            [
+              "Timeline",
+              "2 weeks (nights & weekends)"
+            ],
+            [
+              "Status",
+              "Shipped & In Active Use"
+            ]
+          ]
+        },
+        {
+          "p": "When OpenCLAW launched in early 2026, I saw it as the missing piece for something I'd been wanting to build: a personal agentic system that actually knew me. Not a chatbot. Not another productivity app. A framework I owned, running on my own hardware, that could get smarter about my goals over time. I built the framework in two weeks alongside my full-time role at BNY. Then I built a native iOS app to live inside it — because the interface I was using wasn't good enough for what the system had become."
+        }
+      ],
+      "icon": "🧭",
+      "title": "Designing My Own Agentic Interface",
+      "subtitle": "A personal agentic system that actually knew me. Not a chatbot. Not another productivity app. A framework I owned, running on my own hardware, that could get smarter about my goals over time."
+    },
+    {
+      "id": "problem",
+      "blocks": [
+        {
+          "p": "I wasn't drowning in tools. I was drowning in context-switching between them."
+        },
+        {
+          "p": "Design questions in one Claude project. Work strategy in another. Writing drafts scattered across Notion and half-finished conversations. A firehose of AI and design content with no way to filter what actually mattered to my trajectory. Every conversation started from zero. I repeated context constantly. Nothing compounded."
+        },
+        {
+          "p": "The deeper frustration was control. I wanted a system that lived on my own devices, updated over time, and gave me a coherent picture of what mattered — without syncing my thinking to someone else's servers."
+        },
+        {
+          "p": "OpenCLAW gave me the architecture to build that."
+        }
+      ],
+      "icon": "🧩",
+      "title": "Nothing Knew Me"
+    },
+    {
+      "id": "system",
+      "blocks": [
+        {
+          "p": "Before writing any code, I sat down with Claude and designed the agent structure. The core decision was to separate concerns from the start — four specialized agents rather than one assistant trying to do everything."
+        },
+        {
+          "box": {
+            "title": "Penn — Router",
+            "text": "Routes everything. Every message gets triaged by Penn, which determines which agent should handle it and routes accordingly. Lightweight by design — Penn doesn't do much besides connect the system."
+          }
+        },
+        {
+          "box": {
+            "title": "BNY Strategist — Work Context",
+            "text": "Owns my work context. Builds and maintains identity cards for the people I work with — updated each time I mention someone or drop in a meeting note. Keeps a running picture of key relationships and projects that I'd otherwise be rebuilding from memory."
+          }
+        },
+        {
+          "box": {
+            "title": "Design Thinker — Writing Partner",
+            "text": "Holds drafts, ideas, and thinking patterns. Connected to the Design Thinker Substack workflow — I can read an article through the Learning Assistant, spark an idea, and route directly to Design Thinker to develop it."
+          }
+        },
+        {
+          "box": {
+            "title": "Learning Assistant — Firehose Filter",
+            "text": "Pulls from 30+ RSS feeds across AI, design, and startups. Reads everything, surfaces what's relevant to my specific trajectory, and generates digests with TL;DRs. The content finds me, filtered to what matters."
+          }
+        },
+        {
+          "p": "The whole system runs on my Windows PC via a gateway and REST API, with Tailscale for secure remote access from anywhere."
+        }
+      ],
+      "icon": "⚙️",
+      "title": "Four Agents, One System"
+    },
+    {
+      "id": "chat",
+      "blocks": [
+        {
+          "p": "Telegram worked — eventually. Getting Penn to reliably route messages to the right agent took iteration, but it got there. The problem wasn't that Telegram broke. It was that chat is the wrong interface for living inside a system."
+        },
+        {
+          "p": "Everything landed in a single thread. When cron jobs fired — weekly digests, Monday briefs, content pipeline outputs — the results scrolled past and disappeared. I couldn't see my work context alongside my learning queue alongside Penn's weekly synthesis without prompting each one separately. There was no spatial view. No push notifications when something time-sensitive surfaced."
+        },
+        {
+          "p": "I needed something I carried with me that felt less like a conversation and more like a dashboard — one that surfaced what mattered without me having to ask."
+        },
+        {
+          "p": "So I built Navori."
+        }
+      ],
+      "icon": "📱",
+      "title": "Why a Native App: Chat Isn't Enough"
+    },
+    {
+      "id": "design",
+      "blocks": [
+        {
+          "lead": "The priority was connection, not visual polish."
+        },
+        {
+          "p": "The hardest part of this project wasn't the UI — it was getting the iOS app to reliably communicate with the OpenCLAW gateway running on my PC. The connection follows a specific handshake protocol: connect → challenge/nonce → hello-ok → then chat with the appropriate agentId. Getting that handshake right, and building fallback logic that tries local WiFi first then drops to Tailscale, was the real design and engineering challenge. Everything visual came second."
+        },
+        {
+          "lead": "Four tabs reflecting four agent domains."
+        },
+        {
+          "p": "Today, Work, Write, Learn. Each tab surfaces the output of its corresponding agent in a structured view rather than a chat thread — projects and relationships from BNY Strategist, draft ideas from Design Thinker, curated articles from Learning Assistant, and Penn's daily synthesis at the top of Today."
+        },
+        {
+          "lead": "Push notifications for cron job outputs."
+        },
+        {
+          "p": "The Monday Brief and weekly Learning Digest were the primary reason I needed to move beyond Telegram. Scheduled outputs that arrive while I'm working needed to interrupt me — not disappear into a scroll. Notifications made the system feel alive rather than passive."
+        },
+        {
+          "lead": "The weekly check-in as a deliberate ritual."
+        },
+        {
+          "p": "Every Friday, a card surfaces a short reflection prompt. It's a small interaction with a real behavioral intent: feeding structured reflection back into the agents so the system compounds rather than stays static."
+        },
+        {
+          "lead": "Connection transparency."
+        },
+        {
+          "p": "A small indicator shows whether the app is talking to the gateway over local WiFi or Tailscale. A minor detail, but it mattered for my own trust in the system — I always knew its state."
+        }
+      ],
+      "icon": "✨",
+      "title": "Key Decisions"
+    },
+    {
+      "id": "reflection",
+      "blocks": [
+        {
+          "p": "The most important decision in this project wasn't a UI choice. It was the architecture decision to separate agent concerns from the start. Each agent owning its own memory and domain meant the system could grow without becoming a monolith. Penn staying lightweight as a router rather than a heavy orchestrator meant it stayed fast. These are product decisions as much as technical ones — and getting them right at the beginning is what made the app genuinely useful rather than just technically interesting."
+        },
+        {
+          "quote": "\"Agentic interfaces require a fundamentally different design vocabulary than conversational ones. Chat assumes you'll ask. Agents can surface.\""
+        },
+        {
+          "p": "The design job shifts from \"how do I make this interaction clear?\" to \"what does the user need to see before they even know to ask?\" That's a different problem — and one that's going to matter increasingly as AI moves from assistants to systems that act on your behalf."
+        },
+        {
+          "p": "I'm still building. The work agent has real limitations without integration into my work machine. Several features — piping cron job outputs directly into the app feed, in-app insight tracking after the weekly digest — are on the roadmap. But the system is useful today, which is the only bar that matters."
+        },
+        {
+          "p": "That instinct — ship something real, learn from using it, keep building — is what I want to bring into my next role."
+        }
+      ],
+      "icon": "🪞",
+      "title": "Reflection"
+    }
+  ]
+}

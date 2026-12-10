@@ -6,7 +6,6 @@ import { expect, test, type Page } from '@playwright/test';
  * Run `npm run build` first: these run against the production build.
  */
 
-const ESSAY = 'https://johnrubino.substack.com/p/figma-isnt-always-the-starting-line';
 const DESKTOP = { width: 1440, height: 900 };
 
 async function open(page: Page, viewport = DESKTOP) {
@@ -21,38 +20,37 @@ async function open(page: Page, viewport = DESKTOP) {
 }
 
 test.describe('sidebar', () => {
-  test('every item is a real link to the right place, with a name', async ({ page }) => {
+  test('navigation matches the live site: Home, Labs, About, Writing, Resume', async ({ page }) => {
     await open(page);
-    const nav = page.locator('nav.side');
-    const href = (name: string) => nav.locator(`.side-tray a[aria-label^="${name}"]`).getAttribute('href');
+    const nav = page.locator('nav.side .side-nav a');
+    await expect(nav).toHaveText(['Home', 'Labs', 'About', 'Writing', 'Resume']);
+    expect(await nav.evaluateAll((els) => els.map((e) => e.getAttribute('href')))).toEqual(['/', '/labs', '/about', '/writing', '/resume']);
+    // About is a page on this site now, not a link out to the old portfolio.
+    await expect(page.locator('a[href*="johnrubino.design/about"]')).toHaveCount(0);
+    await expect(page.locator('nav.side .side-nav a[aria-current="page"]')).toHaveText('Home');
+  });
+
+  test('case studies are links to their rows, with names', async ({ page }) => {
+    await open(page);
+    const href = (name: string) => page.locator(`nav.side .side-grp a[aria-label="${name}"]`).getAttribute('href');
     expect(await href('Future of Wealth Advisory')).toBe('#stop-fowa');
     expect(await href('Fully Paid Lending')).toBe('#stop-fpl');
     expect(await href('Purple Panda Rentals')).toBe('#stop-ppr');
-    expect(await href('Colllective Design')).toBe('#stop-labs');
-    expect(await href('Figma isn’t always the starting line')).toBe(ESSAY);
-    expect(await href('Timetable')).toBe('#stop-timetable');
-    await expect(nav.locator('.side-me')).toHaveAttribute('href', '#home');
-    await expect(nav.locator(`.side-tray a[aria-label^="Figma isn’t always"]`)).toHaveAttribute('target', '_blank');
-    // The About stop was removed at John's request.
-    await expect(nav.locator('a[aria-label^="About"]')).toHaveCount(0);
-    for (const id of ['stop-fowa', 'stop-fpl', 'stop-ppr', 'stop-labs', 'stop-timetable', 'home']) {
-      await expect(page.locator(`#${id}`)).toHaveCount(1);
-    }
-    const unnamed = await nav.locator('a').evaluateAll((els) => els.filter((a) => !a.getAttribute('aria-label') && !(a.textContent ?? '').trim()).length);
-    expect(unnamed).toBe(0);
+    for (const id of ['stop-fowa', 'stop-fpl', 'stop-ppr', 'home']) await expect(page.locator(`#${id}`)).toHaveCount(1);
+    await expect(page.locator('nav.side .side-me')).toHaveAttribute('href', '/');
   });
 
   test('each item leads with its icon in a raised tile', async ({ page }) => {
     await open(page);
     const items = page.locator('.side-tray .side-item');
     const n = await items.count();
-    expect(n).toBe(6);
+    expect(n).toBe(8);
     await expect(page.locator('.side-tray .side-item > .tile img.i3')).toHaveCount(n);
     const shadow = await page.locator('.side-tray .side-item > .tile').first().evaluate((e) => getComputedStyle(e).boxShadow);
     expect(shadow).not.toBe('none');
   });
 
-  test('hover lifts the item and shows the card beside the sidebar', async ({ page }) => {
+  test('hover lifts a case study and shows the card beside the sidebar', async ({ page }) => {
     await open(page);
     const item = page.locator('[data-stop="fpl"]');
     const flat = await item.evaluate((e) => getComputedStyle(e).boxShadow);
@@ -68,7 +66,7 @@ test.describe('sidebar', () => {
     await expect(page.locator('.preview')).not.toHaveClass(/show/);
   });
 
-  test('keyboard focus shows the card too, with a visible focus ring', async ({ page }) => {
+  test('keyboard focus shows the card too', async ({ page }) => {
     await open(page);
     await page.locator('[data-stop="ppr"]').focus();
     await expect(page.locator('.preview')).toHaveClass(/show/);
@@ -85,7 +83,7 @@ test.describe('sidebar', () => {
       }).observe(document.querySelector('main')!, { subtree: true, childList: true, attributes: true, characterData: true });
     });
     const before = await page.evaluate(() => ({ y: window.scrollY, html: document.querySelector('main')!.innerHTML }));
-    for (const stop of ['fowa', 'fpl', 'ppr', 'labs', 'write']) {
+    for (const stop of ['fowa', 'fpl', 'ppr']) {
       await page.hover(`[data-stop="${stop}"]`);
       await page.waitForTimeout(300);
     }
@@ -101,12 +99,12 @@ test.describe('sidebar', () => {
     expect(after.y).toBe(before.y);
   });
 
-  test('accent codes and colours stay fixed', async ({ page }) => {
+  test('case-study codes and accent colours stay fixed', async ({ page }) => {
     await open(page);
     const codes = await page.locator('.side-tray .side-s').allTextContents();
-    expect(codes).toEqual(['FoWA', 'FPL', 'PPR', 'Labs', 'W']);
+    expect(codes).toEqual(['FoWA', 'FPL', 'PPR']);
     const dots = await page.locator('.side-tray .side-s .dot').evaluateAll((els) => els.map((e) => getComputedStyle(e).backgroundColor));
-    expect(dots).toEqual(['rgb(255, 107, 74)', 'rgb(232, 163, 23)', 'rgb(91, 140, 255)', 'rgb(181, 123, 255)', 'rgb(212, 192, 154)']);
+    expect(dots).toEqual(['rgb(255, 107, 74)', 'rgb(232, 163, 23)', 'rgb(91, 140, 255)']);
   });
 });
 
@@ -452,8 +450,8 @@ test.describe('layout', () => {
     await open(page, { width: 1280, height: 560 });
     const side = (await page.locator('nav.side').boundingBox())!;
     expect(side.height).toBe(560);
-    await page.locator('[data-stop="write"]').scrollIntoViewIfNeeded();
-    await page.hover('[data-stop="write"]');
+    await page.locator('[data-stop="ppr"]').scrollIntoViewIfNeeded();
+    await page.hover('[data-stop="ppr"]');
     const card = (await page.locator('.preview').boundingBox())!;
     expect(card.y + card.height).toBeLessThanOrEqual(560);
   });
@@ -482,7 +480,7 @@ test.describe('layout', () => {
     expect(m.railH).toBeGreaterThanOrEqual(44);
     expect(m.railH).toBeLessThanOrEqual(48);
     expect(m.mapHidden).toBe(true);
-    expect(m.badges).toEqual(['Home', 'FoWA', 'FPL', 'PPR', 'Labs', 'W']);
+    expect(m.badges).toEqual(['Home', 'Labs', 'About', 'Writing', 'Resume']);
 
     // The page itself can't be scrolled sideways.
     await page.evaluate(() => window.scrollTo(200, 0));

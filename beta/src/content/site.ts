@@ -3,10 +3,10 @@ import { ESSAY_URL } from './lines';
 
 export const SITE = {
   name: 'John Rubino',
+  title: 'John Rubino, product designer',
   role: 'Product designer',
   footer: 'John Rubino · Product designer',
   substack: 'https://johnrubino.substack.com',
-  about: 'https://johnrubino.design/about',
   // Contact links, as on the live site. TODO(john): confirm these (brief §13 Q7).
   contact: [
     { text: 'Email me', href: 'mailto:johnrubinodesign@gmail.com' },

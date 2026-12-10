@@ -5,7 +5,9 @@ import fileFowa from '../assets/3d/file-text-fowa.webp';
 import fileFpl from '../assets/3d/file-text-fpl.webp';
 import filePpr from '../assets/3d/file-text-ppr.webp';
 import labLabs from '../assets/3d/lab-labs.webp';
+import fileNav from '../assets/3d/file-nav.webp';
 import lockBase from '../assets/3d/lock-base.webp';
+import mapPinNav from '../assets/3d/map-pin-nav.webp';
 import notebookWrite from '../assets/3d/notebook-write.webp';
 import toolPpr from '../assets/3d/tool-ppr.webp';
 import type { IconId, LineId } from '../content/lines';
@@ -28,9 +30,11 @@ const SRC = {
   'time-write': clockWrite,
   'progress-default': toolPpr,
   'lock-default': lockBase,
+  'home-default': mapPinNav,
+  'resume-default': fileNav,
 } as Record<string, string>;
 
-export type Icon3DId = Exclude<IconId, 'arrow'> | 'lock';
+export type Icon3DId = Exclude<IconId, 'arrow'> | 'lock' | 'home' | 'resume';
 
 export function icon3dSrc(id: Icon3DId, line?: LineId): string {
   return SRC[`${id}-${line}`] ?? SRC[`${id}-default`];

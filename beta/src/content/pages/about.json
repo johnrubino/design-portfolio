@@ -1,0 +1,237 @@
+{
+  "title": "Hey, I'm John — a product designer who believes the best work starts where clarity runs out.",
+  "bio": [
+    {
+      "t": "I've spent the last 4+ years turning messy, ambiguous problems into products people actually use — from rebuilding a ",
+      "b": false
+    },
+    {
+      "t": "$1T+ financial platform",
+      "b": true
+    },
+    {
+      "t": " at BNY Pershing to partnering with early-stage founders on their ",
+      "b": false
+    },
+    {
+      "t": "0-to-1 moments",
+      "b": true
+    },
+    {
+      "t": ". Glad you stopped by.",
+      "b": false
+    }
+  ],
+  "links": [
+    {
+      "href": "https://www.linkedin.com/in/john-rubino/",
+      "text": "LinkedIn"
+    },
+    {
+      "href": "https://johnrubino.substack.com",
+      "text": "Substack"
+    },
+    {
+      "href": "mailto:johnrubinodesign@gmail.com",
+      "text": "Email Me"
+    }
+  ],
+  "stats": [
+    {
+      "value": "4+",
+      "label": "Years Experience"
+    },
+    {
+      "value": "3",
+      "label": "Enterprise Platforms"
+    },
+    {
+      "value": "$1T+",
+      "label": "AUM Context"
+    },
+    {
+      "value": "0→1",
+      "label": "Venture Design"
+    }
+  ],
+  "sections": [
+    {
+      "label": "Background",
+      "heading": "Building at the edge of enterprise and ambition.",
+      "blocks": [
+        {
+          "p": [
+            {
+              "t": "By day, I'm at BNY Pershing, where I was on the ground floor of Wove — a complete rebuild of the bank's financial platform. I've spent years bridging legacy software with modern UX, making complex financial workflows accessible while maintaining the technical rigor advisors and firms require. This taught me how to design systems that scale.",
+              "b": false
+            }
+          ]
+        },
+        {
+          "p": [
+            {
+              "t": "But my real passion is working with founders building AI-native products that create meaningful impact. I bring enterprise-level systems thinking to early-stage startups, helping them navigate the chaos of product-market fit while building foundations that won't break as they scale.",
+              "b": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "AI-Native Design",
+      "heading": "I don't just design around AI — I build with it.",
+      "blocks": [
+        {
+          "p": [
+            {
+              "t": "I'm hands-on with AI tools, exploring how they can fundamentally change how we think about product development. This isn't about adding chatbots to existing interfaces. It's about rethinking products from the ground up when AI is a core assumption.",
+              "b": false
+            }
+          ]
+        },
+        {
+          "box": {
+            "title": "Design Thinker · Substack",
+            "text": "On my Substack, I share what I'm learning about AI tools, design systems, and UX. I write about building with AI, not just theorizing about it — working through ideas in public and exploring where design is heading."
+          }
+        },
+        {
+          "link": {
+            "href": "https://johnrubino.substack.com",
+            "text": "Read the newsletter"
+          }
+        },
+        {
+          "p": [
+            {
+              "t": "I completed \"Designing and Building AI Products and Services\" through Emeritus (2024) to formalize what I was already doing: experimenting, building, and pushing the boundaries of what's possible when AI is native to the product experience.",
+              "b": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Startup Ecosystem",
+      "heading": "I'm not just designing for startups — I'm investing in them.",
+      "blocks": [
+        {
+          "p": [
+            {
+              "t": "As a member of Angel Squad and an affiliate of Hustle Fund, I'm actively angel investing and working toward accreditation to expand into private equity. This gives me a unique perspective: I understand the founder journey from both sides of the table.",
+              "b": false
+            }
+          ]
+        },
+        {
+          "box": {
+            "title": "Why This Matters for Founders",
+            "text": "I speak your language. I know what metrics matter, what investors look for, and how to build products that scale. I'm not just a designer-for-hire — I'm a partner who gets the full picture of what you're trying to build."
+          }
+        },
+        {
+          "p": [
+            {
+              "t": "Whether you're pre-seed, raising your Series A, or somewhere in between, I've seen enough cap tables and pitch decks to understand the constraints you're operating under. Let's build something that moves the needle.",
+              "b": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "What Drives Me",
+      "heading": "Impact. That's what gets me out of bed.",
+      "blocks": [
+        {
+          "p": [
+            {
+              "t": "I'm energized by 0-to-1 problems — the kind where there's no playbook, no template, no obvious answer. These are the problems that require you to think from first principles and create something genuinely new.",
+              "b": false
+            }
+          ]
+        },
+        {
+          "p": [
+            {
+              "t": "I'm drawn to projects with social impact. Technology that makes healthcare more accessible, education more equitable, climate action more achievable. If your product exists to make the world measurably better, we should talk.",
+              "b": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "How I Can Help",
+      "heading": "Enterprise-grade systems thinking for early-stage problems.",
+      "blocks": [
+        {
+          "p": [
+            {
+              "t": "Here's what that looks like in practice:",
+              "b": false
+            }
+          ]
+        },
+        {
+          "tags": [
+            "AI-Native Product Design",
+            "0-to-1 Product Strategy",
+            "Design Systems",
+            "Enterprise UX",
+            "Complex Workflows",
+            "Legacy System Modernization",
+            "Startup Product-Market Fit",
+            "Figma & AI Tools"
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Let's Work Together",
+      "heading": "Selective about who I work with — because I want it to matter.",
+      "blocks": [
+        {
+          "p": [
+            {
+              "t": "I'm open to working with founders on their next big idea — especially if you're building AI-native products with real social impact.",
+              "b": false
+            }
+          ]
+        },
+        {
+          "box": {
+            "title": "Ideal Projects",
+            "text": "You're a founder building an AI-native product. You're solving a 0-to-1 problem. Your product creates meaningful impact — healthcare, education, climate, accessibility, equity. You need a design partner who gets both the startup journey and how to build systems that scale."
+          }
+        },
+        {
+          "p": [
+            {
+              "t": "If that sounds like you, let's talk. I bring enterprise rigor without enterprise bureaucracy. I understand the constraints of early-stage startups because I'm in that world as an investor. And I'm genuinely excited about pushing the boundaries of what's possible with AI.",
+              "b": false
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "cta": {
+    "heading": "Let's build something that matters.",
+    "sub": "Open to senior design roles, fractional leadership, and AI-native engagements through Colllective.",
+    "links": [
+      {
+        "href": "mailto:johnrubinodesign@gmail.com?subject=Let%27s%20Connect",
+        "text": "Get in touch"
+      },
+      {
+        "href": "https://www.linkedin.com/in/john-rubino/",
+        "text": "LinkedIn"
+      },
+      {
+        "href": "index.html",
+        "text": "View Work"
+      }
+    ]
+  }
+}
