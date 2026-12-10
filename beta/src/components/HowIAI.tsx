@@ -81,7 +81,7 @@ export function HowIAI() {
 
       <div className="ai-r">
         <h3 className="ai-lab rv">{C.doneHeading}</h3>
-        <div className="acs">
+        <div className="acs tray">
           {C.cards.map((card, n) => (
             <article key={card.title} className="ac rv" style={i(n)}>
               <i className="node" aria-hidden="true" />

@@ -1,18 +1,18 @@
 import { CURRENTLY as C } from '../content/home';
-import { LINE } from '../content/lines';
+import { Icon3D } from './Icon3D';
 
-/** What John is doing now: one column per role, each tied to its line on the map by colour. */
+/** What John is doing now: three raised cards set in a tray. */
 export function Currently() {
   return (
     <section className="now" aria-labelledby="h-now">
       <h2 className="sec" id="h-now">{C.heading}</h2>
-      <ul className="now-list">
+      <ul className="now-list tray">
         {C.items.map((item) => (
           <li key={item.name} className="now-item">
-            <span className="now-lines" aria-hidden="true">
-              {item.lines.map((l) => <i key={l} style={{ background: LINE[l].colour }} />)}
+            <span className="now-head">
+              <span className="tile"><Icon3D id={item.icon} line={item.line} size={22} /></span>
+              <span className="now-k">{item.eyebrow}</span>
             </span>
-            <span className="now-k">{item.eyebrow}</span>
             <h3 className="now-t">{item.name}</h3>
             <p className="now-d">{item.text}</p>
             <ul className="now-tags" aria-label={`${item.name} focus areas`}>

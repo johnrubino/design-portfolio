@@ -1,6 +1,7 @@
 /**
- * The five lines. Colours and codes are fixed by the v5 brief (§4, §6):
- * the map badges and the phone strip both read from here, so they always match.
+ * The five bodies of work. The sidebar, the phone strip, the hover card and the
+ * "Every stop" rows all read from here. Each keeps a small accent colour and a
+ * short code from the original line map.
  */
 export type LineId = 'fowa' | 'fpl' | 'ppr' | 'labs' | 'write';
 
@@ -10,20 +11,18 @@ export type IconId = 'case' | 'lab' | 'essay' | 'about' | 'time' | 'progress' | 
 
 export interface LineInfo {
   id: LineId;
-  /** Text on the badge. */
+  /** Short code, shown in the sidebar and the phone strip. */
   code: string;
   colour: string;
   /** Full name, used as the link name for screen readers. */
   name: string;
-  /** End-of-line label on the map, one entry per row. */
-  mapLabel: string[];
   /** One-line descriptor (the "The lines" legend that showed it was removed; kept for reuse). */
   legend: string;
   icon: IconId;
-  /** Where the line end goes. In-page anchors point at "Every stop" rows. */
+  /** Where the sidebar item goes. In-page anchors point at "Every stop" rows. */
   href: string;
   external?: boolean;
-  /** Hover card beside the rail. */
+  /** Hover card beside the sidebar. */
   card: { kind: string; title: string; text: string; status?: { icon: IconId; text: string } };
 }
 
@@ -32,7 +31,6 @@ export const ESSAY_URL = 'https://johnrubino.substack.com/p/figma-isnt-always-th
 export const LINE: Record<LineId, LineInfo> = {
   fowa: {
     id: 'fowa', code: 'FoWA', colour: '#FF6B4A', name: 'Future of Wealth Advisory',
-    mapLabel: ['Future of', 'Wealth Advisory'],
     legend: 'Future of Wealth Advisory · account opening, asset movement',
     icon: 'case', href: '#stop-fowa',
     card: {
@@ -43,7 +41,6 @@ export const LINE: Record<LineId, LineInfo> = {
   },
   fpl: {
     id: 'fpl', code: 'FPL', colour: '#E8A317', name: 'Fully Paid Lending',
-    mapLabel: ['Fully Paid', 'Lending'],
     legend: 'Fully Paid Lending · liquidity for clients, kept compliant',
     icon: 'case', href: '#stop-fpl',
     card: {
@@ -54,7 +51,6 @@ export const LINE: Record<LineId, LineInfo> = {
   },
   ppr: {
     id: 'ppr', code: 'PPR', colour: '#5B8CFF', name: 'Purple Panda Rentals',
-    mapLabel: ['Purple Panda', 'Rentals'],
     legend: 'Purple Panda Rentals · founder project, student rentals',
     icon: 'case', href: '#stop-ppr',
     card: {
@@ -65,7 +61,6 @@ export const LINE: Record<LineId, LineInfo> = {
   },
   labs: {
     id: 'labs', code: 'Labs', colour: '#B57BFF', name: 'Colllective Design',
-    mapLabel: ['Colllective', 'Design'],
     legend: 'Colllective Design · AI-native studio I advise',
     icon: 'lab', href: '#stop-labs',
     card: {
@@ -75,7 +70,6 @@ export const LINE: Record<LineId, LineInfo> = {
   },
   write: {
     id: 'write', code: 'W', colour: '#D4C09A', name: 'Figma isn’t always the starting line',
-    mapLabel: ['Figma isn’t always', 'the starting line'],
     legend: 'Design Thinker, essays on design and AI',
     icon: 'essay', href: ESSAY_URL, external: true,
     card: {
@@ -86,5 +80,3 @@ export const LINE: Record<LineId, LineInfo> = {
   },
 };
 
-/** Hovering a line end also lights these lines (PPR meets Labs at the interchange). */
-export const ALSO_LIT: Partial<Record<LineId, LineId[]>> = { ppr: ['labs'] };

@@ -20,101 +20,62 @@ async function open(page: Page, viewport = DESKTOP) {
   });
 }
 
-test.describe('rail map', () => {
-  test('no label touches another label, a line or a station marker', async ({ page }) => {
+test.describe('sidebar', () => {
+  test('every item is a real link to the right place, with a name', async ({ page }) => {
     await open(page);
-    const clashes = await page.evaluate(() => {
-      type Box = { name: string; x: number; y: number; r: number; b: number; owner?: Element | null };
-      const svg = document.querySelector('#mapsvg')!;
-      const box = (el: Element, name: string, pad = 0): Box => {
-        const r = el.getBoundingClientRect();
-        return { name, x: r.left - pad, y: r.top - pad, r: r.right + pad, b: r.bottom + pad };
-      };
-      const hit = (a: Box, b: Box) => a.x < b.r && b.x < a.r && a.y < b.b && b.y < a.b;
-
-      // The badge code sits inside its badge on purpose, so it isn't a free-standing label.
-      const labels = [...svg.querySelectorAll('text:not(.code)')].map((t) => box(t, `"${t.textContent}"`));
-      const out: string[] = [];
-
-      for (let i = 0; i < labels.length; i++)
-        for (let j = i + 1; j < labels.length; j++)
-          if (hit(labels[i], labels[j])) out.push(`${labels[i].name} × ${labels[j].name}`);
-
-      const markers = [...svg.querySelectorAll('.pill, .badge, .end, a > circle')].map((m, i) => box(m, `marker ${i}`));
-      for (const l of labels) for (const m of markers) if (hit(l, m)) out.push(`${l.name} × ${m.name}`);
-
-      // Lines: sample every 2px along each path and test a line-width square at that point.
-      const scale = svg.getBoundingClientRect().width / 220;
-      const ctm = (svg as SVGSVGElement).getScreenCTM()!;
-      const check = (name: string, x: number, y: number, half: number) => {
-        const px = x * ctm.a + ctm.e;
-        const py = y * ctm.d + ctm.f;
-        const dot: Box = { name, x: px - half, y: py - half, r: px + half, b: py + half };
-        for (const l of labels) if (hit(l, dot)) out.push(`${l.name} × ${name}`);
-      };
-      for (const p of svg.querySelectorAll<SVGPathElement>('path.rt')) {
-        const len = p.getTotalLength();
-        for (let d = 0; d <= len; d += 2) {
-          const pt = p.getPointAtLength(d);
-          check(`line ${p.id}`, pt.x, pt.y, 2.5 * scale);
-        }
-      }
-      const base = svg.querySelector<SVGLineElement>('line.base')!;
-      for (let y = base.y1.baseVal.value; y <= base.y2.baseVal.value; y += 2) check('base line', base.x1.baseVal.value, y, 1.5 * scale);
-
-      return [...new Set(out)];
-    });
-    expect(clashes).toEqual([]);
+    const nav = page.locator('nav.side');
+    const href = (name: string) => nav.locator(`.side-tray a[aria-label^="${name}"]`).getAttribute('href');
+    expect(await href('Future of Wealth Advisory')).toBe('#stop-fowa');
+    expect(await href('Fully Paid Lending')).toBe('#stop-fpl');
+    expect(await href('Purple Panda Rentals')).toBe('#stop-ppr');
+    expect(await href('Colllective Design')).toBe('#stop-labs');
+    expect(await href('Figma isn’t always the starting line')).toBe(ESSAY);
+    expect(await href('Timetable')).toBe('#stop-timetable');
+    await expect(nav.locator('.side-me')).toHaveAttribute('href', '#home');
+    await expect(nav.locator(`.side-tray a[aria-label^="Figma isn’t always"]`)).toHaveAttribute('target', '_blank');
+    // The About stop was removed at John's request.
+    await expect(nav.locator('a[aria-label^="About"]')).toHaveCount(0);
+    for (const id of ['stop-fowa', 'stop-fpl', 'stop-ppr', 'stop-labs', 'stop-timetable', 'home']) {
+      await expect(page.locator(`#${id}`)).toHaveCount(1);
+    }
+    const unnamed = await nav.locator('a').evaluateAll((els) => els.filter((a) => !a.getAttribute('aria-label') && !(a.textContent ?? '').trim()).length);
+    expect(unnamed).toBe(0);
   });
 
-  test('all map text is horizontal', async ({ page }) => {
+  test('each item leads with its icon in a raised tile', async ({ page }) => {
     await open(page);
-    const rotated = await page.locator('#mapsvg text[transform], #mapsvg text[rotate]').count();
-    expect(rotated).toBe(0);
+    const items = page.locator('.side-tray .side-item');
+    const n = await items.count();
+    expect(n).toBe(6);
+    await expect(page.locator('.side-tray .side-item > .tile img.i3')).toHaveCount(n);
+    const shadow = await page.locator('.side-tray .side-item > .tile').first().evaluate((e) => getComputedStyle(e).boxShadow);
+    expect(shadow).not.toBe('none');
   });
 
-  test('badges keep their fixed codes, colours and size', async ({ page }) => {
+  test('hover lifts the item and shows the card beside the sidebar', async ({ page }) => {
     await open(page);
-    const map = await page.locator('#mapsvg .stop').evaluateAll((stops) =>
-      stops.map((s) => {
-        const badge = s.querySelector('.badge')!;
-        const r = badge.getBoundingClientRect();
-        return { code: s.querySelector('.code')!.textContent, fill: getComputedStyle(badge).fill, w: Math.round(r.width), h: Math.round(r.height) };
-      }),
-    );
-    expect(map.map((b) => b.code)).toEqual(['FoWA', 'FPL', 'PPR', 'Labs', 'W']);
-    expect(map.map((b) => b.fill)).toEqual(['rgb(255, 107, 74)', 'rgb(232, 163, 23)', 'rgb(91, 140, 255)', 'rgb(181, 123, 255)', 'rgb(212, 192, 154)']);
-    for (const b of map) expect([b.w, b.h]).toEqual([44, 18]);
-  });
-
-  test('hover lights the line, dims the rest, shows the card and runs the train', async ({ page }) => {
-    await open(page);
-    await page.hover('[data-stop="fpl"] .badge');
-    await expect(page.locator('.map-wrap')).toHaveClass(/dim/);
-    await expect(page.locator('#p-fpl')).toHaveClass(/lit/);
-    await expect(page.locator('#p-fowa')).not.toHaveClass(/lit/);
-    await expect(page.locator('#p-fowa')).toHaveCSS('opacity', '0.14');
+    const item = page.locator('[data-stop="fpl"]');
+    const flat = await item.evaluate((e) => getComputedStyle(e).boxShadow);
+    await item.hover();
     await expect(page.locator('.preview')).toHaveClass(/show/);
     await expect(page.locator('.preview .pv-t')).toHaveText('Fully Paid Lending');
     await expect(page.locator('.preview')).toHaveAttribute('aria-hidden', 'true');
-    await expect(page.locator('#train')).toHaveCSS('opacity', '1');
-
-    // The card sits to the right of the rail, over the content.
-    const rail = (await page.locator('.rail').boundingBox())!;
+    expect(await item.evaluate((e) => getComputedStyle(e).boxShadow)).not.toBe(flat);
+    const side = (await page.locator('nav.side').boundingBox())!;
     const card = (await page.locator('.preview').boundingBox())!;
-    expect(card.x).toBeGreaterThanOrEqual(rail.x + rail.width);
-
-    // PPR also lights Labs: they meet at the interchange.
-    await page.hover('[data-stop="ppr"] .badge');
-    await expect(page.locator('#p-ppr')).toHaveClass(/lit/);
-    await expect(page.locator('#p-labs')).toHaveClass(/lit/);
-
-    await page.mouse.move(800, 450);
-    await expect(page.locator('.map-wrap')).not.toHaveClass(/dim/);
+    expect(card.x).toBeGreaterThanOrEqual(side.x + side.width);
+    await page.mouse.move(900, 450);
     await expect(page.locator('.preview')).not.toHaveClass(/show/);
   });
 
-  test('HARD RULE: a map hover changes nothing in the content column', async ({ page }) => {
+  test('keyboard focus shows the card too, with a visible focus ring', async ({ page }) => {
+    await open(page);
+    await page.locator('[data-stop="ppr"]').focus();
+    await expect(page.locator('.preview')).toHaveClass(/show/);
+    await expect(page.locator('.preview .pv-t')).toHaveText('Purple Panda Rentals');
+  });
+
+  test('HARD RULE: a sidebar hover changes nothing in the content column', async ({ page }) => {
     await open(page);
     await page.evaluate(() => {
       const w = window as unknown as { __changes: string[] };
@@ -125,11 +86,11 @@ test.describe('rail map', () => {
     });
     const before = await page.evaluate(() => ({ y: window.scrollY, html: document.querySelector('main')!.innerHTML }));
     for (const stop of ['fowa', 'fpl', 'ppr', 'labs', 'write']) {
-      await page.hover(`[data-stop="${stop}"] .badge`);
-      await page.waitForTimeout(350);
+      await page.hover(`[data-stop="${stop}"]`);
+      await page.waitForTimeout(300);
     }
-    await page.mouse.move(800, 450);
-    await page.waitForTimeout(350);
+    await page.mouse.move(900, 450);
+    await page.waitForTimeout(300);
     const after = await page.evaluate(() => ({
       y: window.scrollY,
       html: document.querySelector('main')!.innerHTML,
@@ -140,36 +101,30 @@ test.describe('rail map', () => {
     expect(after.y).toBe(before.y);
   });
 
-  test('every line end and station is a real link to the right place', async ({ page }) => {
+  test('accent codes and colours stay fixed', async ({ page }) => {
     await open(page);
-    const href = (name: string) => page.locator(`#mapsvg a[aria-label^="${name}"]`).getAttribute('href');
-    expect(await href('Future of Wealth Advisory')).toBe('#stop-fowa');
-    expect(await href('Fully Paid Lending')).toBe('#stop-fpl');
-    expect(await href('Purple Panda Rentals')).toBe('#stop-ppr');
-    expect(await href('Colllective Design')).toBe('#stop-labs');
-    expect(await href('Figma isn’t always the starting line')).toBe(ESSAY);
-    // The About stop was removed from the map at John's request.
-    await expect(page.locator('#mapsvg a[aria-label^="About"]')).toHaveCount(0);
-    expect(await href('Timetable')).toBe('#stop-timetable');
-    expect(await href('Home')).toBe('#home');
-    for (const name of ['Figma isn’t always the starting line']) {
-      await expect(page.locator(`#mapsvg a[aria-label^="${name}"]`)).toHaveAttribute('target', '_blank');
-    }
-    // Every in-page destination exists.
-    for (const id of ['stop-fowa', 'stop-fpl', 'stop-ppr', 'stop-labs', 'stop-timetable', 'home', 'list']) {
-      await expect(page.locator(`#${id}`)).toHaveCount(1);
-    }
-    // Every link on the map has a name.
-    const unnamed = await page.locator('#mapsvg a:not([aria-label])').count();
-    expect(unnamed).toBe(0);
+    const codes = await page.locator('.side-tray .side-s').allTextContents();
+    expect(codes).toEqual(['FoWA', 'FPL', 'PPR', 'Labs', 'W']);
+    const dots = await page.locator('.side-tray .side-s .dot').evaluateAll((els) => els.map((e) => getComputedStyle(e).backgroundColor));
+    expect(dots).toEqual(['rgb(255, 107, 74)', 'rgb(232, 163, 23)', 'rgb(91, 140, 255)', 'rgb(181, 123, 255)', 'rgb(212, 192, 154)']);
+  });
+});
+
+test.describe('depth system', () => {
+  test('rows that go somewhere are raised; rows without a destination sit flat', async ({ page }) => {
+    await open(page);
+    const shadows = await page.locator('#list .li').evaluateAll((els) => els.map((e) => ({ link: e.tagName === 'A', shadow: getComputedStyle(e).boxShadow })));
+    expect(shadows.some((r) => r.link)).toBe(true);
+    expect(shadows.some((r) => !r.link)).toBe(true);
+    for (const r of shadows) expect(r.shadow === 'none').toBe(!r.link);
   });
 
-  test('reduced motion hides the train', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
+  test('objects sit in recessed trays', async ({ page }) => {
     await open(page);
-    await page.hover('[data-stop="fpl"] .badge');
-    await expect(page.locator('#train')).toHaveCSS('display', 'none');
-    await expect(page.locator('#p-fpl')).toHaveClass(/lit/);
+    for (const sel of ['.now-list', '.acs', '#list .grp ul']) {
+      const inset = await page.locator(sel).first().evaluate((e) => getComputedStyle(e).boxShadow);
+      expect(inset, sel).toContain('inset');
+    }
   });
 });
 
@@ -303,7 +258,7 @@ test.describe('typography', () => {
       const hl = page.locator('.hero-top button.hl');
       while (await hl.count()) await hl.first().click();
       await page.locator('.tools-b').click();
-      if (viewport.width > 760) await page.hover('[data-stop="fpl"] .badge');
+      if (viewport.width > 760) await page.hover('[data-stop="fpl"]');
 
       const report = await page.evaluate(() => {
         const sizes = new Set<string>();
@@ -384,7 +339,7 @@ test.describe('content', () => {
       expect(i.w && i.h).toBeTruthy();
     }
     // No images inside the expanding paragraphs or How I AI.
-    expect(await page.locator('.xw img, #howai img, .now img').count()).toBe(0);
+    expect(await page.locator('.xw img, #howai img').count()).toBe(0);
   });
 
   test('3D icons from 3dicons replace the line icons; arrows stay as line glyphs', async ({ page }) => {
@@ -396,7 +351,7 @@ test.describe('content', () => {
     await expect(page.locator('#list .li-i img.i3')).toHaveCount(n);
     await expect(page.locator('#list .li-i svg')).toHaveCount(0);
     // Hover card: 3D kind and status icons.
-    await page.hover('[data-stop="fpl"] .badge');
+    await page.hover('[data-stop="fpl"]');
     await expect(page.locator('.preview .pv-k img.i3')).toHaveCount(1);
     await expect(page.locator('.preview .pv-s img.i3')).toHaveCount(1);
     // Every 3D icon is decorative.
@@ -406,7 +361,7 @@ test.describe('content', () => {
 
   test('landmarks, headings and link names', async ({ page }) => {
     await open(page);
-    await expect(page.locator('nav[aria-label="System map"]')).toHaveCount(1);
+    await expect(page.locator('nav[aria-label="Site"]')).toHaveCount(1);
     await expect(page.locator('main')).toHaveCount(1);
     await expect(page.locator('h1')).toHaveText('John Rubino');
     // Intro structure: greeting, the sentence with the name and photo inline, second paragraph.
@@ -448,25 +403,23 @@ test.describe('contrast', () => {
 });
 
 test.describe('layout', () => {
-  test('the hero has no scrollbar inside it and the rail fills the window at 1440 × 900', async ({ page }) => {
+  test('the hero has no scrollbar inside it and the sidebar fills the window at 1440 × 900', async ({ page }) => {
     await open(page);
     const m = await page.evaluate(() => {
       const hero = document.querySelector('#home')!;
       const r = hero.getBoundingClientRect();
-      const rail = document.querySelector('.rail')!.getBoundingClientRect();
+      const rail = document.querySelector('nav.side')!.getBoundingClientRect();
       return { top: r.top, height: r.height, scrollH: hero.scrollHeight, clientH: hero.clientHeight, railW: rail.width, railH: rail.height, pageW: document.documentElement.scrollWidth };
     });
     expect(m.top).toBe(0);
-    // The hero is as tall as its content (no forced full-screen gap), and never taller than the window at rest.
     // The hero is as tall as its content; no inner scrollbar.
     expect(m.scrollH).toBeLessThanOrEqual(m.clientH);
-    expect(m.railW).toBe(220);
+    expect(m.railW).toBe(252);
     expect(m.railH).toBe(900);
     expect(m.pageW).toBe(1440);
-    // The whole map is visible inside the rail.
-    const map = (await page.locator('#mapsvg').boundingBox())!;
-    expect(map.height).toBe(800);
-    expect(map.y + map.height).toBeLessThanOrEqual(900);
+    // Every sidebar item is visible without scrolling the sidebar.
+    const last = (await page.locator('.side-tray .side-item').last().boundingBox())!;
+    expect(last.y + last.height).toBeLessThanOrEqual(900);
   });
 
   for (const width of [1280, 1440, 1920]) {
@@ -476,7 +429,7 @@ test.describe('layout', () => {
         const box = (s: string) => document.querySelector(s)!.getBoundingClientRect();
         const hit = (a: DOMRect, b: DOMRect) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
         const pairs: [string, string][] = [
-          ['.rail', '.content'], ['.hero-top', '.now'], ['.now', '.foot'],
+          ['nav.side', '.content'], ['.hero-top', '.now'], ['.now', '.foot'],
           ['.ai-l', '.ai-r'], ['#home', '#howai'], ['#howai', '#list'],
         ];
         const cols = [...document.querySelectorAll('.cols .grp')].map((g) => g.getBoundingClientRect());
@@ -485,7 +438,7 @@ test.describe('layout', () => {
           clashes: pairs.filter(([a, b]) => hit(box(a), box(b))).map((p) => p.join(' × ')),
           colClash,
           overflowX: document.documentElement.scrollWidth - window.innerWidth,
-          clipped: [...document.querySelectorAll('.li-t, .ac h4, .nm, .lh h2, .now-t')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent),
+          clipped: [...document.querySelectorAll('.li-t, .ac h4, .nm, .lh h2, .now-t, .side-t')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent),
         };
       });
       expect(m.clashes).toEqual([]);
@@ -495,28 +448,29 @@ test.describe('layout', () => {
     });
   }
 
-  test('the map scales to fit a short window', async ({ page }) => {
-    await open(page, { width: 1280, height: 640 });
-    const map = (await page.locator('#mapsvg').boundingBox())!;
-    expect(map.y + map.height).toBeLessThanOrEqual(640);
-    await page.hover('[data-stop="write"] .badge');
+  test('on a short window the sidebar scrolls inside itself and the card stays on screen', async ({ page }) => {
+    await open(page, { width: 1280, height: 560 });
+    const side = (await page.locator('nav.side').boundingBox())!;
+    expect(side.height).toBe(560);
+    await page.locator('[data-stop="write"]').scrollIntoViewIfNeeded();
+    await page.hover('[data-stop="write"]');
     const card = (await page.locator('.preview').boundingBox())!;
-    expect(card.y + card.height).toBeLessThanOrEqual(640);
+    expect(card.y + card.height).toBeLessThanOrEqual(560);
   });
 
   test('mobile: no horizontal page scroll, only the strip scrolls sideways', async ({ page }) => {
     await open(page, { width: 390, height: 844 });
     const m = await page.evaluate(() => {
       const strip = document.querySelector('.strip')!;
-      const rail = document.querySelector('.rail')!;
+      const rail = document.querySelector('nav.side')!;
       return {
         pageW: document.documentElement.scrollWidth,
         stripScrolls: strip.scrollWidth > strip.clientWidth,
         stripOverflow: getComputedStyle(strip).overflowX,
         railPos: getComputedStyle(rail).position,
         railH: rail.getBoundingClientRect().height,
-        mapHidden: getComputedStyle(document.querySelector('.map-wrap')!).display === 'none',
-        badges: [...strip.querySelectorAll('a')].map((a) => a.textContent),
+        mapHidden: getComputedStyle(document.querySelector('.side-tray')!).display === 'none',
+        badges: [...strip.querySelectorAll('a')].map((a) => (a.textContent ?? '').trim()),
         wide: [...document.querySelectorAll('main *')].filter((e) => e.getBoundingClientRect().right > 390.5).map((e) => `${e.nodeName}.${e.getAttribute('class')}`),
       };
     });

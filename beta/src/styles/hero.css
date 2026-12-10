@@ -1,11 +1,10 @@
 /* Hero. As tall as its content: "Currently shipping for" sits right under the
    intro and moves down as expanding paragraphs open. */
 .screen { display: flex; }
-.content { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 28px 56px 24px; }
+.content { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 44px 56px 24px; }
 .hero { flex: 1; display: grid; grid-template-columns: minmax(0, 600px) minmax(0, 420px); justify-content: space-between; column-gap: 56px; row-gap: 32px; }
 /* The intro runs across the hero up to --measure, so lines don't get too long to read. */
 .hero-top { grid-column: 1 / -1; min-width: 0; max-width: var(--measure); }
-.eyebrow { width: 40px; height: 4px; margin: 0 0 22px; background: linear-gradient(90deg, var(--fowa) 0 33.3%, var(--fpl) 33.3% 66.6%, var(--ppr) 66.6%); }
 
 /* Intro: one flowing block of text. Greeting, the sentence with the name and
    photo inline, then a second paragraph. */
@@ -26,14 +25,14 @@
 .portrait img {
   /* A small printed photo: white paper border, resting on the page. */
   width: 100%; height: 100%; object-fit: cover; border-radius: 5px;
-  border: 2px solid #fbfaf6; background: #fbfaf6;
-  box-shadow: 0 1px 1px rgba(20, 20, 19, .18), 0 4px 10px rgba(20, 20, 19, .16);
+  border: 2px solid var(--white); background: var(--white);
+  box-shadow: var(--raise-2);
   transform-origin: center bottom;
   transition: transform .28s cubic-bezier(.175, .885, .32, 1.275), border-radius .28s ease, box-shadow .28s ease;
 }
 .portrait:hover img {
   transform: scale(3) rotate(-2deg); border-radius: 3px;
-  box-shadow: 0 1px 1px rgba(20, 20, 19, .12), 0 6px 12px rgba(20, 20, 19, .16), 0 18px 40px rgba(20, 20, 19, .24);
+  box-shadow: var(--raise-3);
   transition: transform .32s var(--ease-spring) .12s, border-radius .32s ease .12s, box-shadow .32s ease .12s;
 }
 
@@ -44,8 +43,8 @@
   border: 0; border-radius: 999px; padding: 0 .34em; margin: 0 -.04em;
   font: inherit; line-height: inherit; letter-spacing: inherit; color: inherit;
   background: color-mix(in srgb, var(--c) 18%, transparent);
-  /* A soft raised chip: lit top edge, shaded foot, a hairline shadow. */
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), inset 0 -1px 0 rgba(20, 20, 19, .10), 0 1px 1.5px rgba(20, 20, 19, .14);
+  /* A soft raised chip: lit top edge and a hairline. */
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 0 0 1px rgba(20, 20, 19, .06), 0 1px 1px rgba(20, 20, 19, .06);
   transition: color .26s var(--ease-out), background-color .22s ease, padding .22s ease, box-shadow .12s ease, transform .12s ease;
 }
 /* Pressed: pushed into the page for the moment before it turns into plain text. */
@@ -58,28 +57,26 @@
 .hl:hover::before { clip-path: circle(160% at var(--x, 50%) var(--y, 50%)); }
 .hl:hover { color: var(--ink); }
 .hl.n:hover { color: var(--paper); }
-.hl:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.hl:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; box-shadow: var(--focus-glow); }
 /* Section labels: small mono caps. */
 .sec { font-family: var(--mono); font-size: var(--t-12); font-weight: 400; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; margin: 20px 0 8px; }
 
 /* Currently shipping for: three columns across the hero, under the intro. */
 .now { grid-column: 1 / -1; min-width: 0; }
 .now .sec { margin-top: 0; }
-.now-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
+.now-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .now-item {
-  display: flex; flex-direction: column; padding: 16px 18px 18px; border-radius: 14px;
-  background: var(--card-paper); box-shadow: var(--lift-1);
-  transition: box-shadow .3s var(--ease-out), transform .3s var(--ease-out);
+  display: flex; flex-direction: column; padding: 16px 18px 18px; border-radius: var(--r-md);
+  background: var(--sheet); box-shadow: var(--raise-1);
+  transition: box-shadow .25s var(--ease-out), transform .25s var(--ease-out);
 }
-.now-item:hover { box-shadow: var(--lift-2); transform: translateY(-2px); }
-.now-lines i { box-shadow: 0 1px 1px rgba(20, 20, 19, .2); background-image: linear-gradient(rgba(255, 255, 255, .35), rgba(0, 0, 0, .1)) !important; background-blend-mode: normal; }
-.now-lines { display: flex; gap: 3px; margin-bottom: 12px; }
-.now-lines i { width: 16px; height: 5px; border-radius: 3px; display: block; }
+.now-item:hover { box-shadow: var(--raise-2); transform: translateY(-1px); }
+.now-head { display: flex; align-items: center; gap: 10px; }
 .now-k { font-family: var(--mono); font-size: var(--t-12); color: var(--muted); }
-.now-t { font-family: var(--display); font-size: var(--t-22); font-weight: 650; letter-spacing: -.025em; line-height: 1.2; margin-top: 4px; color: var(--ink); }
+.now-t { font-family: var(--display); font-size: var(--t-22); font-weight: 650; letter-spacing: -.025em; line-height: 1.2; margin-top: 14px; color: var(--ink); }
 .now-d { font-size: var(--t-16); line-height: 1.45; color: var(--ink); margin-top: 8px; }
 .now-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 14px; font-family: var(--mono); font-size: var(--t-12); color: var(--muted); }
-.now-tags li { border-radius: 999px; padding: 1px 8px; background: rgba(20, 20, 19, .045); box-shadow: var(--deboss); }
+.now-tags li { border-radius: 999px; padding: 1px 8px; background: var(--tray); box-shadow: inset 0 1px 1px rgba(20, 20, 19, .07); }
 
 .foot, .lfoot { display: flex; justify-content: space-between; font-family: var(--mono); font-size: var(--t-12); color: var(--muted); }
 .foot { margin-top: 12px; }
@@ -98,5 +95,5 @@
 @media (max-width: 760px) {
   .content { padding: 20px; }
   .hero { grid-template-columns: 1fr; row-gap: 24px; }
-  .now-list { grid-template-columns: 1fr; gap: 24px; }
+  .now-list { grid-template-columns: 1fr; gap: 10px; }
 }

@@ -1,13 +1,13 @@
 import { Hero } from './components/Hero';
 import { HowIAI } from './components/HowIAI';
-import { Rail } from './components/Rail';
+import { Sidebar } from './components/Sidebar';
 import { StopList } from './components/StopList';
 
-/** The v5 home page: a side rail (the map) and one content column. */
+/** The home page: a sidebar and one content column. */
 export function App() {
   return (
     <div className="app">
-      <Rail />
+      <Sidebar />
       <main className="main">
         <Hero />
         <HowIAI />

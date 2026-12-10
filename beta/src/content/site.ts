@@ -3,6 +3,7 @@ import { ESSAY_URL } from './lines';
 
 export const SITE = {
   name: 'John Rubino',
+  role: 'Product designer',
   footer: 'John Rubino · Product designer',
   substack: 'https://johnrubino.substack.com',
   about: 'https://johnrubino.design/about',

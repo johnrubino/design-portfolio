@@ -154,21 +154,21 @@ export const CURRENTLY = {
     {
       eyebrow: 'Day role · New York, NY',
       name: 'BNY Pershing',
-      lines: ['fowa', 'fpl'] as LineId[],
+      icon: 'case' as const, line: 'fowa' as LineId,
       text: 'Senior Product Designer within the Wealth Services group — Clearing & Servicing Pods. Designing complex financial workflows for advisors managing institutional-scale assets.',
       tags: ['Enterprise UX', 'Wealth Services', 'Design Systems', 'Fintech'],
     },
     {
       eyebrow: 'Advisor · Product & Brand Studio',
       name: 'Colllective Design',
-      lines: ['labs'] as LineId[],
+      icon: 'lab' as const, line: 'labs' as LineId,
       text: 'AI-native product and brand studio focused on venture design, product strategy, and 0-to-1 product development. Helping founders build intelligent, human-centered products.',
       tags: ['AI-Native', 'Venture Design', 'Product Strategy', '0-to-1'],
     },
     {
       eyebrow: 'Writer · Substack',
       name: 'Design Thinker',
-      lines: ['write'] as LineId[],
+      icon: 'essay' as const, line: 'write' as LineId,
       text: 'Short, provocative essays on the future of design practice, AI as creative infrastructure, and building sustainable design careers in a rapidly changing industry.',
       tags: ['Design Thinking', 'AI & Future of Work', 'Career'],
     },
@@ -310,8 +310,6 @@ export interface StopGroup {
 export const STOP_LIST = {
   title: 'Every stop',
   intro: 'The same map as a list, grouped by line.',
-  // TODO(john): the Map/List toggle is static, as in the reference (brief §13 Q6).
-  toggle: ['Map', 'List'],
   footRight: 'Home · List view',
   groups: [
     {

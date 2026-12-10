@@ -1,6 +1,8 @@
-# johnrubino.design — portfolio beta (v5 "side rail")
+# johnrubino.design — portfolio beta
 
-The home page of John Rubino's portfolio: a dark 220px rail carrying a line map, and one content column on stone. Each body of work is a **line** (FoWA, FPL, PPR, Labs, Writing).
+The home page of John Rubino's portfolio: a light sidebar and one content column, in a **simple modern skeuomorphic** system (after Cofounder): a warm neutral palette, objects set in recessed trays, icons in raised tiles, and depth that shows state. Each body of work (FoWA, FPL, PPR, Labs, Writing) keeps a short code and a small accent colour.
+
+The v5 brief's transit-map identity (dark rail, line map, train) was retired at John's request; it's in git history before this change, and `../design/v5/` keeps its reference and map generator.
 
 - **Spec:** `../design/v5/CLAUDE_CODE_HANDOFF.md`. Where the spec and the reference disagree, the spec wins.
 - **Visual reference:** `../design/v5/reference/portfolio-home-BC-v5.html`, with renders in `../design/v5/renders/`.
@@ -25,7 +27,7 @@ npm run dev        # http://localhost:5173
 | `npm run dev` | Dev server. |
 | `npm run build` | Typechecks, builds to `dist/`, then writes the finished page into `dist/index.html`. |
 | `npm run preview` | Serves the production build on port 4173. |
-| `npm test` | Rail geometry tests (Vitest). |
+| `npm test` | Content data tests (Vitest). |
 | `npm run test:e2e` | Browser acceptance tests (Playwright) against the production build. Run `npm run build` first. The first time, also run `npx playwright install chromium`. |
 | `npm run build:artifact` | Same build with relative asset paths, into `dist-artifact/`, for previews served from a sub-path. |
 
@@ -44,7 +46,7 @@ All copy lives in typed files in `src/content/`. You don't need to touch compone
 | File | What's in it |
 |---|---|
 | `site.ts` | Name, footer line, Substack and About links, the latest essay |
-| `lines.ts` | The five lines: badge code, colour, map label, legend row, destination, hover card |
+| `lines.ts` | The five bodies of work: code, accent colour, descriptor, destination, hover card |
 | `home.ts` | Intro paragraphs and their expanding words, How I AI, Every stop |
 
 Open items are marked `TODO(john)`. Find them all with:
@@ -59,24 +61,34 @@ grep -rn "TODO(john)" src index.html
 
 ---
 
-## Change the map
+## The sidebar
 
-Edit the constants at the top of `src/geometry/rail.ts`, never raw SVG paths: `SPACING` (9, between bundled lines), `LINE_WIDTH` (5), `CORNER` (14), `ROWS` (where each line ends) and `LANE` (each line's lane on the trunk). `src/components/Rail.tsx` draws the map from them.
+`src/components/Sidebar.tsx` lists the bodies of work in groups (Case studies, Labs, Design Thinker), then Timetable. Items come from `src/content/lines.ts`; the groups are a small array at the top of the component. Each item sits flat in its sheet and lifts on hover or focus, and a preview card appears beside the sidebar. On phones the sidebar becomes a sticky bar with a sideways-scrolling strip of chips.
 
-The geometry is a port of `../design/v5/map/map5.py`, and `npm test` checks it draws the same paths as the approved export (`../design/v5/map/rail-map.svg`). The tests also fail if a leg isn't at 0°, 45° or 90°, if two lines touch or cross, or if a badge code or colour changes.
+**Hard rule (spec §6):** the sidebar never filters, highlights, dims or scroll-syncs the content column, and the content never drives the sidebar. Hover state lives inside `Sidebar.tsx` only. A test asserts that a sidebar hover changes nothing under `<main>`.
 
-**Hard rule (spec §6):** the map never filters, highlights, dims or scroll-syncs the content column, and the content never drives the map. Hover state lives inside `Rail.tsx` only. A test asserts that a map hover changes nothing under `<main>`.
+## The depth system
 
----
+All depth lives in `src/styles/tokens.css`:
+
+| Token | Use |
+|---|---|
+| `--bg`, `--tray`, `--sheet`, `--white` | Page, recessed trays, raised paper, icon tiles |
+| `--tray-in` | The inset edge of a tray |
+| `--raise-1` / `--raise-2` / `--raise-3` | Resting, hover, floating (preview card) |
+| `--press` | Pressed-in state |
+| `--focus`, `--focus-glow` | Keyboard focus: a crisp ring with a soft glow |
+
+Shared building blocks in `base.css`: `.tray` (a recessed area), `.tile` (an icon in a raised square) and `.dot` (an accent dot). Rules of thumb: light on edges, not surfaces; short shadows (1–2px); things that go somewhere are raised, things that don't sit flat; colour only in content (icons, pills, dots). Tests check that trays are inset and that only linked rows are raised.
 
 ## Type, colour and fonts
 
-- `src/styles/tokens.css` is the only place raw values live (the five line colours are in `src/content/lines.ts`, shared by the map and legend).
+- `src/styles/tokens.css` is the only place raw values live (the five accent colours are also in `src/content/lines.ts`).
 - Only four type sizes exist: 12, 16, 22 and 72px. No italics anywhere. Both are tested.
 - Fonts are self-hosted in `src/assets/fonts/`: Bricolage Grotesque 650, Public Sans 300/400/500, JetBrains Mono 400, cut down to Latin. Rebuild them with `python3 scripts/subset-fonts.py` (see the notes in that file) if you need a character they don't have.
 - Quiet text is slightly darker than the reference (68% ink instead of 56% and 40%), because the spec asks for WCAG AA contrast and the reference values fail it at 12px.
 
-**3D icons** (at John's request, in place of the line icons): 3dicons by Vijay Verma (realvjy), https://3dicons.co, CC0 1.0, "Color" style (multi-colour), dynamic angle. They lead each "Every stop" row and the map's hover card. Small arrows stay as line glyphs. The file icon is hue-shifted per case study so it matches its line (coral, yellow, blue); the others keep their own colours. Source PNGs are in `../design/v5/assets/3d-icons/source-color/`, and `icons3d.py` there writes the WebP files in `src/assets/3d/` (`pip install pillow numpy`). To add one, download its Color PNG from 3dicons.co into `source-color/`, add a line to `JOBS`, rerun it, and map it in `src/components/Icon3D.tsx`.
+**3D icons** (at John's request, in place of the line icons): 3dicons by Vijay Verma (realvjy), https://3dicons.co, CC0 1.0, "Color" style (multi-colour), dynamic angle. They sit in raised tiles in the sidebar, "Currently shipping for", each "Every stop" row and the hover card. Small arrows stay as line glyphs. The file icon is hue-shifted per case study so it matches its line (coral, yellow, blue); the others keep their own colours. Source PNGs are in `../design/v5/assets/3d-icons/source-color/`, and `icons3d.py` there writes the WebP files in `src/assets/3d/` (`pip install pillow numpy`). To add one, download its Color PNG from 3dicons.co into `source-color/`, add a line to `JOBS`, rerun it, and map it in `src/components/Icon3D.tsx`.
 
 ---
 
@@ -104,7 +116,7 @@ The repo-root `.vercelignore` keeps `beta/` and `design/` out of the main site's
 
 | Width | Behaviour |
 |---|---|
-| ≥ 761px | Rail (220px, sticky, full height) beside the content column. The first screen fits 1440 × 900 exactly. On short windows the map scales down as one piece. |
-| ≤ 760px | The rail becomes a sticky top strip: "System map" and a sideways-scrolling row of line badges. Content is one column with 20px padding. |
+| ≥ 761px | Sidebar (252px, sticky, full height) beside the content column. On short windows the sidebar's sheet scrolls inside itself. |
+| ≤ 760px | The sidebar becomes a sticky bar: John's photo and a sideways-scrolling strip of chips. Content is one column with 20px padding. |
 
-Reduced motion turns off the train, the blur, the pill flood, the scroll reveal and the portrait spring.
+Reduced motion turns off the lifts and presses, the blur, the pill flood, the scroll reveal and the portrait spring.

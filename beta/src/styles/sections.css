@@ -1,108 +1,105 @@
 /* ---------- How I AI ---------- */
 #howai {
-  display: grid; grid-template-columns: 420px minmax(0, 1fr); gap: 72px; padding: 96px 56px 104px;
-  background: var(--rail); background-image: radial-gradient(900px circle at 90% 0%, rgba(181, 123, 255, .07), rgba(181, 123, 255, 0) 60%);
-  color: var(--paper);
+  display: grid; grid-template-columns: 420px minmax(0, 1fr); gap: 72px; padding: 88px 56px 96px;
+  background: var(--bg); border-top: 1px solid var(--hair); color: var(--ink);
 }
-#howai .ai-k { display: flex; align-items: center; gap: 12px; font-family: var(--mono); font-size: var(--t-12); text-transform: uppercase; letter-spacing: .08em; color: var(--on-dark-muted); }
-#howai .ph3 { text-transform: none; letter-spacing: 0; color: #e0a58e; border: 1px dashed rgba(224, 165, 142, .5); border-radius: 4px; padding: 1px 6px; }
+#howai .ai-k { display: flex; align-items: center; gap: 12px; font-family: var(--mono); font-size: var(--t-12); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+#howai .ph3 { text-transform: none; letter-spacing: 0; color: var(--name); border: 1px dashed rgba(122, 58, 40, .5); border-radius: 4px; padding: 1px 6px; }
 #howai h2 { font-family: var(--display); font-size: var(--t-72); line-height: .92; font-weight: 650; letter-spacing: -.045em; margin-top: 14px; }
 /* The quote is body size: weight and colour only. */
-#howai .ai-lead { font-weight: 400; font-size: var(--t-16); line-height: 1.45; color: var(--paper); margin-top: 20px; max-width: 460px; }
-#howai .ai-cite { font-family: var(--mono); font-size: var(--t-12); color: var(--on-dark-muted); margin-top: 8px; }
-#howai .ai-lab { font-family: var(--mono); font-size: var(--t-12); font-weight: 400; text-transform: uppercase; letter-spacing: .08em; color: var(--write); margin: 40px 0 4px; }
+#howai .ai-lead { font-weight: 400; font-size: var(--t-16); line-height: 1.45; color: var(--ink); margin-top: 20px; max-width: 460px; }
+#howai .ai-cite { font-family: var(--mono); font-size: var(--t-12); color: var(--muted); margin-top: 8px; }
+#howai .ai-lab { font-family: var(--mono); font-size: var(--t-12); font-weight: 400; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 40px 0 4px; }
 #howai .ai-r .ai-lab { margin-top: 0; }
 
-.pp { display: grid; gap: 4px; padding: 16px 0; border-top: 1px solid var(--on-dark-hair); }
+.pp { display: grid; gap: 4px; padding: 16px 0; border-top: 1px solid var(--hair); }
 .pp-t { font-size: var(--t-16); font-weight: 500; }
-.pp-d { font-size: var(--t-16); line-height: 1.45; color: rgba(242, 239, 232, .72); }
+.pp-d { font-size: var(--t-16); line-height: 1.45; color: var(--body); }
 .pp-l, .ai-more a, .tools-b {
   justify-self: start; display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; padding-bottom: 2px;
-  font-family: var(--mono); font-size: var(--t-12); color: rgba(242, 239, 232, .72); text-decoration: none;
-  background: linear-gradient(var(--write), var(--write)) 0 100% / 0 1px no-repeat;
+  font-family: var(--mono); font-size: var(--t-12); color: var(--body); text-decoration: none;
+  background: linear-gradient(var(--ink), var(--ink)) 0 100% / 0 1px no-repeat;
   transition: background-size .3s var(--ease-expand), color .2s;
 }
 .pp-l .ic { width: 12px; height: 12px; flex-basis: 12px; transition: transform .25s; }
-.pp-l:hover, .ai-more a:hover, .tools-b:hover, .tools-b[aria-expanded="true"] { color: var(--paper); background-size: 100% 1px; }
+.pp-l:hover, .ai-more a:hover, .tools-b:hover, .tools-b[aria-expanded="true"] { color: var(--ink); background-size: 100% 1px; }
 .pp-l:hover .ic { transform: translateX(3px); }
-.ai-more { display: flex; flex-wrap: wrap; gap: 4px 20px; padding-top: 16px; border-top: 1px solid var(--on-dark-hair); }
+.ai-more { display: flex; flex-wrap: wrap; gap: 4px 20px; padding-top: 16px; border-top: 1px solid var(--hair); }
 .tools-b { border: 0; cursor: pointer; background-color: transparent; }
 .tools-b::after { content: "+"; margin-left: 4px; display: inline-block; transition: transform .25s; }
 .tools-b[aria-expanded="true"]::after { transform: rotate(45deg); }
-.tools-p { font-size: var(--t-16); line-height: 1.6; color: rgba(242, 239, 232, .72); margin-top: 12px; opacity: 0; filter: blur(8px); transition: opacity .2s, filter .2s; }
+.tools-p { font-size: var(--t-16); line-height: 1.6; color: var(--body); margin-top: 12px; opacity: 0; filter: blur(8px); transition: opacity .2s, filter .2s; }
 .xw.open .tools-p { opacity: 1; filter: none; }
-.slot { font-family: var(--mono); font-size: var(--t-12); color: #e0a58e; }
+.slot { font-family: var(--mono); font-size: var(--t-12); color: var(--name); }
 
-/* What I've done: cards stacked on a purple line, a station dot per card. */
-.acs { position: relative; display: grid; gap: 16px; margin-top: 12px; padding-left: 28px; }
-.acs::before { content: ""; position: absolute; left: 6px; top: 28px; bottom: 28px; width: 2px; border-radius: 2px; background: var(--labs); opacity: .55; }
+/* What I've done: raised sheets in a tray, joined by a dashed connector. */
+.acs { position: relative; display: grid; gap: 10px; margin-top: 12px; padding: 10px 10px 10px 40px; }
+.acs::before { content: ""; position: absolute; left: 20px; top: 42px; bottom: 42px; border-left: 1px dashed rgba(20, 20, 19, .22); }
 .ac {
-  position: relative; display: grid; grid-template-columns: 200px 1fr; gap: 24px; padding: 24px 26px; border-radius: 18px;
-  /* Dark ceramic tile: lit top edge, deep shadow under it. */
-  background: linear-gradient(#242423, #1b1b1a); border: 1px solid var(--on-dark-hair);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07), 0 1px 0 rgba(0, 0, 0, .7), 0 14px 32px rgba(0, 0, 0, .38);
-  transition: border-color .24s, transform .38s var(--ease-expand), box-shadow .38s var(--ease-expand);
+  position: relative; display: grid; grid-template-columns: 200px 1fr; gap: 24px; padding: 22px 24px; border-radius: var(--r-md);
+  background: var(--sheet); box-shadow: var(--raise-1);
+  transition: transform .3s var(--ease-expand), box-shadow .3s var(--ease-expand);
 }
-.ac:hover { border-color: var(--labs); transform: translateX(6px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .09), 0 1px 0 rgba(0, 0, 0, .7), 0 20px 40px rgba(0, 0, 0, .45); }
+.ac:hover { transform: translateY(-1px); box-shadow: var(--raise-2); }
 .ac .node {
-  /* Glass bead on the line: a highlight up top, lit from within on hover. */
-  position: absolute; left: -29px; top: 30px; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--labs);
-  background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, .55) 0 18%, rgba(255, 255, 255, 0) 45%), var(--rail);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, .6);
-  transition: background .24s, box-shadow .24s;
+  /* A small raised button on the connector; its centre lights in the Labs colour on hover. */
+  position: absolute; left: -29px; top: 26px; width: 18px; height: 18px; border-radius: 50%;
+  background: var(--white); box-shadow: var(--raise-1);
 }
-.ac:hover .node { background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, .7) 0 18%, rgba(255, 255, 255, 0) 45%), var(--labs); box-shadow: 0 0 0 6px rgba(181, 123, 255, .16), 0 0 14px rgba(181, 123, 255, .55); }
+.ac .node::after { content: ""; position: absolute; inset: 5px; border-radius: 50%; background: rgba(20, 20, 19, .2); transition: background .24s, box-shadow .24s; }
+.ac:hover .node::after { background: var(--labs); box-shadow: 0 0 6px rgba(181, 123, 255, .7); }
 .ac h4 { font-family: var(--display); font-size: var(--t-22); font-weight: 650; letter-spacing: -.025em; line-height: 1.15; }
-.ac-h p { font-size: var(--t-16); line-height: 1.45; color: rgba(242, 239, 232, .64); margin-top: 8px; }
+.ac-h p { font-size: var(--t-16); line-height: 1.45; color: var(--body); margin-top: 8px; }
 .ac ul { display: grid; gap: 12px; align-content: start; }
-.pf { position: relative; padding-left: 18px; font-size: var(--t-16); line-height: 1.45; color: rgba(242, 239, 232, .8); }
-.pf::before { content: ""; position: absolute; left: 0; top: .7em; width: 8px; height: 2px; background: var(--u, rgba(242, 239, 232, .4)); }
-/* Underline: 40% of the line colour at rest, full on hover. */
+.pf { position: relative; padding-left: 18px; font-size: var(--t-16); line-height: 1.45; color: var(--ink); }
+.pf::before { content: ""; position: absolute; left: 0; top: .7em; width: 8px; height: 2px; border-radius: 1px; background: var(--u, rgba(20, 20, 19, .3)); }
+/* Underline: a light hairline at rest, full ink on hover. */
 .pf a {
   color: inherit; text-decoration: none;
-  background: linear-gradient(color-mix(in srgb, var(--u) 40%, transparent), color-mix(in srgb, var(--u) 40%, transparent)) 0 100% / 100% 1px no-repeat;
-  transition: color .2s;
+  background: linear-gradient(rgba(20, 20, 19, .22), rgba(20, 20, 19, .22)) 0 100% / 100% 1px no-repeat;
+  transition: background-image .2s;
 }
-.pf a:hover { color: #fff; background-image: linear-gradient(var(--u), var(--u)); }
-.pf.slot { font-family: var(--sans); font-size: var(--t-16); color: var(--on-dark-muted); }
+.pf a:hover { background-image: linear-gradient(var(--ink), var(--ink)); }
+.pf.slot { font-family: var(--sans); font-size: var(--t-16); color: var(--muted); }
 
 /* Scroll reveal. Only hidden once the script has run, so the page still reads without it. */
 .js .rv { opacity: 0; transform: translateY(12px); transition: opacity .6s ease-out calc(var(--i, 0) * 90ms), transform .7s var(--ease-expand) calc(var(--i, 0) * 90ms); }
 .js .rv.in { opacity: 1; transform: none; }
-.js .ac.rv.in:hover { transform: translateX(6px); }
+.js .ac.rv.in:hover { transform: translateY(-1px); }
 
 /* ---------- Every stop ---------- */
-#list { padding: 56px 56px 48px; border-top: 1px solid var(--hair); }
+#list { padding: 56px 56px 48px; border-top: 1px solid var(--hair); background: var(--bg); }
 .lh { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 28px; }
 .lh h2 { font-family: var(--display); font-size: var(--t-72); line-height: .92; font-weight: 650; letter-spacing: -.045em; color: var(--name); }
 .lh p { font-size: var(--t-16); color: var(--body); margin-top: 10px; }
-.toggle { display: inline-flex; border: 1px solid rgba(20, 20, 19, .2); border-radius: 999px; padding: 3px; font-family: var(--mono); font-size: var(--t-12); }
-.toggle span { padding: 5px 12px; border-radius: 999px; color: var(--muted); }
-.toggle .on { background: var(--ink); color: var(--paper); }
-.cols { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; }
-.grp h3 { display: flex; align-items: center; gap: 10px; padding-bottom: 10px; border-bottom: 2px solid var(--ink); font-family: var(--display); font-size: var(--t-22); font-weight: 650; letter-spacing: -.025em; line-height: 1.45; }
-.grp h3 .lines { display: flex; gap: 3px; }
-.grp h3 .lines i { width: 12px; height: 3px; border-radius: 2px; display: block; }
-.li { display: grid; grid-template-columns: 30px 1fr 16px; gap: 10px; align-items: start; padding: 10px 0; border-bottom: 1px solid var(--hair); text-decoration: none; }
+.cols { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.grp h3 { display: flex; align-items: center; gap: 8px; padding: 0 4px 10px; font-family: var(--display); font-size: var(--t-22); font-weight: 650; letter-spacing: -.025em; line-height: 1.45; }
+.grp h3 .lines { display: flex; gap: 4px; }
+.grp h3 .lines .dot { margin: 0; }
+.grp ul { display: grid; gap: 6px; }
+/* Rows that go somewhere are raised sheets; rows without a destination yet sit flat in the tray. */
+.li { display: grid; grid-template-columns: 34px 1fr 16px; gap: 10px; align-items: start; padding: 10px; border-radius: var(--r-md); text-decoration: none; }
+a.li { background: var(--sheet); box-shadow: var(--raise-1); transition: box-shadow .2s var(--ease-out), transform .2s var(--ease-out); }
+a.li:hover { box-shadow: var(--raise-2); transform: translateY(-1px); }
+a.li:active { box-shadow: var(--press); transform: none; }
+div.li .tile { box-shadow: inset 0 0 0 1px rgba(20, 20, 19, .07); background: var(--sheet); }
 .li span span { display: block; }
-.li-i { margin-top: -4px; }
-.li-i .i3 { width: 28px; height: 28px; filter: drop-shadow(0 2px 3px rgba(20, 20, 19, .14)); transition: transform .3s var(--ease-spring); }
+.li-i .i3 { transition: transform .3s var(--ease-spring); }
 a.li:hover .li-i .i3 { transform: rotate(-8deg) translateY(-1px); }
 .li-t { font-size: var(--t-16); font-weight: 400; line-height: 1.35; }
 .li-s { font-size: var(--t-12); font-weight: 400; color: var(--muted); margin-top: 2px; }
 .li-s .st { display: inline-block; width: 16px; height: 16px; margin-right: 4px; vertical-align: -4px; }
-.li-go { opacity: 0; transform: translateX(-6px); transition: opacity .2s ease, transform .26s var(--ease-out); padding-top: 3px; }
+.li-go { opacity: 0; transform: translateX(-6px); transition: opacity .2s ease, transform .26s var(--ease-out); padding-top: 9px; }
 a.li:hover .li-go, a.li:focus-visible .li-go { opacity: 1; transform: none; }
-a.li:hover .li-t { text-decoration: underline; text-decoration-color: var(--c); text-decoration-thickness: 2px; text-underline-offset: 3px; }
-/* A row the rail just jumped to gets a brief marker. Pure CSS, driven by the URL. */
-li:target > .li .li-t { text-decoration: underline; text-decoration-color: var(--c); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+/* A row the sidebar just jumped to gets a brief marker. Pure CSS, driven by the URL. */
+li:target > .li { box-shadow: var(--raise-2), 0 0 0 2px var(--c); }
 .lfoot { margin-top: 40px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .tools-p, .ac, .ac .node, .pp-l, .pp-l .ic, .ai-more a, .tools-b, .tools-b::after, .li-go { transition: none !important; }
+  .tools-p, .ac, .ac .node::after, .pp-l, .pp-l .ic, .ai-more a, .tools-b, .tools-b::after, .li-go, a.li, .li-i .i3 { transition: none !important; }
   .tools-p { filter: none !important; }
   .js .rv { opacity: 1; transform: none; transition: none; }
-  .ac:hover, .js .ac.rv.in:hover { transform: none; }
+  .ac:hover, .js .ac.rv.in:hover, a.li:hover { transform: none; }
 }
 
 @media (max-width: 1100px) and (min-width: 761px) {
@@ -112,7 +109,7 @@ li:target > .li .li-t { text-decoration: underline; text-decoration-color: var(-
 @media (max-width: 760px) {
   #howai { grid-template-columns: 1fr; padding: 56px 20px; gap: 40px; }
   .ac { grid-template-columns: 1fr; gap: 12px; }
-  .acs { padding-left: 24px; }
+  .acs { padding-left: 36px; }
   #list { padding: 40px 20px; }
   .cols { grid-template-columns: 1fr; }
   .lh { flex-direction: column; align-items: flex-start; gap: 12px; }
