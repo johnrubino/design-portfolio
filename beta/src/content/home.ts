@@ -54,7 +54,7 @@ export const INTRO: IntroPara[] = [
       { name: SITE.name },
       ', a senior ',
       { word: 'designer', text: 'product designer' },
-      ' at Bank of New York, working on ',
+      ' at the Bank of New York, working on ',
       { word: 'fowa', text: 'wealth advisory', line: 'fowa' },
       ', ',
       { word: 'fpl', text: 'lending', line: 'fpl' },
