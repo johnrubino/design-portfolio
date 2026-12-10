@@ -1,5 +1,5 @@
-/* Self-hosted, Latin only (brief §11). One family, two faces, both OFL-1.1:
-     Google Sans 400–600 (text through headings) and Google Sans Code 400 (labels).
+/* Self-hosted, Latin only (brief §11). One typeface, OFL-1.1:
+     Google Sans 400–600, for headings, text and labels.
    The files are built by scripts/subset-fonts.py.
    The "Fallback" faces are local fonts resized to the web fonts' metrics, so
    text doesn't jump when the real fonts arrive. */
@@ -10,13 +10,6 @@
   font-weight: 400 600;
   src: url(../assets/fonts/google-sans-400-600.woff2) format('woff2-variations');
 }
-@font-face {
-  font-family: 'Google Sans Code';
-  font-style: normal;
-  font-display: swap;
-  font-weight: 400;
-  src: url(../assets/fonts/google-sans-code-400.woff2) format('woff2');
-}
 
 @font-face {
   font-family: 'Google Sans Fallback';
@@ -24,13 +17,5 @@
   size-adjust: 101.5%;
   ascent-override: 95.2%;
   descent-override: 28.2%;
-  line-gap-override: 0%;
-}
-@font-face {
-  font-family: 'Google Sans Code Fallback';
-  src: local('Courier New'), local('CourierNewPSMT'), local('Liberation Mono');
-  size-adjust: 100%;
-  ascent-override: 96.6%;
-  descent-override: 28.6%;
   line-gap-override: 0%;
 }

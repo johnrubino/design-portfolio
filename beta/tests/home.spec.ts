@@ -252,7 +252,7 @@ test.describe('word expansions', () => {
 
 test.describe('typography', () => {
   for (const viewport of [DESKTOP, { width: 390, height: 844 }]) {
-    test(`only 12/16/22/72px, one font family (two faces) and no italics at ${viewport.width}px`, async ({ page }) => {
+    test(`only 12/16/22/72px, one typeface and no italics at ${viewport.width}px`, async ({ page }) => {
       await open(page, viewport);
       // Open everything so hidden paragraphs are measured too.
       const hl = page.locator('.hero-top button.hl');
@@ -281,17 +281,17 @@ test.describe('typography', () => {
       });
       expect(report.odd).toEqual([]);
       expect(report.italics).toEqual([]);
-      expect(report.families).toEqual(['Google Sans', 'Google Sans Code']);
+      expect(report.families).toEqual(['Google Sans']);
       expect(report.sizes).toEqual(['12px', '16px', '22px', '72px']);
     });
   }
 
-  test('both web fonts load, self-hosted', async ({ page }) => {
+  test('the web font loads, self-hosted', async ({ page }) => {
     const requests: string[] = [];
     page.on('request', (r) => requests.push(r.url()));
     await open(page);
     const loaded = await page.evaluate(() => [...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family.replace(/["']/g, '')));
-    expect([...new Set(loaded)].sort()).toEqual(['Google Sans', 'Google Sans Code']);
+    expect([...new Set(loaded)].sort()).toEqual(['Google Sans']);
     expect(requests.filter((u) => !u.startsWith('http://localhost'))).toEqual([]);
   });
 });

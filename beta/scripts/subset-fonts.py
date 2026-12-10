@@ -1,9 +1,8 @@
 """Rebuild the web fonts in src/assets/fonts/ from the @fontsource packages.
 
-The page ships two faces from one family (Google Sans, OFL-1.1):
-  - Google Sans, weight axis kept from 400 to 600 (text through headings)
-  - Google Sans Code, weight pinned at 400 (labels and codes)
-each cut down to Basic Latin, Latin-1 and typographic punctuation.
+The page ships one typeface (Google Sans, OFL-1.1) with its weight axis kept
+from 400 to 600, used for headings, text and labels, cut down to Basic Latin,
+Latin-1 and typographic punctuation.
 
 Run after upgrading a @fontsource package, or if you need a character that
 isn't in GLYPHS below (missing characters fall back to the system font):
@@ -24,7 +23,6 @@ GLYPHS = list(range(0x20, 0x7F)) + list(range(0xA0, 0x100)) + [0x2013, 0x2014, 0
 
 FONTS = [
     ('@fontsource-variable/google-sans/files/google-sans-latin-wght-normal.woff2', 'google-sans-400-600.woff2', {'wght': (400, 600)}),
-    ('@fontsource-variable/google-sans-code/files/google-sans-code-latin-wght-normal.woff2', 'google-sans-code-400.woff2', {'wght': 400}),
 ]
 
 os.makedirs(out_dir, exist_ok=True)

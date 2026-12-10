@@ -15,9 +15,9 @@ const { render } = await import(pathToFileURL(join(ssr, 'entry-server.js')).href
 const file = join(out, 'index.html');
 let html = readFileSync(file, 'utf8');
 
-// Preload both fonts: both appear on the first screen.
+// Preload the one font file the page uses.
 const base = /(?:href|src)="(\.?\/?)assets\//.exec(html)?.[1] ?? '/';
-const first = ['google-sans-400-600', 'google-sans-code-400'];
+const first = ['google-sans-400-600'];
 const fonts = readdirSync(join(out, 'assets')).filter((f) => f.endsWith('.woff2'));
 const preloads = first
   .map((name) => fonts.find((f) => f.startsWith(name)))
