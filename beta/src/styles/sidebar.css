@@ -19,7 +19,7 @@
 
 /* The sheet that holds the groups. */
 .side-tray {
-  flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 14px;
+  flex: 0 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 14px;
   padding: 10px 8px; border-radius: var(--r-lg); background: var(--sheet); box-shadow: var(--raise-1);
   scrollbar-width: thin;
 }
