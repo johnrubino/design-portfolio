@@ -153,7 +153,7 @@ export const CURRENTLY = {
   items: [
     {
       eyebrow: 'Day role · New York, NY',
-      name: 'BNY',
+      name: 'Bank of New York',
       icon: 'case' as const, line: 'fowa' as LineId,
       text: 'Senior Product Designer within the Wealth Services group — Clearing & Servicing Pods. Designing complex financial workflows for advisors managing institutional-scale assets.',
       tags: ['Enterprise UX', 'Wealth Services', 'Design Systems', 'Fintech'],

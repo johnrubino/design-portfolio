@@ -283,7 +283,7 @@ test.describe('content', () => {
     await expect(page.locator('.contact')).toHaveCount(0);
     // "Currently shipping for" sits right under the intro.
     await expect(page.locator('#h-now')).toHaveText('Currently shipping for');
-    await expect(page.locator('.now-t')).toHaveText(['BNY', 'Colllective Design', 'Design Thinker']);
+    await expect(page.locator('.now-t')).toHaveText(['Bank of New York', 'Colllective Design', 'Design Thinker']);
     const y = (s: string) => page.locator(s).evaluate((e) => e.getBoundingClientRect().top);
     expect(await y('.now')).toBeGreaterThan(await y('p.body'));
     for (const s of await page.locator('main section').all()) {
