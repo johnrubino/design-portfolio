@@ -1,8 +1,8 @@
 /**
  * Writing page posts. The build (scripts/fetch-posts.mjs) pulls the latest
  * posts from the Design Thinker RSS feed into posts.generated.json. If the
- * feed can't be reached, the page shows the essays already linked elsewhere
- * on the site, with the titles and dates they carry there.
+ * feed can't be reached, the page shows these recent essays (titles and dates
+ * as they appeared in the original home page reference).
  */
 import { ESSAY_URL } from './lines';
 import { SITE } from './site';

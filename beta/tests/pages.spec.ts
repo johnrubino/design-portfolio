@@ -35,11 +35,6 @@ for (const p of PAGES) {
       await expect(page.locator('main section').first()).toHaveAttribute('aria-labelledby', /.+/);
     });
 
-    test('case studies in the sidebar lead back to their rows on Home', async ({ page }) => {
-      await open(page, p.path);
-      await expect(page.locator('nav.side [data-stop="fowa"]')).toHaveAttribute('href', '/#stop-fowa');
-    });
-
     test('all text meets AA contrast', async ({ page }) => {
       await open(page, p.path);
       if (p.path === '/labs') await page.locator('.lab-story').click();
@@ -115,12 +110,5 @@ test.describe('page content', () => {
     const res = await page.request.get('/john-rubino-resume.pdf');
     expect(res.status()).toBe(200);
     await expect(page.locator('.role h3')).toHaveText(['BNY Pershing', 'Colllective Design', 'Purple Panda Rentals']);
-  });
-
-  test('Home links its About row to the About page, in the same tab', async ({ page }) => {
-    await open(page, '/');
-    const row = page.locator('#list a.li', { hasText: 'About' });
-    await expect(row).toHaveAttribute('href', '/about');
-    expect(await row.getAttribute('target')).toBeNull();
   });
 });

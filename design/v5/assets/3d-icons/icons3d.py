@@ -1,10 +1,9 @@
 """Build the page's 3D icons from 3dicons "Color" renders (multi-colour, dynamic
 angle) as 96px WebP files.
 
-Icons keep their own colours. The one exception is the file icon, which is
-hue-shifted per case study so each matches its line on the map (FoWA keeps the
-original red-orange; FPL turns yellow; PPR turns blue). A hue shift moves every
-colour in the icon together, so its shading and highlights stay intact.
+Icons keep their own colours (the case-study file icon is nudged slightly
+toward the FoWA coral; a hue shift moves every colour in the icon together,
+so its shading and highlights stay intact).
 
 Usage: python3 icons3d.py <source-color dir> <beta/src/assets/3d dir>
 """
@@ -32,13 +31,12 @@ def build(name, out, shift=0, size=96):
 
 
 JOBS = [
-    ('file-text', 'file-text-fowa', 8),     # red-orange, toward FoWA coral
-    ('file-text', 'file-text-fpl', 38),     # yellow, toward FPL
-    ('file-text', 'file-text-ppr', 215),    # blue, toward PPR
-    ('lab', 'lab-labs', 0), ('notebook', 'notebook-write', 0),
-    ('boy', 'boy-base', 0), ('clock', 'clock-base', 0), ('clock', 'clock-write', 0),
-    ('lock', 'lock-base', 0), ('tool', 'tool-ppr', 0),
-    ('map-pin', 'map-pin-nav', 0), ('file', 'file-nav', 0),   # sidebar: Home, Resume
+    ('file-text', 'file-text-fowa', 8),     # case study (red-orange, toward the FoWA coral)
+    ('lab', 'lab-labs', 0),                 # Labs
+    ('notebook', 'notebook-write', 0),      # Writing / Design Thinker
+    ('boy', 'boy-base', 0),                 # About
+    ('map-pin', 'map-pin-nav', 0),          # Home
+    ('file', 'file-nav', 0),                # Resume
 ]
 for name, out, shift in JOBS:
     build(name, out, shift)

@@ -56,5 +56,5 @@ a.tl:hover { text-decoration-color: currentColor; }
 .xw.open { grid-template-rows: 1fr; }
 .xi { overflow: hidden; min-height: 0; }
 
-/* In-page links land clear of the phone strip. */
-[id^="stop-"], #list, #home { scroll-margin-top: 56px; }
+/* In-page links land clear of the phone bar. */
+#home { scroll-margin-top: 56px; }

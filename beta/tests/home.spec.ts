@@ -28,98 +28,26 @@ test.describe('sidebar', () => {
     // About is a page on this site now, not a link out to the old portfolio.
     await expect(page.locator('a[href*="johnrubino.design/about"]')).toHaveCount(0);
     await expect(page.locator('nav.side .side-nav a[aria-current="page"]')).toHaveText('Home');
-  });
-
-  test('case studies are links to their rows, with names', async ({ page }) => {
-    await open(page);
-    const href = (name: string) => page.locator(`nav.side .side-grp a[aria-label="${name}"]`).getAttribute('href');
-    expect(await href('Future of Wealth Advisory')).toBe('#stop-fowa');
-    expect(await href('Fully Paid Lending')).toBe('#stop-fpl');
-    expect(await href('Purple Panda Rentals')).toBe('#stop-ppr');
-    for (const id of ['stop-fowa', 'stop-fpl', 'stop-ppr', 'home']) await expect(page.locator(`#${id}`)).toHaveCount(1);
-    await expect(page.locator('nav.side .side-me')).toHaveAttribute('href', '/');
+    // The case-study menu and the Every stop section were removed at John's request.
+    await expect(page.locator('nav.side [data-stop], #list, .preview')).toHaveCount(0);
   });
 
   test('each item leads with its icon in a raised tile', async ({ page }) => {
     await open(page);
     const items = page.locator('.side-tray .side-item');
     const n = await items.count();
-    expect(n).toBe(8);
+    expect(n).toBe(5);
     await expect(page.locator('.side-tray .side-item > .tile img.i3')).toHaveCount(n);
     const shadow = await page.locator('.side-tray .side-item > .tile').first().evaluate((e) => getComputedStyle(e).boxShadow);
     expect(shadow).not.toBe('none');
   });
 
-  test('hover lifts a case study and shows the card beside the sidebar', async ({ page }) => {
-    await open(page);
-    const item = page.locator('[data-stop="fpl"]');
-    const flat = await item.evaluate((e) => getComputedStyle(e).boxShadow);
-    await item.hover();
-    await expect(page.locator('.preview')).toHaveClass(/show/);
-    await expect(page.locator('.preview .pv-t')).toHaveText('Fully Paid Lending');
-    await expect(page.locator('.preview')).toHaveAttribute('aria-hidden', 'true');
-    expect(await item.evaluate((e) => getComputedStyle(e).boxShadow)).not.toBe(flat);
-    const side = (await page.locator('nav.side').boundingBox())!;
-    const card = (await page.locator('.preview').boundingBox())!;
-    expect(card.x).toBeGreaterThanOrEqual(side.x + side.width);
-    await page.mouse.move(900, 450);
-    await expect(page.locator('.preview')).not.toHaveClass(/show/);
-  });
-
-  test('keyboard focus shows the card too', async ({ page }) => {
-    await open(page);
-    await page.locator('[data-stop="ppr"]').focus();
-    await expect(page.locator('.preview')).toHaveClass(/show/);
-    await expect(page.locator('.preview .pv-t')).toHaveText('Purple Panda Rentals');
-  });
-
-  test('HARD RULE: a sidebar hover changes nothing in the content column', async ({ page }) => {
-    await open(page);
-    await page.evaluate(() => {
-      const w = window as unknown as { __changes: string[] };
-      w.__changes = [];
-      new MutationObserver((records) => {
-        for (const r of records) w.__changes.push(`${r.type} ${r.attributeName ?? ''} on <${(r.target as Element).nodeName}>`);
-      }).observe(document.querySelector('main')!, { subtree: true, childList: true, attributes: true, characterData: true });
-    });
-    const before = await page.evaluate(() => ({ y: window.scrollY, html: document.querySelector('main')!.innerHTML }));
-    for (const stop of ['fowa', 'fpl', 'ppr']) {
-      await page.hover(`[data-stop="${stop}"]`);
-      await page.waitForTimeout(300);
-    }
-    await page.mouse.move(900, 450);
-    await page.waitForTimeout(300);
-    const after = await page.evaluate(() => ({
-      y: window.scrollY,
-      html: document.querySelector('main')!.innerHTML,
-      changes: (window as unknown as { __changes: string[] }).__changes,
-    }));
-    expect(after.changes).toEqual([]);
-    expect(after.html).toBe(before.html);
-    expect(after.y).toBe(before.y);
-  });
-
-  test('case-study codes and accent colours stay fixed', async ({ page }) => {
-    await open(page);
-    const codes = await page.locator('.side-tray .side-s').allTextContents();
-    expect(codes).toEqual(['FoWA', 'FPL', 'PPR']);
-    const dots = await page.locator('.side-tray .side-s .dot').evaluateAll((els) => els.map((e) => getComputedStyle(e).backgroundColor));
-    expect(dots).toEqual(['rgb(255, 107, 74)', 'rgb(232, 163, 23)', 'rgb(91, 140, 255)']);
-  });
 });
 
 test.describe('depth system', () => {
-  test('rows that go somewhere are raised; rows without a destination sit flat', async ({ page }) => {
-    await open(page);
-    const shadows = await page.locator('#list .li').evaluateAll((els) => els.map((e) => ({ link: e.tagName === 'A', shadow: getComputedStyle(e).boxShadow })));
-    expect(shadows.some((r) => r.link)).toBe(true);
-    expect(shadows.some((r) => !r.link)).toBe(true);
-    for (const r of shadows) expect(r.shadow === 'none').toBe(!r.link);
-  });
-
   test('objects sit in recessed trays', async ({ page }) => {
     await open(page);
-    for (const sel of ['.now-list', '.acs', '#list .grp ul']) {
+    for (const sel of ['.now-list', '.acs']) {
       const inset = await page.locator(sel).first().evaluate((e) => getComputedStyle(e).boxShadow);
       expect(inset, sel).toContain('inset');
     }
@@ -256,7 +184,6 @@ test.describe('typography', () => {
       const hl = page.locator('.hero-top button.hl');
       while (await hl.count()) await hl.first().click();
       await page.locator('.tools-b').click();
-      if (viewport.width > 760) await page.hover('[data-stop="fpl"]');
 
       const report = await page.evaluate(() => {
         const sizes = new Set<string>();
@@ -317,11 +244,6 @@ test.describe('content', () => {
 
     // The legend, the latest-essay card and the Case studies key were removed from the hero at John's request.
     await expect(page.locator('.legend, .dt, .continue')).toHaveCount(0);
-    await expect(page.locator('#stop-fowa .li-s')).toHaveText('BNY Pershing · Wealth Services · NDA');
-    await expect(page.locator('#stop-fpl .li-s')).toHaveText('BNY Pershing · Wealth Services · NDA');
-    await expect(page.locator('#stop-ppr .li-s')).toHaveText('Founder project · In progress');
-    // Exactly three case studies.
-    await expect(page.locator('.grp').first().locator('li')).toHaveCount(3);
   });
 
   test('3dicons credit is in the head, and images are WebP files with set sizes', async ({ page }) => {
@@ -329,8 +251,8 @@ test.describe('content', () => {
     const head = await page.evaluate(() => document.head.innerHTML);
     expect(head).toContain('3D icons: 3dicons by Vijay Verma (realvjy), https://3dicons.co — CC0 1.0 (github.com/realvjy/3dicons). Clay style, dynamic angle; recoloured.');
     const imgs = await page.locator('img').evaluateAll((els) => els.map((i) => ({ src: i.getAttribute('src')!, w: i.getAttribute('width'), h: i.getAttribute('height') })));
-    // The headshot plus 3D icons (Every stop rows and the map's hover card).
-    expect(imgs.length).toBeGreaterThan(10);
+    // Headshots plus 3D icons (sidebar and Currently shipping for).
+    expect(imgs.length).toBeGreaterThan(8);
     for (const i of imgs) {
       expect(i.src).toMatch(/\.webp$/);
       expect(i.src.startsWith('data:')).toBe(false);
@@ -340,19 +262,9 @@ test.describe('content', () => {
     expect(await page.locator('.xw img, #howai img').count()).toBe(0);
   });
 
-  test('3D icons from 3dicons replace the line icons; arrows stay as line glyphs', async ({ page }) => {
+  test('3D icons sit in tiles and are decorative', async ({ page }) => {
     await open(page);
-    // Every stop: each row leads with a 3D icon, no line-icon SVG in that slot.
-    const rows = page.locator('#list .li');
-    const n = await rows.count();
-    expect(n).toBeGreaterThan(0);
-    await expect(page.locator('#list .li-i img.i3')).toHaveCount(n);
-    await expect(page.locator('#list .li-i svg')).toHaveCount(0);
-    // Hover card: 3D kind and status icons.
-    await page.hover('[data-stop="fpl"]');
-    await expect(page.locator('.preview .pv-k img.i3')).toHaveCount(1);
-    await expect(page.locator('.preview .pv-s img.i3')).toHaveCount(1);
-    // Every 3D icon is decorative.
+    await expect(page.locator('.now-item .tile img.i3')).toHaveCount(3);
     const named = await page.locator('img.i3').evaluateAll((els) => els.filter((e) => e.getAttribute('alt') !== '').length);
     expect(named).toBe(0);
   });
@@ -428,32 +340,28 @@ test.describe('layout', () => {
         const hit = (a: DOMRect, b: DOMRect) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
         const pairs: [string, string][] = [
           ['nav.side', '.content'], ['.hero-top', '.now'], ['.now', '.foot'],
-          ['.ai-l', '.ai-r'], ['#home', '#howai'], ['#howai', '#list'],
+          ['.ai-l', '.ai-r'], ['#home', '#howai'],
         ];
-        const cols = [...document.querySelectorAll('.cols .grp')].map((g) => g.getBoundingClientRect());
-        const colClash = cols.some((a, i) => cols.some((b, j) => j > i && hit(a, b)));
         return {
           clashes: pairs.filter(([a, b]) => hit(box(a), box(b))).map((p) => p.join(' × ')),
-          colClash,
           overflowX: document.documentElement.scrollWidth - window.innerWidth,
-          clipped: [...document.querySelectorAll('.li-t, .ac h4, .nm, .lh h2, .now-t, .side-t')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent),
+          clipped: [...document.querySelectorAll('.ac h4, .nm, .now-t, .side-t')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent),
         };
       });
       expect(m.clashes).toEqual([]);
-      expect(m.colClash).toBe(false);
       expect(m.overflowX).toBeLessThanOrEqual(0);
       expect(m.clipped).toEqual([]);
     });
   }
 
-  test('on a short window the sidebar scrolls inside itself and the card stays on screen', async ({ page }) => {
+  test('on a short window every page in the sidebar stays reachable', async ({ page }) => {
     await open(page, { width: 1280, height: 560 });
     const side = (await page.locator('nav.side').boundingBox())!;
     expect(side.height).toBe(560);
-    await page.locator('[data-stop="ppr"]').scrollIntoViewIfNeeded();
-    await page.hover('[data-stop="ppr"]');
-    const card = (await page.locator('.preview').boundingBox())!;
-    expect(card.y + card.height).toBeLessThanOrEqual(560);
+    const last = page.locator('.side-tray .side-item').last();
+    await last.scrollIntoViewIfNeeded();
+    const box = (await last.boundingBox())!;
+    expect(box.y + box.height).toBeLessThanOrEqual(560);
   });
 
   test('mobile: no horizontal page scroll, only the strip scrolls sideways', async ({ page }) => {

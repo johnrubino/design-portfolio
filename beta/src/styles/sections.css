@@ -67,50 +67,18 @@
 .js .rv.in { opacity: 1; transform: none; }
 .js .ac.rv.in:hover { transform: translateY(-1px); }
 
-/* ---------- Every stop ---------- */
-#list { padding: 56px 56px 48px; border-top: 1px solid var(--hair); background: var(--bg); }
-.lh { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 28px; }
-.lh h2 { font-family: var(--display); font-size: var(--t-72); line-height: .92; font-weight: 600; letter-spacing: -.035em; color: var(--name); }
-.lh p { font-size: var(--t-16); color: var(--body); margin-top: 10px; }
-.cols { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; align-items: start; }
-.grp h3 { display: flex; align-items: center; gap: 8px; padding: 0 4px 10px; font-family: var(--display); font-size: var(--t-22); font-weight: 600; letter-spacing: -.015em; line-height: 1.45; }
-.grp h3 .lines { display: flex; gap: 4px; }
-.grp h3 .lines .dot { margin: 0; }
-.grp ul { display: grid; gap: 6px; }
-/* Rows that go somewhere are raised sheets; rows without a destination yet sit flat in the tray. */
-.li { display: grid; grid-template-columns: 34px 1fr 16px; gap: 10px; align-items: start; padding: 10px; border-radius: var(--r-md); text-decoration: none; }
-a.li { background: var(--sheet); box-shadow: var(--raise-1); transition: box-shadow .2s var(--ease-out), transform .2s var(--ease-out); }
-a.li:hover { box-shadow: var(--raise-2); transform: translateY(-1px); }
-a.li:active { box-shadow: var(--press); transform: none; }
-div.li .tile { box-shadow: inset 0 0 0 1px rgba(20, 20, 19, .07); background: var(--sheet); }
-.li span span { display: block; }
-.li-i .i3 { transition: transform .3s var(--ease-spring); }
-a.li:hover .li-i .i3 { transform: rotate(-8deg) translateY(-1px); }
-.li-t { font-size: var(--t-16); font-weight: 400; line-height: 1.35; }
-.li-s { font-size: var(--t-12); font-weight: 400; color: var(--muted); margin-top: 2px; }
-.li-s .st { display: inline-block; width: 16px; height: 16px; margin-right: 4px; vertical-align: -4px; }
-.li-go { opacity: 0; transform: translateX(-6px); transition: opacity .2s ease, transform .26s var(--ease-out); padding-top: 9px; }
-a.li:hover .li-go, a.li:focus-visible .li-go { opacity: 1; transform: none; }
-/* A row the sidebar just jumped to gets a brief marker. Pure CSS, driven by the URL. */
-li:target > .li { box-shadow: var(--raise-2), 0 0 0 2px var(--c); }
-.lfoot { margin-top: 40px; }
-
 @media (prefers-reduced-motion: reduce) {
-  .tools-p, .ac, .ac .node::after, .pp-l, .pp-l .ic, .ai-more a, .tools-b, .tools-b::after, .li-go, a.li, .li-i .i3 { transition: none !important; }
+  .tools-p, .ac, .ac .node::after, .pp-l, .pp-l .ic, .ai-more a, .tools-b, .tools-b::after { transition: none !important; }
   .tools-p { filter: none !important; }
   .js .rv { opacity: 1; transform: none; transition: none; }
-  .ac:hover, .js .ac.rv.in:hover, a.li:hover { transform: none; }
+  .ac:hover, .js .ac.rv.in:hover { transform: none; }
 }
 
 @media (max-width: 1100px) and (min-width: 761px) {
   #howai { grid-template-columns: 1fr; gap: 56px; }
-  .cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 760px) {
   #howai { grid-template-columns: 1fr; padding: 56px 20px; gap: 40px; }
   .ac { grid-template-columns: 1fr; gap: 12px; }
   .acs { padding-left: 36px; }
-  #list { padding: 40px 20px; }
-  .cols { grid-template-columns: 1fr; }
-  .lh { flex-direction: column; align-items: flex-start; gap: 12px; }
 }

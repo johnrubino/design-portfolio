@@ -46,8 +46,8 @@ All copy lives in typed files in `src/content/`. You don't need to touch compone
 | File | What's in it |
 |---|---|
 | `site.ts` | Name, footer line, Substack and About links, the latest essay |
-| `lines.ts` | The five bodies of work: code, accent colour, descriptor, destination, hover card |
-| `home.ts` | Intro paragraphs and their expanding words, How I AI, Every stop |
+| `lines.ts` | The five bodies of work: code, accent colour, name, icon |
+| `home.ts` | Intro paragraphs and their expanding words, Currently shipping for, How I AI |
 
 Open items are marked `TODO(john)`. Find them all with:
 
@@ -65,7 +65,7 @@ grep -rn "TODO(john)" src index.html
 
 | Page | Path | Content |
 |---|---|---|
-| Home | `/` | Intro, Currently shipping for, How I AI, Every stop (`src/content/home.ts`) |
+| Home | `/` | Intro, Currently shipping for, How I AI (`src/content/home.ts`) |
 | Labs | `/labs` | Three projects and the Navori story, which opens in place |
 | About | `/about` | John's about page (replaces the link out to the old site) |
 | Writing | `/writing` | The latest Design Thinker posts |
@@ -79,9 +79,8 @@ Routes live in `src/routes.ts`. `npm run build` prerenders each page to its own 
 
 ## The sidebar
 
-`src/components/Sidebar.tsx` is the site navigation: Home, Labs, About, Writing and Resume (from `src/routes.ts`), with the current page raised, then the three case studies (from `src/content/lines.ts`), which land on their Every stop rows on Home. Items sit flat in the sheet and lift on hover or focus; hovering a case study shows a preview card beside the sidebar. On phones the sidebar becomes a sticky bar with a sideways-scrolling strip of page chips.
+`src/components/Sidebar.tsx` is the site navigation: Home, Labs, About, Writing and Resume (from `src/routes.ts`), with the current page raised. Items sit flat in the sheet and lift on hover or focus. On phones the sidebar becomes a sticky bar with a sideways-scrolling strip of page chips.
 
-**Hard rule (spec §6):** the sidebar never filters, highlights, dims or scroll-syncs the content column, and the content never drives the sidebar. Hover state lives inside `Sidebar.tsx` only. A test asserts that a sidebar hover changes nothing under `<main>`.
 
 ## The depth system
 
@@ -91,11 +90,11 @@ All depth lives in `src/styles/tokens.css`:
 |---|---|
 | `--bg`, `--tray`, `--sheet`, `--white` | Page, recessed trays, raised paper, icon tiles |
 | `--tray-in` | The inset edge of a tray |
-| `--raise-1` / `--raise-2` / `--raise-3` | Resting, hover, floating (preview card) |
+| `--raise-1` / `--raise-2` / `--raise-3` | Resting, hover, floating |
 | `--press` | Pressed-in state |
 | `--focus`, `--focus-glow` | Keyboard focus: a crisp ring with a soft glow |
 
-Shared building blocks in `base.css`: `.tray` (a recessed area), `.tile` (an icon in a raised square) and `.dot` (an accent dot). Rules of thumb: light on edges, not surfaces; short shadows (1–2px); things that go somewhere are raised, things that don't sit flat; colour only in content (icons, pills, dots). Tests check that trays are inset and that only linked rows are raised.
+Shared building blocks in `base.css`: `.tray` (a recessed area), `.tile` (an icon in a raised square) and `.dot` (an accent dot). Rules of thumb: light on edges, not surfaces; short shadows (1–2px); the current page and anything you can press is raised; colour only in content (icons, pills, dots). Tests check that trays are inset.
 
 ## Type, colour and fonts
 
@@ -104,7 +103,7 @@ Shared building blocks in `base.css`: `.tray` (a recessed area), `.tile` (an ico
 - One typeface, self-hosted in `src/assets/fonts/` (OFL-1.1): **Google Sans** 400–600 for headings (600), text (400/500) and labels, codes and tags. Rebuild it with `python3 scripts/subset-fonts.py` (see the notes in that file) if you need a character it doesn't have. Chosen by John in place of the v5 brief's Bricolage Grotesque, Public Sans and JetBrains Mono.
 - Quiet text is slightly darker than the reference (68% ink instead of 56% and 40%), because the spec asks for WCAG AA contrast and the reference values fail it at 12px.
 
-**3D icons** (at John's request, in place of the line icons): 3dicons by Vijay Verma (realvjy), https://3dicons.co, CC0 1.0, "Color" style (multi-colour), dynamic angle. They sit in raised tiles in the sidebar, "Currently shipping for", each "Every stop" row and the hover card. Small arrows stay as line glyphs. The file icon is hue-shifted per case study so it matches its line (coral, yellow, blue); the others keep their own colours. Source PNGs are in `../design/v5/assets/3d-icons/source-color/`, and `icons3d.py` there writes the WebP files in `src/assets/3d/` (`pip install pillow numpy`). To add one, download its Color PNG from 3dicons.co into `source-color/`, add a line to `JOBS`, rerun it, and map it in `src/components/Icon3D.tsx`.
+**3D icons** (at John's request, in place of the line icons): 3dicons by Vijay Verma (realvjy), https://3dicons.co, CC0 1.0, "Color" style (multi-colour), dynamic angle. They sit in raised tiles in the sidebar, "Currently shipping for", Labs and Writing. Small arrows stay as line glyphs. Source PNGs are in `../design/v5/assets/3d-icons/source-color/`, and `icons3d.py` there writes the WebP files in `src/assets/3d/` (`pip install pillow numpy`). To add one, download its Color PNG from 3dicons.co into `source-color/`, add a line to `JOBS`, rerun it, and map it in `src/components/Icon3D.tsx`.
 
 ---
 

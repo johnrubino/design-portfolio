@@ -5,9 +5,8 @@
  * ALL OF THIS IS PLACEHOLDER: John writes his own prose. Do not polish it.
  * Open items are marked TODO(john).
  */
-import type { IconId, LineId } from './lines';
+import type { LineId } from './lines';
 import { ESSAY_URL } from './lines';
-import { href } from '../routes';
 import { SITE } from './site';
 
 /** A run of text: plain, an expanding word, a link, or John's name with his photo beside it. */
@@ -286,72 +285,3 @@ export const HOW_I_AI = {
 };
 
 export type Proof = (typeof HOW_I_AI.cards)[number]['proof'][number];
-
-/* ---------- Every stop ---------- */
-
-export interface StopRow {
-  /** Anchor the rail links to (#stop-…). */
-  id?: string;
-  /** Line colour for the icon; omit for the grey base line. */
-  line?: LineId;
-  icon: IconId;
-  title: string;
-  sub: string;
-  subIcon?: IconId;
-  /** Only set where the destination is known. Rows without one are plain rows. */
-  href?: string;
-}
-
-export interface StopGroup {
-  title: string;
-  lines: LineId[];
-  rows: StopRow[];
-}
-
-export const STOP_LIST = {
-  title: 'Every stop',
-  intro: 'The same map as a list, grouped by line.',
-  footRight: 'Home · List view',
-  groups: [
-    {
-      title: 'Case studies',
-      lines: ['fowa', 'fpl', 'ppr'],
-      // TODO(john): case-study destinations (brief §13 Q2). No links until decided.
-      rows: [
-        { id: 'stop-fpl', line: 'fpl', icon: 'case', title: 'Fully Paid Lending', sub: 'BNY Pershing · Wealth Services · NDA' },
-        { id: 'stop-fowa', line: 'fowa', icon: 'case', title: 'Future of Wealth Advisory', sub: 'BNY Pershing · Wealth Services · NDA' },
-        { id: 'stop-ppr', line: 'ppr', icon: 'case', title: 'Purple Panda Rentals', sub: 'Founder project · In progress', subIcon: 'progress' },
-      ],
-    },
-    {
-      title: 'Labs',
-      lines: ['labs', 'ppr'],
-      // TODO(john): should these three Labs items ship, and where do they link? (brief §13 Q5)
-      rows: [
-        { id: 'stop-labs', line: 'labs', icon: 'lab', title: 'Critique loop', sub: 'A design critic that scores work against a studio bar and names the gaps.' },
-        { line: 'labs', icon: 'lab', title: 'Dev Mode handoff kit', sub: 'Conventions so design, engineering and QA read the same Figma file the same way.' },
-        { line: 'labs', icon: 'lab', title: 'Studio autopilot', sub: 'No-code pipelines for intake, proposals and invoicing.' },
-        { line: 'ppr', icon: 'case', title: 'Purple Panda Rentals', sub: 'Interchange with Case studies' },
-      ],
-    },
-    {
-      title: 'Design Thinker',
-      lines: ['write'],
-      rows: [
-        { id: 'stop-write', line: 'write', icon: 'essay', title: 'Figma isn’t always the starting line', sub: 'Sep 29, 2026', href: ESSAY_URL },
-        { line: 'write', icon: 'essay', title: 'Claude Design Just Dropped. Here’s What Designers Actually Need to Know.', sub: 'Apr 20, 2026', href: `${S}claude-design-just-dropped-heres` },
-        // TODO(john): add this essay's URL.
-        { line: 'write', icon: 'essay', title: 'I Don’t Know What’s Coming. But I Know Where I’m Looking.', sub: 'Apr 8, 2026' },
-      ],
-    },
-    {
-      title: 'About & Timetable',
-      lines: [],
-      rows: [
-        { icon: 'about', title: 'About', sub: 'Who I am and how the work connects', href: href('about') },
-        // TODO(john): the Timetable page is out of scope for this build; the rail links here.
-        { id: 'stop-timetable', icon: 'time', title: 'Timetable', sub: 'Where I have worked, and how to reach me' },
-      ],
-    },
-  ] satisfies StopGroup[] as StopGroup[],
-};
