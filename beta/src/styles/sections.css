@@ -5,7 +5,7 @@
 }
 #howai .ai-k { display: flex; align-items: center; gap: 12px; font-family: var(--mono); font-size: var(--t-12); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
 #howai .ph3 { text-transform: none; letter-spacing: 0; color: var(--name); border: 1px dashed rgba(122, 58, 40, .5); border-radius: 4px; padding: 1px 6px; }
-#howai h2 { font-family: var(--display); font-size: var(--t-72); line-height: .92; font-weight: 650; letter-spacing: -.045em; margin-top: 14px; }
+#howai h2 { font-family: var(--display); font-size: var(--t-72); line-height: .92; font-weight: 600; letter-spacing: -.035em; margin-top: 14px; }
 /* The quote is body size: weight and colour only. */
 #howai .ai-lead { font-weight: 400; font-size: var(--t-16); line-height: 1.45; color: var(--ink); margin-top: 20px; max-width: 460px; }
 #howai .ai-cite { font-family: var(--mono); font-size: var(--t-12); color: var(--muted); margin-top: 8px; }
@@ -48,7 +48,7 @@
 }
 .ac .node::after { content: ""; position: absolute; inset: 5px; border-radius: 50%; background: rgba(20, 20, 19, .2); transition: background .24s, box-shadow .24s; }
 .ac:hover .node::after { background: var(--labs); box-shadow: 0 0 6px rgba(181, 123, 255, .7); }
-.ac h4 { font-family: var(--display); font-size: var(--t-22); font-weight: 650; letter-spacing: -.025em; line-height: 1.15; }
+.ac h4 { font-family: var(--display); font-size: var(--t-22); font-weight: 600; letter-spacing: -.015em; line-height: 1.15; }
 .ac-h p { font-size: var(--t-16); line-height: 1.45; color: var(--body); margin-top: 8px; }
 .ac ul { display: grid; gap: 12px; align-content: start; }
 .pf { position: relative; padding-left: 18px; font-size: var(--t-16); line-height: 1.45; color: var(--ink); }
@@ -70,10 +70,10 @@
 /* ---------- Every stop ---------- */
 #list { padding: 56px 56px 48px; border-top: 1px solid var(--hair); background: var(--bg); }
 .lh { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 28px; }
-.lh h2 { font-family: var(--display); font-size: var(--t-72); line-height: .92; font-weight: 650; letter-spacing: -.045em; color: var(--name); }
+.lh h2 { font-family: var(--display); font-size: var(--t-72); line-height: .92; font-weight: 600; letter-spacing: -.035em; color: var(--name); }
 .lh p { font-size: var(--t-16); color: var(--body); margin-top: 10px; }
 .cols { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; align-items: start; }
-.grp h3 { display: flex; align-items: center; gap: 8px; padding: 0 4px 10px; font-family: var(--display); font-size: var(--t-22); font-weight: 650; letter-spacing: -.025em; line-height: 1.45; }
+.grp h3 { display: flex; align-items: center; gap: 8px; padding: 0 4px 10px; font-family: var(--display); font-size: var(--t-22); font-weight: 600; letter-spacing: -.015em; line-height: 1.45; }
 .grp h3 .lines { display: flex; gap: 4px; }
 .grp h3 .lines .dot { margin: 0; }
 .grp ul { display: grid; gap: 6px; }

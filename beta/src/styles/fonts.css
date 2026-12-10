@@ -1,65 +1,36 @@
-/* Self-hosted, Latin only, and only the weights the page uses (brief §5, §11).
+/* Self-hosted, Latin only (brief §11). One family, two faces, both OFL-1.1:
+     Google Sans 400–600 (text through headings) and Google Sans Code 400 (labels).
    The files are built by scripts/subset-fonts.py.
    The "Fallback" faces are local fonts resized to the web fonts' metrics, so
    text doesn't jump when the real fonts arrive. */
 @font-face {
-  font-family: 'Bricolage Grotesque';
+  font-family: 'Google Sans';
   font-style: normal;
   font-display: swap;
-  font-weight: 650;
-  /* Weight pinned at 650, optical size kept: see scripts/subset-fonts.py. */
-  src: url(../assets/fonts/bricolage-grotesque-650.woff2) format('woff2-variations');
+  font-weight: 400 600;
+  src: url(../assets/fonts/google-sans-400-600.woff2) format('woff2-variations');
 }
 @font-face {
-  font-family: 'Public Sans';
-  font-style: normal;
-  font-display: swap;
-  font-weight: 300;
-  src: url(../assets/fonts/public-sans-300.woff2) format('woff2');
-}
-@font-face {
-  font-family: 'Public Sans';
+  font-family: 'Google Sans Code';
   font-style: normal;
   font-display: swap;
   font-weight: 400;
-  src: url(../assets/fonts/public-sans-400.woff2) format('woff2');
-}
-@font-face {
-  font-family: 'Public Sans';
-  font-style: normal;
-  font-display: swap;
-  font-weight: 500;
-  src: url(../assets/fonts/public-sans-500.woff2) format('woff2');
-}
-@font-face {
-  font-family: 'JetBrains Mono';
-  font-style: normal;
-  font-display: swap;
-  font-weight: 400;
-  src: url(../assets/fonts/jetbrains-mono-400.woff2) format('woff2');
+  src: url(../assets/fonts/google-sans-code-400.woff2) format('woff2');
 }
 
 @font-face {
-  font-family: 'Bricolage Fallback';
-  src: local('Arial Bold'), local('Arial-BoldMT'), local('Arial');
-  size-adjust: 93%;
-  ascent-override: 100%;
-  descent-override: 29%;
+  font-family: 'Google Sans Fallback';
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans');
+  size-adjust: 101.5%;
+  ascent-override: 95.2%;
+  descent-override: 28.2%;
   line-gap-override: 0%;
 }
 @font-face {
-  font-family: 'Public Sans Fallback';
-  src: local('Arial'), local('ArialMT');
-  size-adjust: 104.5%;
-  ascent-override: 91%;
-  descent-override: 21.5%;
-  line-gap-override: 0%;
-}
-@font-face {
-  font-family: 'JetBrains Mono Fallback';
-  src: local('Courier New'), local('CourierNewPSMT');
+  font-family: 'Google Sans Code Fallback';
+  src: local('Courier New'), local('CourierNewPSMT'), local('Liberation Mono');
   size-adjust: 100%;
-  ascent-override: 102%;
-  descent-override: 30%;
+  ascent-override: 96.6%;
+  descent-override: 28.6%;
   line-gap-override: 0%;
 }

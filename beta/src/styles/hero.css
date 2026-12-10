@@ -20,7 +20,7 @@
 .greet:hover { text-decoration-color: rgba(20, 20, 19, .4); }
 
 /* The name carries the display face and the name colour, at text size. */
-.nm { font-family: var(--display); font-weight: 650; letter-spacing: -.02em; color: var(--name); white-space: nowrap; }
+.nm { font-family: var(--display); font-weight: 600; letter-spacing: -.02em; color: var(--name); white-space: nowrap; }
 .portrait { display: inline-block; vertical-align: -.38em; margin-left: .3em; width: 1.5em; height: 1.5em; position: relative; z-index: 5; }
 .portrait img {
   /* A small printed photo: white paper border, resting on the page. */
@@ -73,7 +73,7 @@
 .now-item:hover { box-shadow: var(--raise-2); transform: translateY(-1px); }
 .now-head { display: flex; align-items: center; gap: 10px; }
 .now-k { font-family: var(--mono); font-size: var(--t-12); color: var(--muted); }
-.now-t { font-family: var(--display); font-size: var(--t-22); font-weight: 650; letter-spacing: -.025em; line-height: 1.2; margin-top: 14px; color: var(--ink); }
+.now-t { font-family: var(--display); font-size: var(--t-22); font-weight: 600; letter-spacing: -.015em; line-height: 1.2; margin-top: 14px; color: var(--ink); }
 .now-d { font-size: var(--t-16); line-height: 1.45; color: var(--ink); margin-top: 8px; }
 .now-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 14px; font-family: var(--mono); font-size: var(--t-12); color: var(--muted); }
 .now-tags li { border-radius: 999px; padding: 1px 8px; background: var(--tray); box-shadow: inset 0 1px 1px rgba(20, 20, 19, .07); }

@@ -15,9 +15,9 @@ const { render } = await import(pathToFileURL(join(ssr, 'entry-server.js')).href
 const file = join(out, 'index.html');
 let html = readFileSync(file, 'utf8');
 
-// Preload the fonts used on the first screen (Public Sans 500 is only used further down).
+// Preload both fonts: both appear on the first screen.
 const base = /(?:href|src)="(\.?\/?)assets\//.exec(html)?.[1] ?? '/';
-const first = ['bricolage-grotesque-650', 'public-sans-300', 'public-sans-400', 'jetbrains-mono-400'];
+const first = ['google-sans-400-600', 'google-sans-code-400'];
 const fonts = readdirSync(join(out, 'assets')).filter((f) => f.endsWith('.woff2'));
 const preloads = first
   .map((name) => fonts.find((f) => f.startsWith(name)))

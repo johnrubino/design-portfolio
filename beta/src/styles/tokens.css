@@ -42,9 +42,10 @@
   --focus: #2F63D6;
   --focus-glow: 0 0 0 5px rgba(47, 99, 214, .2);
 
-  --display: 'Bricolage Grotesque', 'Bricolage Fallback', sans-serif;
-  --sans: 'Public Sans', 'Public Sans Fallback', sans-serif;
-  --mono: 'JetBrains Mono', 'JetBrains Mono Fallback', monospace;
+  /* One family: Google Sans for headings (600) and text (400/500), Google Sans Code for labels. */
+  --display: 'Google Sans', 'Google Sans Fallback', sans-serif;
+  --sans: 'Google Sans', 'Google Sans Fallback', sans-serif;
+  --mono: 'Google Sans Code', 'Google Sans Code Fallback', monospace;
 
   /* Widest the hero intro copy is allowed to run. */
   --measure: 760px;
