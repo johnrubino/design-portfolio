@@ -1,36 +1,10 @@
-/* Home as one centred sheet (after delphi.co): profile, intro, a carousel of
-   what John is doing now, the latest essays, and a contact pill. As tall as its
-   content; sections move down as expanding paragraphs open. */
+/* Hero. As tall as its content: "Currently shipping for" sits right under the
+   intro and moves down as expanding paragraphs open. */
 .screen { display: flex; }
-.content { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 32px 40px 24px; }
-.sheet {
-  position: relative; width: 100%; max-width: 800px; margin: 0 auto; padding: 40px 48px 24px;
-  border-radius: 36px 36px var(--r-lg) var(--r-lg);
-  background: linear-gradient(180deg, var(--tray) 0, var(--sheet) 240px);
-  box-shadow: var(--raise-1);
-}
-.hero { display: flex; flex-direction: column; gap: 44px; margin-top: 28px; }
-.hero-top { min-width: 0; max-width: var(--measure); }
-
-/* Profile header: photo, name, role, and a round email button. */
-.prof { display: flex; align-items: center; gap: 20px; }
-.prof-img { width: 88px; height: 88px; border-radius: 26px; object-fit: cover; background: var(--white); box-shadow: var(--raise-2); }
-.prof-txt { flex: 1; min-width: 0; }
-.prof-name { font-family: var(--display); font-size: var(--t-22); font-weight: 600; letter-spacing: -.015em; line-height: 1.2; color: var(--ink); }
-.prof-role { font-size: var(--t-16); color: var(--muted); margin-top: 2px; }
-
-/* Round buttons: raised white discs. */
-.round {
-  flex: none; display: inline-grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%;
-  background: var(--white); color: var(--ink); box-shadow: var(--raise-2); cursor: pointer;
-  transition: box-shadow .2s var(--ease-out), transform .2s var(--ease-out);
-}
-.round .ic { width: 18px; height: 18px; }
-.round:hover { box-shadow: var(--raise-3); transform: translateY(-1px); }
-.round:active { box-shadow: var(--press); transform: none; }
-.round:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.round-sm { width: 32px; height: 32px; box-shadow: var(--raise-1); }
-.round-sm .ic { width: 14px; height: 14px; }
+.content { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 44px 56px 24px; }
+.hero { flex: 1; display: grid; grid-template-columns: minmax(0, 600px) minmax(0, 420px); justify-content: space-between; column-gap: 56px; row-gap: 32px; }
+/* The intro runs across the hero up to --measure, so lines don't get too long to read. */
+.hero-top { grid-column: 1 / -1; min-width: 0; max-width: var(--measure); }
 
 /* Intro: one flowing block of text. Greeting, the sentence with the name and
    photo inline, then a second paragraph. */
@@ -87,27 +61,15 @@
 /* Section labels: small mono caps. */
 .sec { font-family: var(--mono); font-size: var(--t-12); font-weight: 400; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; margin: 20px 0 8px; }
 
-/* Currently shipping for: a row of cards that runs past the sheet's right edge. */
-.now { min-width: 0; }
-.now-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
-.now .sec { margin: 0; }
-.now-nav { display: flex; gap: 8px; }
-.now-list {
-  display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
-  /* Bleed to the sheet's edge so the next card peeks out; room above and below for shadows. */
-  margin: 0 -48px; padding: 8px 48px 12px; scroll-padding: 0 48px;
-}
-.now-list::-webkit-scrollbar { display: none; }
-.now-list:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; border-radius: var(--r-md); }
+/* Currently shipping for: three columns across the hero, under the intro. */
+.now { grid-column: 1 / -1; min-width: 0; }
+.now .sec { margin-top: 0; }
+.now-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .now-item {
-  flex: 0 0 340px; scroll-snap-align: start;
-  display: flex; flex-direction: column; padding: 18px 20px 20px; border-radius: 22px;
-  background: var(--white); box-shadow: var(--raise-1), 0 6px 12px rgba(60, 40, 20, .05);
+  display: flex; flex-direction: column; padding: 16px 18px 18px; border-radius: var(--r-md);
+  background: var(--sheet); box-shadow: var(--raise-1);
   transition: box-shadow .25s var(--ease-out), transform .25s var(--ease-out);
 }
-/* Icon tiles take a wash of their line's colour. */
-.now-item .tile-paint { background: color-mix(in srgb, var(--c, var(--write)) 16%, var(--white)); }
-.l-fowa { --c: var(--fowa); } .l-fpl { --c: var(--fpl); } .l-ppr { --c: var(--ppr); } .l-labs { --c: var(--labs); } .l-write { --c: var(--write); }
 .now-item:hover { box-shadow: var(--raise-2); transform: translateY(-1px); }
 .now-head { display: flex; align-items: center; gap: 10px; }
 .now-k { font-family: var(--mono); font-size: var(--t-12); color: var(--muted); }
@@ -116,59 +78,22 @@
 .now-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 14px; font-family: var(--mono); font-size: var(--t-12); color: var(--muted); }
 .now-tags li { border-radius: 999px; padding: 1px 8px; background: var(--tray); box-shadow: inset 0 1px 1px rgba(20, 20, 19, .07); }
 
-/* Writing: the latest essays as feed cards. The Substack subtitle is underlined in coral. */
-.feed .sec { margin-top: 0; }
-.feed-list { display: grid; gap: 12px; }
-.fc {
-  position: relative; padding: 18px 20px 16px; border-radius: 22px; background: var(--white);
-  box-shadow: 0 0 0 1px var(--hair); transition: box-shadow .25s var(--ease-out);
-}
-.fc:hover { box-shadow: 0 0 0 1px var(--hair), 0 6px 16px rgba(60, 40, 20, .07); }
-.fc-meta { display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: var(--t-12); color: var(--muted); }
-.fc-av { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; }
-.fc-t { font-family: var(--display); font-size: var(--t-22); font-weight: 600; letter-spacing: -.015em; line-height: 1.25; margin-top: 12px; color: var(--ink); }
-.fc-t a { color: inherit; text-decoration: none; }
-/* The whole card opens the essay. */
-.fc-t a::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
-.fc-t a:focus-visible { outline: none; }
-.fc:has(a:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
-.fc-s { font-size: var(--t-16); line-height: 1.5; color: var(--body); margin-top: 8px; }
-.fc-s span { text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--fowa) 70%, transparent); text-decoration-thickness: 2px; text-underline-offset: 5px; text-decoration-skip-ink: auto; }
-.fc-go { display: inline-flex; align-items: center; gap: 6px; margin-top: 14px; font-family: var(--mono); font-size: var(--t-12); color: var(--muted); transition: color .2s; }
-.fc-go .ic { width: 12px; height: 12px; transition: transform .25s var(--ease-out); }
-.fc:hover .fc-go { color: var(--ink); }
-.fc:hover .fc-go .ic { transform: translateX(3px); }
-
-/* Contact pill: stays at the bottom of the window while the sheet is in view. */
-.dock {
-  position: sticky; bottom: 16px; z-index: 10; width: fit-content; margin: 36px auto 0; padding: 6px;
-  display: flex; gap: 4px; border-radius: 32px; background: rgba(255, 255, 255, .92);
-  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-  box-shadow: 0 0 0 1px rgba(20, 20, 19, .06), 0 2px 4px rgba(20, 20, 19, .06), 0 12px 32px rgba(20, 20, 19, .12);
-}
-.dock-a { padding: 10px 18px; border-radius: 26px; font-size: var(--t-16); color: var(--ink); text-decoration: none; transition: background-color .2s; }
-.dock-a:first-child { color: var(--paper); background: var(--key-dark); }
-.dock-a:hover { background: var(--tray); }
-.dock-a:first-child:hover { background: var(--key-dark); box-shadow: 0 4px 12px rgba(20, 20, 19, .2); }
-.dock-a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-
 .foot { display: flex; justify-content: space-between; font-family: var(--mono); font-size: var(--t-12); color: var(--muted); }
-.foot { width: 100%; max-width: 800px; margin: 16px auto 0; padding: 0 8px; }
+.foot { margin-top: 12px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .xw, .xpp, .hl, .hl::before, .portrait img, .now-item, .round, .fc, .fc-go .ic { transition: none !important; }
-  .now-item:hover, .round:hover, .fc:hover .fc-go .ic { transform: none; }
+  .xw, .xpp, .hl, .hl::before, .portrait img, .now-item { transition: none !important; }
+  .now-item:hover { transform: none; }
   .xpp { filter: none !important; }
   .portrait:hover img { transform: none; }
 }
 
+@media (max-width: 1100px) and (min-width: 761px) {
+  .now-list { grid-template-columns: 1fr 1fr; }
+}
+
 @media (max-width: 760px) {
-  .content { padding: 12px 12px 20px; }
-  .sheet { padding: 24px 20px 16px; border-radius: 28px 28px var(--r-lg) var(--r-lg); }
-  .prof { gap: 14px; }
-  .prof-img { width: 64px; height: 64px; border-radius: 20px; }
-  .hero { gap: 36px; margin-top: 22px; }
-  .now-list { margin: 0 -20px; padding: 8px 20px 12px; scroll-padding: 0 20px; }
-  .now-item { flex-basis: 82%; }
-  .dock-a { padding: 10px 14px; }
+  .content { padding: 20px; }
+  .hero { grid-template-columns: 1fr; row-gap: 24px; }
+  .now-list { grid-template-columns: 1fr; gap: 10px; }
 }
