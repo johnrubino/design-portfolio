@@ -1,5 +1,5 @@
 import { CURRENTLY as C } from '../content/home';
-import { Icon3D } from './Icon3D';
+import { PaintIcon } from './PaintIcon';
 
 /** What John is doing now: three raised cards set in a tray. */
 export function Currently() {
@@ -10,7 +10,7 @@ export function Currently() {
         {C.items.map((item) => (
           <li key={item.name} className="now-item">
             <span className="now-head">
-              <span className="tile"><Icon3D id={item.icon} line={item.line} size={22} /></span>
+              <span className="tile tile-paint"><PaintIcon id={item.icon} size={48} /></span>
               <span className="now-k">{item.eyebrow}</span>
             </span>
             <h3 className="now-t">{item.name}</h3>

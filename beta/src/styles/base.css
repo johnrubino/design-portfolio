@@ -29,8 +29,8 @@ h1, h2, h3, h4 { font-size: inherit; font-weight: inherit; }
   display: inline-grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: var(--r-sm);
   background: var(--white); box-shadow: var(--raise-1);
 }
-.tile-paint { width: 40px; height: 40px; }
-.tile .pi { display: block; }
+.tile-paint { width: 56px; height: 56px; }
+.tile .pi { display: block; image-rendering: pixelated; }
 .tile .i3 { display: block; filter: drop-shadow(0 1px 1px rgba(20, 20, 19, .18)); }
 .tile-sm { width: 26px; height: 26px; border-radius: 8px; }
 

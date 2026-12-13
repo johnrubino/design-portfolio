@@ -385,6 +385,19 @@ def icons():
         + path('M60 81 Q52 92 46 96 M60 81 Q68 92 76 94', stroke=CORAL, sw=3)
         + path('M18 64 a16 16 0 0 1 16 -16 h68 M18 64 a16 16 0 0 0 16 16 h68', stroke=INK, sw=1.2, op=0.3)
         + '</g>' + dapple(rng, 52, 60, 22, 5))
+    # Bank of New York card: a work folder with a growth chart on its page, coral tab
+    out['work'] = icon(
+        ellipse(60, 104, 42, 6, '#5d3d22', 0.18)
+        + poly([(18, 30), (52, 30), (58, 38), (102, 38), (102, 100), (18, 100)], '#b07a45')
+        + rect(26, 24, 66, 70, '#fdf9ef', rx=3) + rect(26, 24, 20, 70, '#fffdf6', rx=3)
+        + rect(78, 20, 12, 16, CORAL, rx=2) + rect(78, 20, 5, 16, '#ff9d85', rx=2)
+        + rect(34, 62, 9, 16, '#7cc36a') + rect(48, 52, 9, 26, '#4e9a4f') + rect(62, 42, 9, 36, '#5b8cff', 0.8)
+        + path('M34 54 L50 45 L64 36 L82 28', stroke=CORAL, sw=2.4)
+        + ''.join(path(f'M34 {34 + k * 6} h{30 - k * 6}', stroke='#7a8d9a', sw=1.3, op=0.5) for k in range(3))
+        + poly([(14, 78), (98, 78), (104, 102), (18, 102)], '#c98d55') + poly([(14, 78), (40, 78), (44, 102), (18, 102)], '#dfa66a')
+        + leaf(90, 80, 16, -120, '#a7dc7c', '#4e9a4f') + leaf(94, 82, 13, -60, '#a7dc7c', '#4e9a4f')
+        + dapple(rng, 60, 78, 22, 5)
+        + path('M14 78 L98 78 L104 102 L18 102 Z', stroke=INK, sw=1.2, op=0.3))
     return out
 
 

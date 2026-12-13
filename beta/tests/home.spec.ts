@@ -37,8 +37,10 @@ test.describe('sidebar', () => {
     const items = page.locator('.side-tray .side-item');
     const n = await items.count();
     expect(n).toBe(5);
-    // Painted nav icons (solarpunk test).
-    await expect(page.locator('.side-tray .side-item > .tile img.pi')).toHaveCount(n);
+    await expect(page.locator('.side-tray .side-item > .tile img.i3')).toHaveCount(n);
+    // Painted icons live only in the home page's "Currently shipping for" cards (solarpunk test).
+    await expect(page.locator('.now-item .tile img.pi')).toHaveCount(3);
+    await expect(page.locator('nav.side img.pi')).toHaveCount(0);
     const shadow = await page.locator('.side-tray .side-item > .tile').first().evaluate((e) => getComputedStyle(e).boxShadow);
     expect(shadow).not.toBe('none');
   });
@@ -264,10 +266,11 @@ test.describe('content', () => {
     expect(await page.locator('.xw img, #howai img').count()).toBe(0);
   });
 
-  test('3D icons sit in tiles and are decorative', async ({ page }) => {
+  test('card icons are pixel art in tiles, and decorative', async ({ page }) => {
     await open(page);
-    await expect(page.locator('.now-item .tile img.i3')).toHaveCount(3);
-    const named = await page.locator('img.i3').evaluateAll((els) => els.filter((e) => e.getAttribute('alt') !== '').length);
+    await expect(page.locator('.now-item .tile img.pi')).toHaveCount(3);
+    expect(await page.locator('.now-item img.pi').first().evaluate((e) => getComputedStyle(e).imageRendering)).toBe('pixelated');
+    const named = await page.locator('img.i3, img.pi').evaluateAll((els) => els.filter((e) => e.getAttribute('alt') !== '').length);
     expect(named).toBe(0);
   });
 
