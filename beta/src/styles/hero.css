@@ -81,20 +81,6 @@
 .foot { display: flex; justify-content: space-between; font-family: var(--mono); font-size: var(--t-12); color: var(--muted); }
 .foot { margin-top: 12px; }
 
-/* Painted scene (solarpunk test). A wide band at the painting's own shape, so
-   little is cropped: the intro keeps to the sky on the left, and the cards
-   overlap the deck at the bottom, leaving the robot in the corner in view. If
-   the intro grows (opened paragraphs or a narrow window), the band grows (overflow stays visible so it can) and the painting crops
-   from the left, keeping the studio. */
-.scene { position: relative; isolation: isolate; aspect-ratio: 2400 / 1080; border-radius: var(--r-lg); padding: 32px 40px 120px; box-shadow: var(--raise-2); }
-.scene::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit; background: linear-gradient(90deg, rgba(226, 240, 246, .78) 0, rgba(226, 240, 246, .6) 38%, rgba(226, 240, 246, 0) 60%); }
-.scene-art { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; border-radius: inherit; object-fit: cover; object-position: 100% 100%; }
-.scene .hero-top { max-width: min(var(--measure), 52%); }
-.on-deck { position: relative; margin: -104px 24px 0; max-width: 76%; }
-.on-deck .now .sec { display: inline-block; margin-bottom: 10px; padding: 3px 10px; border-radius: 999px; background: var(--sheet); color: var(--ink); box-shadow: var(--raise-1); }
-.on-deck .now-list.tray { background: none; box-shadow: none; padding: 0; }
-.on-deck .now-item { box-shadow: var(--raise-3); }
-
 @media (prefers-reduced-motion: reduce) {
   .xw, .xpp, .hl, .hl::before, .portrait img, .now-item { transition: none !important; }
   .now-item:hover { transform: none; }
@@ -106,19 +92,8 @@
   .now-list { grid-template-columns: 1fr 1fr; }
 }
 
-@media (max-width: 1100px) {
-  .scene .hero-top { max-width: 64%; }
-  .on-deck { max-width: none; margin-inline: 12px; }
-}
-
 @media (max-width: 760px) {
   .content { padding: 20px; }
-  /* Phones: the painting becomes a band at the top, cropped to the studio; the words follow on the page. */
-  .scene { aspect-ratio: auto; padding: 0; overflow: visible; box-shadow: none; border-radius: 0; }
-  .scene::before { display: none; }
-  .scene-art { position: static; z-index: auto; height: auto; aspect-ratio: 4 / 3; object-position: 82% 100%; border-radius: var(--r-lg); box-shadow: var(--raise-2); margin-bottom: 20px; }
-  .scene .hero-top { max-width: none; }
-  .on-deck { margin: 24px 0 0; }
   .hero { grid-template-columns: 1fr; row-gap: 24px; }
   .now-list { grid-template-columns: 1fr; gap: 10px; }
 }

@@ -50,11 +50,10 @@ test.describe('sidebar', () => {
 test.describe('depth system', () => {
   test('objects sit in recessed trays', async ({ page }) => {
     await open(page);
-    const inset = await page.locator('.acs').first().evaluate((e) => getComputedStyle(e).boxShadow);
-    expect(inset).toContain('inset');
-    // "Currently shipping for" cards stand on the painted deck instead of in a tray, raised.
-    const raised = await page.locator('.on-deck .now-item').first().evaluate((e) => getComputedStyle(e).boxShadow);
-    expect(raised).not.toBe('none');
+    for (const sel of ['.now-list', '.acs']) {
+      const inset = await page.locator(sel).first().evaluate((e) => getComputedStyle(e).boxShadow);
+      expect(inset, sel).toContain('inset');
+    }
   });
 });
 
@@ -219,7 +218,8 @@ test.describe('typography', () => {
     const requests: string[] = [];
     page.on('request', (r) => requests.push(r.url()));
     await open(page);
-    const loaded = await page.evaluate(() => [...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family.replace(/["']/g, '')));
+    // The metric-matched fallback is a local() alias, nothing downloaded; it can count as loaded if text draws before the web font arrives.
+    const loaded = await page.evaluate(() => [...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family.replace(/["']/g, '')).filter((n) => !n.endsWith(' Fallback')));
     expect([...new Set(loaded)].sort()).toEqual(['Google Sans']);
     expect(requests.filter((u) => !u.startsWith('http://localhost'))).toEqual([]);
   });
