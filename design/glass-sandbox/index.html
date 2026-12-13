@@ -1,5 +1,5 @@
 <title>Glass sandbox</title>
-<meta name="claude:search" content="A sandbox for tuning glass UI components. Sliders set blur, tint, saturation, rim light, shadow, radius, grain and refraction; the same set of components (nav bar, cards, highlight chips, buttons, segmented control, toggle, slider, form fields, toast, tab bar) updates live over a choice of backdrops and device widths. Legibility checks and exportable CSS sit under the stage. Like a glassmorphism or liquid glass playground.">
+<meta name="claude:search" content="A sandbox for tuning glass UI components. Sliders set blur, tint, saturation, rim light, shadow, radius, grain and refraction; the same set of components (nav bar, cards, highlight chips, buttons, segmented control, toggle, slider, form fields, toast, tab bar) updates live over a choice of backdrops and device widths. Spring controls (stiffness, bounce, squish) drive squash-and-stretch on press, sliding glass indicators, a swelling slider droplet and a throwable toast, with the spring drawn as a curve. Legibility checks and exportable CSS, including a linear() spring easing, sit under the stage. Like a glassmorphism or liquid glass playground.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400..600&display=swap" rel="stylesheet">
@@ -60,7 +60,6 @@ header p{margin:0;color:var(--muted);max-width:60ch}
 .bar{display:flex;align-items:center;gap:6px;padding:6px 6px 6px 14px}
 .logo{font-weight:600;margin-right:auto}
 .nav a{color:inherit;text-decoration:none;padding:6px 10px;border-radius:999px;font-size:14px}
-.nav a[aria-current]{background:rgba(255,255,255,calc(var(--a) + .25));box-shadow:inset 0 1px 0 rgba(255,255,255,.7)}
 .btn{font:inherit;font-size:14px;font-weight:500;border:0;cursor:pointer;padding:9px 16px;min-height:40px;border-radius:999px}
 .btn.g{color:var(--gtext)}
 .btn.solid{background:#141413;color:#f2efe8;box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 2px 4px rgba(0,0,0,.2)}
@@ -70,21 +69,35 @@ header p{margin:0;color:var(--muted);max-width:60ch}
 .pill.g{background:color-mix(in srgb,var(--c) calc(var(--a)*100%),rgb(var(--tint) / var(--a)))}
 .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .card h3{font-size:15px;font-weight:600;margin:0 0 12px}
-.segc{display:flex;padding:3px;gap:2px;border-radius:999px;background:rgba(0,0,0,.08);box-shadow:inset 0 1px 2px rgba(0,0,0,.12)}
-.segc button{flex:1;font:inherit;font-size:14px;border:0;background:none;color:inherit;padding:7px 0;border-radius:999px;cursor:pointer}
-.segc button[aria-pressed=true]{background:rgb(var(--tint) / calc(var(--a) + .4));box-shadow:0 1px 3px rgba(0,0,0,.15),inset 0 1px 0 rgba(255,255,255,.8)}
+.segc{position:relative;display:flex;padding:3px;gap:2px;border-radius:999px;background:rgba(0,0,0,.08);box-shadow:inset 0 1px 2px rgba(0,0,0,.12)}
+.segc button{position:relative;z-index:1;flex:1;font:inherit;font-size:14px;border:0;background:none;color:inherit;padding:7px 0;border-radius:999px;cursor:pointer}
 .line{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;font-size:14px}
-.tog{appearance:none;width:46px;height:28px;border-radius:999px;background:rgba(0,0,0,.18);position:relative;cursor:pointer;box-shadow:inset 0 1px 2px rgba(0,0,0,.2);margin:0;flex:none}
-.tog::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}
-.tog:checked{background:#2F63D6}.tog:checked::after{transform:translateX(18px)}
-.rng{width:100%;accent-color:#141413}
+.tog{width:50px;height:30px;border:0;padding:0;border-radius:999px;background:rgba(0,0,0,.18);position:relative;cursor:pointer;box-shadow:inset 0 1px 2px rgba(0,0,0,.2);flex:none;transition:background-color .25s}
+.tog[aria-checked=true]{background:#2F63D6}
+.knob{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:999px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3),inset 0 -1px 1px rgba(0,0,0,.06);will-change:transform,width}
+/* the glass that slides under a chosen item: segmented control, nav, tab bar */
+.ind{position:absolute;left:0;top:0;height:100%;border-radius:999px;pointer-events:none;background:rgb(var(--tint) / calc(var(--a) + .35));box-shadow:0 1px 3px rgba(0,0,0,.15),inset 0 1px 0 rgba(255,255,255,.85),inset 0 0 0 .5px rgba(255,255,255,.5);will-change:transform,width}
+.nav,.tabs{position:relative}.nav a,.tabs a{position:relative;z-index:1}
+.tabs .ind{border-radius:14px}
+/* the slider: a glass droplet that swells while held */
+.sl{position:relative;width:100%;height:32px;cursor:pointer;touch-action:none;margin-top:6px}
+.sl::before{content:"";position:absolute;left:0;right:0;top:13px;height:6px;border-radius:9px;background:rgba(0,0,0,.14);box-shadow:inset 0 1px 2px rgba(0,0,0,.15)}
+.sl-fill{position:absolute;left:0;top:13px;height:6px;border-radius:9px;background:#141413}
+.sl-th{position:absolute;top:2px;left:0;width:28px;height:28px;border-radius:999px;will-change:transform}
+.sl:focus-visible{outline:none}.sl:focus-visible .sl-th{outline:2px solid #2F63D6;outline-offset:2px}
+/* every pliable part: a light that follows the pointer */
+.ply{will-change:transform;touch-action:manipulation}
+.ply::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;opacity:0;transition:opacity .25s;background:radial-gradient(60% 80% at var(--mx,50%) var(--my,0%),rgba(255,255,255,.55),transparent 70%)}
+.ply:hover::before{opacity:1}
+.toast{touch-action:none;cursor:grab;will-change:transform,opacity}
+.toast:active{cursor:grabbing}
+.curve{width:100%;height:84px;display:block;margin:4px 0 2px}
 .field{display:grid;gap:4px;margin-bottom:10px;font-size:13px}
 .field input,.field select{font:inherit;font-size:16px;color:inherit;padding:9px 12px;border-radius:calc(var(--r)*.6);border:0;background:rgba(255,255,255,calc(var(--a)*.6));box-shadow:inset 0 1px 2px rgba(0,0,0,.12),inset 0 0 0 1px rgba(0,0,0,.08)}
 .toast{display:flex;align-items:center;gap:12px;justify-self:center;padding:8px 8px 8px 16px;font-size:14px}
 .toast .btn{padding:6px 12px;min-height:32px}
 .tabs{display:none;position:sticky;bottom:10px;justify-content:space-around;padding:6px}
 .tabs a{color:inherit;text-decoration:none;font-size:12px;display:grid;justify-items:center;gap:2px;padding:6px 10px;border-radius:14px}
-.tabs a[aria-current]{background:rgba(255,255,255,calc(var(--a) + .25))}
 .tabs svg{width:22px;height:22px}
 .tip{justify-self:start;font-size:13px;padding:6px 10px}
 @container scr (max-width:560px){.nav{display:none}.row{grid-template-columns:1fr}.tabs{display:flex}.scr{padding-top:52px}}
@@ -132,6 +145,17 @@ pre{overflow-x:auto;background:var(--tray);border-radius:10px;padding:12px;font-
       </div>
 
       <div class="grp">
+        <h2>Motion</h2>
+        <div class="presets" id="mpresets"></div>
+        <svg class="curve" id="curve" role="img" aria-label="How the spring moves from start to rest"></svg>
+        <p class="small" id="settle" style="margin:0 0 10px"></p>
+        <div class="ctl"><label for="k">Stiffness</label><output id="o-k"></output><input type="range" id="k" min="0.04" max="0.4" step="0.01"></div>
+        <div class="ctl"><label for="d">Bounce</label><output id="o-d"></output><input type="range" id="d" min="0.5" max="0.92" step="0.01"></div>
+        <div class="ctl"><label for="q">Squish</label><output id="o-q"></output><input type="range" id="q" min="0" max="0.24" step="0.01"></div>
+        <p class="small">Press, drag and hover anything on the stage. Drag the toast sideways to throw it away.</p>
+      </div>
+
+      <div class="grp">
         <h2>Stress tests</h2>
         <label class="chk"><input type="checkbox" id="drift"> Move the backdrop</label>
         <label class="chk"><input type="checkbox" id="nobf"> No backdrop-filter support</label>
@@ -151,7 +175,7 @@ pre{overflow-x:auto;background:var(--tray);border-radius:10px;padding:12px;font-
           <div class="scr">
             <nav class="g bar" aria-label="Sample navigation">
               <span class="logo">John Rubino</span>
-              <span class="nav"><a href="#" aria-current="page">Home</a><a href="#">Labs</a><a href="#">About</a><a href="#">Writing</a></span>
+              <span class="nav"><span class="ind"></span><a href="#" aria-current="page">Home</a><a href="#">Labs</a><a href="#">About</a><a href="#">Writing</a></span>
               <button class="btn g" type="button">Resume</button>
             </nav>
 
@@ -163,10 +187,10 @@ pre{overflow-x:auto;background:var(--tray);border-radius:10px;padding:12px;font-
             <div class="row">
               <section class="g card">
                 <h3>Controls</h3>
-                <div class="segc" role="group" aria-label="Range"><button type="button">Day</button><button type="button" aria-pressed="true">Week</button><button type="button">Month</button></div>
-                <div class="line"><label for="t1">Notifications</label><input class="tog" type="checkbox" id="t1" checked></div>
-                <div class="line"><label for="t2">Weekly digest</label><input class="tog" type="checkbox" id="t2"></div>
-                <div class="line" style="display:grid"><label for="vol">Volume</label><input class="rng" type="range" id="vol" value="60"></div>
+                <div class="segc" role="group" aria-label="Range"><span class="ind"></span><button type="button">Day</button><button type="button" aria-pressed="true">Week</button><button type="button">Month</button></div>
+                <div class="line"><span id="l-t1">Notifications</span><button class="tog" type="button" role="switch" aria-checked="true" aria-labelledby="l-t1"><span class="knob"></span></button></div>
+                <div class="line"><span id="l-t2">Weekly digest</span><button class="tog" type="button" role="switch" aria-checked="false" aria-labelledby="l-t2"><span class="knob"></span></button></div>
+                <div class="line" style="display:grid;grid-template-columns:minmax(0,1fr);gap:0"><span id="l-vol">Volume</span><div class="sl" role="slider" tabindex="0" aria-labelledby="l-vol" aria-valuemin="0" aria-valuemax="100" aria-valuenow="60"><div class="sl-fill"></div><div class="sl-th g"></div></div></div>
               </section>
               <form class="g card" id="form">
                 <h3>Form</h3>
@@ -181,6 +205,7 @@ pre{overflow-x:auto;background:var(--tray);border-radius:10px;padding:12px;font-
             <div class="g toast" role="status"><span>Draft saved</span><button class="btn g" type="button">Undo</button></div>
 
             <nav class="g tabs" aria-label="Sample tab bar">
+              <span class="ind"></span>
               <a href="#" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Home</a>
               <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 3h6M10 3v6L5 19h14l-5-10V3"/></svg>Labs</a>
               <a href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>About</a>
@@ -189,7 +214,7 @@ pre{overflow-x:auto;background:var(--tray);border-radius:10px;padding:12px;font-
           </div>
         </div>
       </div>
-      <p class="small">Sample content. Buttons and fields are live so you can check pressed and focus states.</p>
+      <p class="small">Sample content. Everything on the stage is live: press, drag and use the keyboard to check each state.</p>
 
       <div class="under">
         <section class="box">
@@ -263,6 +288,9 @@ function seg(el, items, key, after) {
 function render() {
   const f = $('#frame');
   KEYS.forEach((k) => { $('#' + k).value = st[k]; $('#o-' + k).textContent = FMT[k](st[k]); });
+  MKEYS.forEach((k) => { $('#' + k).value = st[k]; $('#o-' + k).textContent = MFMT[k](st[k]); });
+  document.querySelectorAll('#mpresets button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.k === st.mpreset));
+  const ease = linearEasing(drawCurve());
   const bf = `${st.ref > 0 ? 'url(#refract) ' : ''}blur(${st.blur}px) saturate(${st.sat}%)`;
   $('#disp').setAttribute('scale', st.ref);
   const gt = textColour();
@@ -304,7 +332,16 @@ function render() {
 }
 @media (prefers-reduced-transparency: reduce) {
   .glass { backdrop-filter: none; background: rgb(${TINTS[st.tint]} / .96); }
-}`;
+}
+
+/* Motion: the spring as a CSS easing (stiffness ${st.k}, bounce ${st.d}). */
+:root {
+  --spring: ${ease.css};
+  --spring-ms: ${ease.ms}ms;
+}
+.glass { transition: transform var(--spring-ms) var(--spring); }
+.glass:active { transform: scale(${(1 + st.q * 0.6).toFixed(3)}, ${(1 - st.q).toFixed(3)}); }
+@media (prefers-reduced-motion: reduce) { .glass { transition: none; } }`;
   try { localStorage.setItem('glass-sandbox', JSON.stringify(st)); } catch (e) {}
 }
 
@@ -324,12 +361,219 @@ const paintBd = () => { const b = $('#bd'); if (st.bd === 'text') { b.innerHTML 
 $('#bds').addEventListener('click', paintBd);
 
 /* sample controls behave like the real thing */
-document.querySelector('.segc').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; b.parentNode.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b)); });
-document.querySelectorAll('.scr a').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); a.parentNode.querySelectorAll('a').forEach((x) => x.removeAttribute('aria-current')); a.setAttribute('aria-current', 'page'); }));
 $('#form').addEventListener('submit', (e) => { e.preventDefault(); $('.toast span').textContent = 'Sent (sample, nothing left the page)'; });
 $('.toast .btn').addEventListener('click', () => { $('.toast span').textContent = 'Undone'; });
 
+/* ══ Motion ══════════════════════════════════════════════
+   One spring for everything that settles (after Bencho's lab/spring, MIT).
+   Frames, not milliseconds: dt is in sixtieths of a second and the bounce is
+   RAISED to it, so a dropped frame loses the same energy as the two frames it
+   replaced. The loop parks itself once every spring is at rest. */
+const MPRESETS = {
+  Snappy: { k: 0.3, d: 0.62, q: 0.06 },
+  Bouncy: { k: 0.18, d: 0.78, q: 0.1 },
+  Jelly: { k: 0.11, d: 0.86, q: 0.16 },
+  Gentle: { k: 0.08, d: 0.68, q: 0.04 },
+};
+const MKEYS = ['k', 'd', 'q'];
+const MFMT = { k: (v) => (+v).toFixed(2), d: (v) => (+v).toFixed(2), q: (v) => Math.round(v * 100) + '%' };
+if (st.k == null) st = { ...st, ...MPRESETS.Bouncy, mpreset: 'Bouncy' };
+let still = false;
+try { still = matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+
+const live = new Set();
+let raf = 0, prev = 0;
+function tick(t) {
+  const dt = prev ? Math.min(2.5, (t - prev) / 16.67) : 1;
+  prev = t;
+  const damp = Math.pow(st.d, dt);
+  for (const s of live) {
+    if (still) { s.x = s.t; s.v = 0; }
+    else { s.v = (s.v + (s.t - s.x) * st.k * dt) * damp; s.x += s.v * dt; }
+    if (Math.abs(s.t - s.x) < s.eps && Math.abs(s.v) < s.eps) { s.x = s.t; s.v = 0; live.delete(s); }
+    s.on();
+  }
+  raf = live.size ? requestAnimationFrame(tick) : (prev = 0);
+}
+class Spring {
+  constructor(x, on, eps = 0.0005) { this.x = this.t = x; this.v = 0; this.on = on; this.eps = eps; }
+  to(t) { this.t = t; live.add(this); if (!raf) raf = requestAnimationFrame(tick); return this; }
+  snap(x) { this.x = this.t = x; this.v = 0; live.delete(this); this.on(); return this; }
+  kick(v) { this.v += v; return this.to(this.t); }
+}
+
+/* Pliable: squashes on press (keeping its volume), springs back past rest on
+   release, leans a few pixels toward the pointer, and carries a light where
+   the pointer is. Big things squash less than small ones. */
+function pliable(el) {
+  el.classList.add('ply');
+  const draw = () => { el.style.transform = `translate(${tx.x}px,${ty.x}px) scale(${sx.x},${sy.x})`; };
+  const sx = new Spring(1, draw), sy = new Spring(1, draw), tx = new Spring(0, draw, 0.05), ty = new Spring(0, draw, 0.05);
+  const amt = () => st.q * Math.min(1, 70 / Math.max(el.offsetHeight, 1));
+  const press = () => { const q = amt(); sx.to(1 + q * 0.6); sy.to(1 - q); };
+  const release = () => { sx.to(1); sy.to(1); };
+  el.addEventListener('pointerdown', press);
+  el.addEventListener('pointerup', release);
+  el.addEventListener('pointercancel', release);
+  el.addEventListener('pointerleave', () => { release(); tx.to(0); ty.to(0); });
+  el.addEventListener('pointermove', (e) => {
+    const r = el.getBoundingClientRect();
+    const px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height;
+    el.style.setProperty('--mx', px * 100 + '%'); el.style.setProperty('--my', py * 100 + '%');
+    if (e.pointerType !== 'mouse') return;
+    const pull = Math.min(5, r.width * 0.04, r.height * 0.12);
+    tx.to((px - 0.5) * pull); ty.to((py - 0.5) * pull);
+  });
+  el.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) press(); });
+  el.addEventListener('keyup', (e) => { if (e.key === 'Enter' || e.key === ' ') release(); });
+}
+document.querySelectorAll('.scr .btn, .scr .pill, .scr .card, .tip, .bar').forEach((el) => pliable(el));
+
+/* Glide: a glass pill slides to the chosen item. It stretches along the way it
+   is moving and thins across, the same volume moving, then settles. */
+function glide(box, sel, attr) {
+  const ind = box.querySelector('.ind');
+  const items = [...box.querySelectorAll(sel)];
+  const draw = () => {
+    const sp = Math.min(0.35, Math.abs(x.v) * 0.012);
+    ind.style.width = w.x + 'px';
+    ind.style.transform = `translateX(${x.x}px) scale(${1 + sp},${1 - sp * 0.45})`;
+  };
+  const x = new Spring(0, draw, 0.05), w = new Spring(0, draw, 0.05);
+  const current = () => items.find((i) => i.getAttribute(attr) === (attr === 'aria-pressed' ? 'true' : 'page')) || items[0];
+  const place = (snap) => {
+    const c = current();
+    if (!c.offsetWidth) return;
+    ind.style.top = c.offsetTop + 'px'; ind.style.height = c.offsetHeight + 'px';
+    if (snap) { x.snap(c.offsetLeft); w.snap(c.offsetWidth); } else { x.to(c.offsetLeft); w.to(c.offsetWidth); }
+  };
+  items.forEach((it) => it.addEventListener('click', (e) => {
+    e.preventDefault();
+    items.forEach((o) => (attr === 'aria-pressed' ? o.setAttribute(attr, o === it) : o.removeAttribute(attr)));
+    if (attr !== 'aria-pressed') it.setAttribute(attr, 'page');
+    place(false);
+  }));
+  /* squash the glass itself while a press is held */
+  box.addEventListener('pointerdown', () => { ind.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(1.08)' }], { duration: 120, fill: 'forwards' }); });
+  const ro = new ResizeObserver(() => place(true));
+  ro.observe(box);
+  place(true);
+}
+glide(document.querySelector('.segc'), 'button', 'aria-pressed');
+glide(document.querySelector('.nav'), 'a', 'aria-current');
+glide(document.querySelector('.tabs'), 'a', 'aria-current');
+
+/* Switch: the knob widens under the finger, then slides; travelling, it
+   stretches with its speed. */
+document.querySelectorAll('.tog').forEach((tg) => {
+  const knob = tg.querySelector('.knob');
+  const TRACK = 44; // inner width
+  const draw = () => {
+    const sp = Math.min(0.3, Math.abs(x.v) * 0.04);
+    knob.style.width = kw.x + 'px';
+    knob.style.transform = `translateX(${x.x}px) scaleY(${1 - sp * 0.4})`;
+  };
+  const on = () => tg.getAttribute('aria-checked') === 'true';
+  const kw = new Spring(24, draw, 0.05);
+  const x = new Spring(on() ? TRACK - 24 : 0, draw, 0.05);
+  const aim = () => x.to(on() ? TRACK - kw.t : 0);
+  tg.addEventListener('pointerdown', () => { kw.to(30); aim(); });
+  const up = () => { kw.to(24); aim(); };
+  tg.addEventListener('pointerup', up); tg.addEventListener('pointerleave', up); tg.addEventListener('pointercancel', up);
+  tg.addEventListener('click', () => { tg.setAttribute('aria-checked', !on()); aim(); });
+  draw();
+});
+
+/* Slider: a glass droplet that swells while held and stretches as it is dragged. */
+{
+  const sl = document.querySelector('.sl'), th = sl.querySelector('.sl-th'), fill = sl.querySelector('.sl-fill');
+  const TH = 28;
+  const draw = () => {
+    const sp = Math.min(0.4, Math.abs(x.v) * 0.015);
+    th.style.transform = `translateX(${x.x}px) scale(${g.x * (1 + sp)},${g.x * (1 - sp * 0.4)})`;
+    fill.style.width = x.x + TH / 2 + 'px';
+  };
+  const x = new Spring(0, draw, 0.05), g = new Spring(1, draw);
+  const span = () => sl.clientWidth - TH;
+  const setVal = (v, snap) => { v = Math.max(0, Math.min(100, Math.round(v))); sl.setAttribute('aria-valuenow', v); const px = (v / 100) * span(); snap ? x.snap(px) : x.to(px); };
+  const fromEvent = (e) => ((e.clientX - sl.getBoundingClientRect().left - TH / 2) / span()) * 100;
+  let held = false;
+  sl.addEventListener('pointerdown', (e) => { held = true; try { sl.setPointerCapture(e.pointerId); } catch (_) {} g.to(1.35); setVal(fromEvent(e)); });
+  sl.addEventListener('pointermove', (e) => { if (held) setVal(fromEvent(e)); });
+  const up = () => { if (!held) return; held = false; g.to(1); };
+  sl.addEventListener('pointerup', up); sl.addEventListener('pointercancel', up);
+  sl.addEventListener('keydown', (e) => {
+    const v = +sl.getAttribute('aria-valuenow');
+    const step = { ArrowRight: 5, ArrowUp: 5, ArrowLeft: -5, ArrowDown: -5, PageUp: 20, PageDown: -20 }[e.key];
+    if (e.key === 'Home') { setVal(0); e.preventDefault(); }
+    else if (e.key === 'End') { setVal(100); e.preventDefault(); }
+    else if (step) { setVal(v + step); g.snap(1.15); g.to(1); e.preventDefault(); }
+  });
+  new ResizeObserver(() => setVal(+sl.getAttribute('aria-valuenow'), true)).observe(sl);
+}
+
+/* Toast: drag it sideways. Past a short way it resists like rubber; let go far
+   enough and it is thrown off, then springs back up from below. */
+{
+  const t = document.querySelector('.toast');
+  const draw = () => { t.style.transform = `translate(${tx.x}px,${ty.x}px) rotate(${tx.x * 0.03}deg)`; t.style.opacity = Math.max(0, 1 - Math.abs(tx.x) / 420); };
+  const tx = new Spring(0, draw, 0.05), ty = new Spring(0, draw, 0.05);
+  let start = null, last = 0, vel = 0;
+  t.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; start = e.clientX; last = e.clientX; vel = 0; try { t.setPointerCapture(e.pointerId); } catch (_) {} });
+  t.addEventListener('pointermove', (e) => {
+    if (start == null) return;
+    const d = e.clientX - start;
+    vel = e.clientX - last; last = e.clientX;
+    const lim = 160;
+    tx.snap(Math.abs(d) < lim ? d : Math.sign(d) * (lim + (Math.abs(d) - lim) * 0.35));
+  });
+  const end = () => {
+    if (start == null) return;
+    start = null;
+    if (Math.abs(tx.x) > 110 || Math.abs(vel) > 14) {
+      tx.kick(vel * 0.5).to(Math.sign(tx.x || vel) * 520);
+      setTimeout(() => { tx.snap(0); ty.snap(90); ty.to(0); $('.toast span').textContent = 'Draft saved'; }, 900);
+    } else { tx.kick(vel * 0.3).to(0); }
+  };
+  t.addEventListener('pointerup', end); t.addEventListener('pointercancel', end);
+}
+
+/* The curve: what the current spring does from start to rest, drawn from the
+   same maths. Also exported as a CSS linear() easing. */
+function simulate() {
+  let x = 0, v = 0; const pts = [0];
+  for (let f = 0; f < 240; f++) {
+    v = (v + (1 - x) * st.k) * st.d; x += v; pts.push(x);
+    if (f > 4 && Math.abs(1 - x) < 0.001 && Math.abs(v) < 0.001) break;
+  }
+  pts[pts.length - 1] = 1;
+  return pts;
+}
+function drawCurve() {
+  const svg = $('#curve'), W = svg.clientWidth || 260, H = 84, pad = 10;
+  const pts = simulate();
+  const max = Math.max(1.05, ...pts), min = Math.min(0, ...pts);
+  const X = (i) => (i / (pts.length - 1)) * (W - 2) + 1;
+  const Y = (v) => pad + (1 - (v - min) / (max - min)) * (H - pad * 2);
+  const d = pts.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1)).join(' ');
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.innerHTML = `<line x1="0" x2="${W}" y1="${Y(1)}" y2="${Y(1)}" stroke="currentColor" stroke-opacity=".2" stroke-dasharray="3 3"/><path d="${d}" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>`;
+  const over = Math.round((max - 1) * 100);
+  $('#settle').textContent = `Settles in about ${Math.round(pts.length * 16.67)}ms${max > 1.005 ? `, overshooting ${over}%` : ', no overshoot'}.`;
+  return pts;
+}
+function linearEasing(pts) {
+  const step = Math.max(1, Math.round(pts.length / 40));
+  const out = []; for (let i = 0; i < pts.length; i += step) out.push(+pts[i].toFixed(3));
+  if (out[out.length - 1] !== 1) out.push(1);
+  return { css: `linear(${out.join(', ')})`, ms: Math.round(pts.length * 16.67) };
+}
+
 $('#copy').addEventListener('click', async () => { try { await navigator.clipboard.writeText($('#css').textContent); $('#copied').textContent = 'Copied'; } catch (e) { $('#copied').textContent = 'Copy blocked here; select the text above instead'; } });
+
+seg($('#mpresets'), Object.fromEntries(Object.keys(MPRESETS).map((k) => [k, k])), 'mpreset', () => { st = { ...st, ...MPRESETS[st.mpreset] }; });
+MKEYS.forEach((k) => $('#' + k).addEventListener('input', (e) => { st[k] = +e.target.value; st.mpreset = ''; render(); }));
+new ResizeObserver(() => drawCurve()).observe($('#curve'));
 
 paintBd();
 render();
