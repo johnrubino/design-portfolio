@@ -7,7 +7,7 @@
    sit flat. */
 :root {
   /* Surfaces */
-  --bg: #F0EFEC;          /* the page */
+  --bg: #FFFFFF;          /* the page (white, at John's request; was #F0EFEC) */
   --tray: #E7E5E1;        /* recessed areas that hold objects */
   --sheet: #FBFAF8;       /* raised paper objects */
   --white: #FFFFFF;       /* icon tiles, the brightest object */
