@@ -4,6 +4,7 @@ import { SITE } from '../content/site';
 import { Currently } from './Currently';
 import { ExpandText, Greeting } from './ExpandText';
 import { Feed } from './Feed';
+import { HowIAI } from './HowIAI';
 import { Icon } from './Icon';
 
 const EMAIL = SITE.contact.find((c) => c.href.startsWith('mailto:'))!;
@@ -11,8 +12,7 @@ const EMAIL = SITE.contact.find((c) => c.href.startsWith('mailto:'))!;
 /**
  * Home, laid out as one centred sheet (after delphi.co): a profile header, the
  * intro with its expanding words, "Currently shipping for" as a carousel, the
- * latest essays, and a contact pill that stays in reach while you scroll.
- * How I AI sits on the page ground below the sheet.
+ * latest essays, How I AI, and a contact pill that stays in reach while you scroll.
  */
 export function Hero() {
   return (
@@ -35,6 +35,7 @@ export function Hero() {
             </div>
             <Currently />
             <Feed />
+            <HowIAI />
           </div>
 
           <nav className="dock" aria-label="Contact">

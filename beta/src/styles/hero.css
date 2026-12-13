@@ -1,12 +1,11 @@
 /* Home as one centred sheet (after delphi.co): profile, intro, a carousel of
-   what John is doing now, the latest essays, and a contact pill. The sheet is
-   the measure wide, so it reads as a page in the main column. How I AI stays
-   on the ground below it. As tall as its content; sections move down as
-   expanding paragraphs open. */
+   what John is doing now, the latest essays, How I AI, and a contact pill.
+   Wider than the reading measure so the cards and How I AI have room.
+   As tall as its content; sections move down as expanding paragraphs open. */
 .screen { display: flex; }
 .content { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 32px 40px 24px; }
 .sheet {
-  position: relative; width: 100%; max-width: var(--measure); margin: 0 auto; padding: 28px 48px 24px;
+  position: relative; width: 100%; max-width: 1040px; margin: 0 auto; padding: 28px 48px 24px;
   border-radius: 48px 48px var(--r-lg) var(--r-lg);
   background: linear-gradient(180deg, var(--tray) 0, var(--sheet) 240px);
   box-shadow: var(--raise-1);
@@ -121,7 +120,7 @@
 .now-list::-webkit-scrollbar { display: none; }
 .now-list:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; border-radius: var(--r-md); }
 .now-item {
-  flex: 0 0 460px; scroll-snap-align: start;
+  flex: 0 0 min(460px, 78%); scroll-snap-align: start;
   display: flex; flex-direction: column; padding: 18px 20px 16px; border-radius: 22px;
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--c, var(--write)) 22%, var(--white)), var(--white) 92px);
@@ -163,6 +162,15 @@
 .fc:hover .fc-go { color: var(--ink); }
 .fc:hover .fc-go .ic { transform: translateX(3px); }
 
+/* How I AI lives inside the sheet: no band of its own, a hairline above it. */
+.sheet #howai {
+  padding: 12px 0 0; background: none; border-top: 1px solid var(--hair);
+  grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 56px;
+}
+@media (max-width: 1200px) {
+  .sheet #howai { grid-template-columns: 1fr; }
+}
+
 /* Contact pill: stays at the bottom of the window while the sheet is in view. */
 .dock {
   position: sticky; bottom: 16px; z-index: 10; width: fit-content; margin: 28px auto 0; padding: 6px;
@@ -177,7 +185,7 @@
 .dock-a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 .foot { display: flex; justify-content: space-between; font-family: var(--mono); font-size: var(--t-12); color: var(--muted); }
-.foot { width: 100%; max-width: var(--measure); margin: 16px auto 0; padding: 0 8px; }
+.foot { width: 100%; max-width: 1040px; margin: 16px auto 0; padding: 0 8px; }
 
 @media (prefers-reduced-motion: reduce) {
   .xw, .xpp, .hl, .hl::before, .portrait img, .now-item, .round, .fc, .fc-go .ic { transition: none !important; }
@@ -192,6 +200,8 @@
   .prof { gap: 16px; }
   .prof-pic { width: 72px; height: 72px; }
   .hero { gap: 36px; margin-top: 22px; }
+  .feed { margin-top: 0; }
+  .sheet #howai { grid-template-columns: 1fr; padding-top: 8px; gap: 40px; }
   .now-list { margin: 0 -20px; padding: 8px 20px 12px; scroll-padding: 0 20px; }
   .now-item { flex-basis: 82%; }
   .dock { position: static; }
