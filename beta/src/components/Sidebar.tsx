@@ -1,4 +1,3 @@
-import headshot from '../assets/headshot.webp';
 import { SITE } from '../content/site';
 import { href, ROUTES, type RouteId } from '../routes';
 import { Icon3D, type Icon3DId } from './Icon3D';
@@ -17,11 +16,8 @@ export function Sidebar({ route }: { route: RouteId }) {
   return (
     <nav className="side" aria-label="Site">
       <a className="side-me" href={href('home')} aria-label={`${SITE.name}, home`}>
-        <span className="tile tile-photo"><img src={headshot} alt="" width="256" height="256" decoding="async" /></span>
-        <span>
-          <span className="side-name">{SITE.name}</span>
-          <span className="side-role">{SITE.role}</span>
-        </span>
+        {/* TODO(john): logo goes here. A visual placeholder until then (John's request). */}
+        <span className="side-logo" aria-hidden="true">Logo</span>
       </a>
 
       <div className="side-tray">

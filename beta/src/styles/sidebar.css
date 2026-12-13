@@ -4,18 +4,22 @@
   position: sticky; top: 0; z-index: 30;
   width: var(--side-w); flex: 0 0 var(--side-w); height: 100vh;
   display: flex; flex-direction: column; gap: 14px; padding: 16px 12px;
-  background: var(--tray);
-  box-shadow: inset -1px 0 0 rgba(20, 20, 19, .06), inset -2px 0 0 rgba(255, 255, 255, .6);
+  background: var(--white);
+  box-shadow: inset -1px 0 0 var(--hair);
 }
 .side a { text-decoration: none; color: inherit; }
 
-/* Who: photo tile, name and role. */
+/* Home link: the logo slot. */
 .side-me { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: var(--r-md); }
 .side-me span span { display: block; }
-.tile-photo { width: 40px; height: 40px; overflow: hidden; padding: 2px; }
-.tile-photo img { width: 100%; height: 100%; object-fit: cover; border-radius: 8px; }
-.side-name { font-family: var(--display); font-size: var(--t-16); font-weight: 600; letter-spacing: -.02em; line-height: 1.2; }
-.side-role { font-size: var(--t-12); font-weight: 400; color: var(--muted); }
+/* Logo placeholder: a dashed slot until John's logo exists. */
+.side-logo {
+  display: grid; place-items: center; width: 112px; height: 40px; border-radius: var(--r-sm);
+  border: 1.5px dashed rgba(20, 20, 19, .28); background: rgba(255, 255, 255, .5);
+  font-family: var(--mono); font-size: var(--t-12); text-transform: uppercase; letter-spacing: .08em; color: var(--muted);
+}
+.side-me:hover .side-logo { border-color: rgba(20, 20, 19, .45); }
+.side-me:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 /* The sheet that holds the groups. */
 .side-tray {
@@ -52,8 +56,8 @@
   .app { display: block; }
   .side { width: 100%; height: auto; flex: none; flex-direction: row; align-items: center; gap: 10px; padding: 8px 12px; box-shadow: inset 0 -1px 0 rgba(20, 20, 19, .06), 0 1px 0 rgba(255, 255, 255, .6); }
   .side-me { padding: 0; flex: none; }
-  .side-me .tile-photo { width: 32px; height: 32px; }
-  .side-me > span:last-child, .side-tray { display: none; }
+  .side-me .side-logo { width: 32px; height: 32px; overflow: hidden; text-indent: 100px; }
+  .side-tray { display: none; }
   .strip { display: flex; align-items: center; gap: 6px; overflow-x: auto; min-width: 0; padding: 4px 2px; scrollbar-width: none; }
   .strip::-webkit-scrollbar { display: none; }
   .strip .st {

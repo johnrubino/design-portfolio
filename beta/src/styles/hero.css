@@ -6,7 +6,7 @@
 .sheet {
   position: relative; width: 100%; max-width: 1040px; margin: 0 auto; padding: 40px 48px 24px;
   border-radius: 36px 36px var(--r-lg) var(--r-lg);
-  background: linear-gradient(180deg, var(--tray) 0, var(--sheet) 240px);
+  background: var(--white);
   box-shadow: var(--raise-1);
 }
 .hero { display: flex; flex-direction: column; gap: 44px; margin-top: 28px; }
