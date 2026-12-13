@@ -13,7 +13,7 @@ const EMAIL = SITE.contact.find((c) => c.href.startsWith('mailto:'))!;
 /**
  * Home, laid out as one centred sheet (after delphi.co): a profile header, the
  * intro with its expanding words, "Currently shipping for" as a carousel, the
- * latest essays and How I AI. A top bar with the contact actions slides in once the profile scrolls away.
+ * latest essays and How I AI. A top bar with an email button slides in once the profile scrolls away.
  */
 export function Hero() {
   // The top bar slides in once the profile header has scrolled out of view.
@@ -31,21 +31,14 @@ export function Hero() {
     <section className="screen" id="home" aria-labelledby="h-name">
       <div className="content">
         <div className="sheet">
-          {/* Top bar (after delphi.co): photo and name, then the contact actions in a pill. Hidden, and out of the tab order, until it shows. */}
+          {/* Top bar (after delphi.co): photo and name, with an email button on the right. Hidden, and out of the tab order, until it shows. */}
           <div className={`topbar${bar ? ' on' : ''}`} inert={!bar}>
             <div className="topbar-in">
               <a className="tb-me" href="#home">
                 <span className="tb-pic"><img src={headshot} alt="" width={36} height={36} /></span>
                 <span className="tb-name">{SITE.name}</span>
               </a>
-              <nav className="tb-acts" aria-label="Contact">
-                {SITE.contact.map((c) => (
-                  <a key={c.href} className="tb-a" href={c.href} {...(c.href.startsWith('http') ? { target: '_blank', rel: 'noopener' } : {})}>
-                    {c.href.startsWith('mailto:') && <Icon id="mail" />}{c.text}
-                  </a>
-                ))}
-              </nav>
-              <span aria-hidden="true" />
+              <a className="round tb-mail" href={EMAIL.href} aria-label={EMAIL.text}><Icon id="mail" /></a>
             </div>
           </div>
 

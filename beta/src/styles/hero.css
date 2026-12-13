@@ -166,7 +166,7 @@
    the sheet with no height of its own, so it takes no space in the layout. */
 .topbar { position: sticky; top: 12px; z-index: 20; height: 0; margin: -28px -36px 28px; }
 .topbar-in {
-  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; padding: 8px 10px;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 10px;
   border-radius: 24px; background: rgba(255, 255, 255, .88); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
   box-shadow: 0 0 0 1px rgba(20, 20, 19, .06), 0 2px 4px rgba(20, 20, 19, .05), 0 10px 28px rgba(20, 20, 19, .10);
   opacity: 0; transform: translateY(-10px); pointer-events: none;
@@ -178,17 +178,9 @@
 @supports (corner-shape: squircle) { .tb-pic { corner-shape: squircle; border-radius: 30px; } }
 .tb-pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .tb-name { font-family: var(--display); font-size: var(--t-16); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* The actions: a grey pill, the first one raised in white (as Delphi's "Profile"). */
-.tb-acts { display: flex; gap: 2px; padding: 4px; border-radius: 999px; background: rgba(20, 20, 19, .05); }
-.tb-a {
-  display: inline-flex; align-items: center; gap: 6px; padding: 7px 16px; border-radius: 999px;
-  font-size: var(--t-16); color: var(--body); text-decoration: none; white-space: nowrap;
-  transition: background-color .2s, color .2s, box-shadow .2s;
-}
-.tb-a .ic { width: 16px; height: 16px; }
-.tb-a:first-child { background: var(--white); color: var(--ink); box-shadow: 0 0 0 1px rgba(20, 20, 19, .06), 0 1px 3px rgba(20, 20, 19, .1); }
-.tb-a:hover { color: var(--ink); background: rgba(255, 255, 255, .7); }
-.tb-me:focus-visible, .tb-a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 12px; }
+.tb-mail { width: 36px; height: 36px; }
+.tb-mail .ic { width: 16px; height: 16px; }
+.tb-me:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 12px; }
 
 .foot { display: flex; justify-content: space-between; font-family: var(--mono); font-size: var(--t-12); color: var(--muted); }
 .foot { width: 100%; max-width: 1040px; margin: 16px auto 0; padding: 0 8px; }
@@ -210,8 +202,5 @@
   .now-list { margin: 0 -20px; padding: 8px 20px 12px; scroll-padding: 0 20px; }
   .now-item { flex-basis: 82%; }
   .topbar { top: 56px; margin: -16px -12px 16px; }
-  .topbar-in { grid-template-columns: auto 1fr; padding: 6px; }
-  .topbar-in > span:last-child, .tb-name { display: none; }
-  .tb-acts { justify-self: end; }
-  .tb-a { padding: 6px 10px; }
+  .topbar-in { padding: 6px; }
 }

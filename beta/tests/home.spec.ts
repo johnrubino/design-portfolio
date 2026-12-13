@@ -290,7 +290,8 @@ test.describe('content', () => {
     expect(await page.locator('.fc-s span').first().evaluate((e) => getComputedStyle(e).textDecorationLine)).toBe('underline');
     // Top bar: hidden and inert at the top of the page; slides in once the profile scrolls away.
     const bar = page.locator('.topbar');
-    await expect(bar.locator('.tb-a')).toHaveText(['Email me', 'LinkedIn', 'Substack']);
+    await expect(bar.locator('a.tb-mail')).toHaveAttribute('href', /^mailto:/);
+    await expect(bar.locator('a.tb-mail')).toHaveAttribute('aria-label', 'Email me');
     await expect(bar).toHaveAttribute('inert', '');
     await page.evaluate(() => window.scrollTo(0, 600));
     await expect(bar).toHaveClass(/\bon\b/);
