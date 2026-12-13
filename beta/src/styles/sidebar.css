@@ -5,7 +5,6 @@
   width: var(--side-w); flex: 0 0 var(--side-w); height: 100vh;
   display: flex; flex-direction: column; gap: 14px; padding: 16px 12px;
   background: var(--white);
-  box-shadow: inset -1px 0 0 var(--hair);
 }
 .side a { text-decoration: none; color: inherit; }
 

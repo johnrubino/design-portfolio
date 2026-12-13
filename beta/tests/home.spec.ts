@@ -288,8 +288,15 @@ test.describe('content', () => {
       expect(((await c.locator('.fc-s').textContent()) ?? '').trim().length).toBeGreaterThan(0);
     }
     expect(await page.locator('.fc-s span').first().evaluate((e) => getComputedStyle(e).textDecorationLine)).toBe('underline');
-    await expect(page.locator('.dock a')).toHaveText(['Email me', 'LinkedIn', 'Substack']);
-    expect(await page.locator('.dock').evaluate((e) => getComputedStyle(e).position)).toBe('sticky');
+    // Top bar: hidden and inert at the top of the page; slides in once the profile scrolls away.
+    const bar = page.locator('.topbar');
+    await expect(bar.locator('.tb-a')).toHaveText(['Email me', 'LinkedIn', 'Substack']);
+    await expect(bar).toHaveAttribute('inert', '');
+    await page.evaluate(() => window.scrollTo(0, 600));
+    await expect(bar).toHaveClass(/\bon\b/);
+    await expect(bar).not.toHaveAttribute('inert', '');
+    expect((await bar.locator('.topbar-in').boundingBox())!.y).toBeLessThan(40);
+    await expect(page.locator('.dock')).toHaveCount(0);
   });
 
   test('card icons are pixel art in tiles, and decorative', async ({ page }) => {
