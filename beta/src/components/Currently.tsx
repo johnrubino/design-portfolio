@@ -25,15 +25,15 @@ export function Currently() {
       <ul className="now-list" ref={list} tabIndex={0} aria-labelledby="h-now">
         {C.items.map((item) => (
           <li key={item.name} className={`now-item l-${item.line}`}>
-            <span className="now-head">
-              <span className="tile tile-paint"><PaintIcon id={item.icon} size={48} /></span>
-              <span className="now-k">{item.eyebrow}</span>
-            </span>
             <h3 className="now-t">{item.name}</h3>
             <p className="now-d">{item.text}</p>
             <ul className="now-tags" aria-label={`${item.name} focus areas`}>
               {item.tags.map((t) => <li key={t}>{t}</li>)}
             </ul>
+            <span className="now-foot">
+              <span className="tile tile-paint"><PaintIcon id={item.icon} size={48} /></span>
+              <span className="now-k">{item.eyebrow}</span>
+            </span>
           </li>
         ))}
       </ul>

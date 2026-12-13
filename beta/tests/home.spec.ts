@@ -271,6 +271,10 @@ test.describe('content', () => {
     const sheet = (await page.locator('.sheet').boundingBox())!;
     const content = (await page.locator('.content').boundingBox())!;
     expect(Math.abs((sheet.x - content.x) - (content.x + content.width - sheet.x - sheet.width))).toBeLessThan(2);
+    expect(Math.round(sheet.width)).toBe(760);
+    // How I AI stays on the page ground, under the sheet.
+    await expect(page.locator('.sheet #howai')).toHaveCount(0);
+    expect(await page.locator('#howai').evaluate((e) => e.getBoundingClientRect().top)).toBeGreaterThan(sheet.y + sheet.height - 1);
     await expect(page.locator('.prof h1')).toHaveText('John Rubino');
     const pic = (await page.locator('.prof-pic img').boundingBox())!;
     expect([pic.width, pic.height]).toEqual([110, 110]);

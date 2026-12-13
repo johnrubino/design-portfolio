@@ -1,6 +1,12 @@
 import { Hero } from '../components/Hero';
+import { HowIAI } from '../components/HowIAI';
 
-/** Home: one sheet holding the intro, what John is doing now, his essays and How I AI. */
+/** Home: the sheet, then How I AI on the page ground beneath it. */
 export function Home() {
-  return <Hero />;
+  return (
+    <>
+      <Hero />
+      <HowIAI />
+    </>
+  );
 }
