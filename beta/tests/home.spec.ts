@@ -50,7 +50,7 @@ test.describe('sidebar', () => {
 test.describe('depth system', () => {
   test('objects sit in recessed trays', async ({ page }) => {
     await open(page);
-    for (const sel of ['.now-list', '.acs']) {
+    for (const sel of ['.acs']) {
       const inset = await page.locator(sel).first().evaluate((e) => getComputedStyle(e).boxShadow);
       expect(inset, sel).toContain('inset');
     }
@@ -266,6 +266,30 @@ test.describe('content', () => {
     expect(await page.locator('.xw img, #howai img').count()).toBe(0);
   });
 
+  test('home is one centred sheet: profile, carousel, essays with their Substack subtitles, contact pill', async ({ page }) => {
+    await open(page);
+    const sheet = (await page.locator('.sheet').boundingBox())!;
+    const content = (await page.locator('.content').boundingBox())!;
+    expect(Math.abs((sheet.x - content.x) - (content.x + content.width - sheet.x - sheet.width))).toBeLessThan(2);
+    await expect(page.locator('.prof h1')).toHaveText('John Rubino');
+    await expect(page.locator('.prof .round')).toHaveAttribute('href', /^mailto:/);
+    // The carousel scrolls sideways inside the sheet, not the page.
+    const list = page.locator('.now-list');
+    expect(await list.evaluate((e) => e.scrollWidth > e.clientWidth)).toBe(true);
+    await page.getByRole('button', { name: 'Next' }).click();
+    await expect.poll(() => list.evaluate((e) => e.scrollLeft)).toBeGreaterThan(0);
+    // Each essay card links to Substack and shows a subtitle.
+    const cards = page.locator('.fc');
+    expect(await cards.count()).toBeGreaterThan(0);
+    for (const c of await cards.all()) {
+      await expect(c.locator('a')).toHaveAttribute('href', /substack\.com/);
+      expect(((await c.locator('.fc-s').textContent()) ?? '').trim().length).toBeGreaterThan(0);
+    }
+    expect(await page.locator('.fc-s span').first().evaluate((e) => getComputedStyle(e).textDecorationLine)).toBe('underline');
+    await expect(page.locator('.dock a')).toHaveText(['Email me', 'LinkedIn', 'Substack']);
+    expect(await page.locator('.dock').evaluate((e) => getComputedStyle(e).position)).toBe('sticky');
+  });
+
   test('card icons are pixel art in tiles, and decorative', async ({ page }) => {
     await open(page);
     await expect(page.locator('.now-item .tile img.pi')).toHaveCount(3);
@@ -369,7 +393,7 @@ test.describe('layout', () => {
     expect(box.y + box.height).toBeLessThanOrEqual(560);
   });
 
-  test('mobile: no horizontal page scroll, only the strip scrolls sideways', async ({ page }) => {
+  test('mobile: no horizontal page scroll, only the strip and the carousel scroll sideways', async ({ page }) => {
     await open(page, { width: 390, height: 844 });
     const m = await page.evaluate(() => {
       const strip = document.querySelector('.strip')!;
@@ -382,7 +406,8 @@ test.describe('layout', () => {
         railH: rail.getBoundingClientRect().height,
         mapHidden: getComputedStyle(document.querySelector('.side-tray')!).display === 'none',
         badges: [...strip.querySelectorAll('a')].map((a) => (a.textContent ?? '').trim()),
-        wide: [...document.querySelectorAll('main *')].filter((e) => e.getBoundingClientRect().right > 390.5).map((e) => `${e.nodeName}.${e.getAttribute('class')}`),
+        // The "Currently shipping for" carousel scrolls sideways inside itself, so its cards may run past the edge.
+        wide: [...document.querySelectorAll('main *')].filter((e) => !e.closest('.now-list') && e.getBoundingClientRect().right > 390.5).map((e) => `${e.nodeName}.${e.getAttribute('class')}`),
       };
     });
     expect(m.pageW).toBe(390);

@@ -6,7 +6,7 @@ export type LineId = 'fowa' | 'fpl' | 'ppr' | 'labs' | 'write';
 
 export const LINE_IDS: LineId[] = ['fowa', 'fpl', 'ppr', 'labs', 'write'];
 
-export type IconId = 'case' | 'lab' | 'essay' | 'about' | 'time' | 'progress' | 'arrow';
+export type IconId = 'case' | 'lab' | 'essay' | 'about' | 'time' | 'progress' | 'arrow' | 'mail' | 'prev' | 'next';
 
 export interface LineInfo {
   id: LineId;
