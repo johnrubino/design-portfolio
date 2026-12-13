@@ -175,7 +175,7 @@ test.describe('word expansions', () => {
     await expect(panel(page, 'fowa').locator('.xpp')).toHaveCSS('filter', 'none');
     await expect(panel(page, 'fowa')).toHaveCSS('transition-duration', '0s');
     await expect(page.locator('.rv').first()).toHaveCSS('opacity', '1');
-    await expect(page.locator('.portrait img')).toHaveCSS('transition-duration', '0s');
+    await expect(page.locator('.round').first()).toHaveCSS('transition-duration', '0s');
   });
 });
 
@@ -303,11 +303,12 @@ test.describe('content', () => {
     await expect(page.locator('nav[aria-label="Site"]')).toHaveCount(1);
     await expect(page.locator('main')).toHaveCount(1);
     await expect(page.locator('h1')).toHaveText('John Rubino');
-    // Intro structure: greeting, the sentence with the name and photo inline, second paragraph.
+    // Intro structure: greeting, the sentence with the name, second paragraph.
     const order = await page.locator('.hero-top > *').evaluateAll((els) => els.map((e) => e.className.split(' ')[0] || e.nodeName));
     expect(order.filter((c) => ['hello', 'stand', 'body'].includes(c))).toEqual(['hello', 'stand', 'body']);
     await expect(page.locator('p.stand .nm')).toHaveText('John Rubino');
-    await expect(page.locator('p.stand .nm img')).toHaveCount(1);
+    // The photo sits in the profile header only, not inline in the intro (John's request).
+    await expect(page.locator('.hero-top img, .portrait')).toHaveCount(0);
     // The contact links were removed from the intro at John's request.
     await expect(page.locator('.contact')).toHaveCount(0);
     // "Currently shipping for" sits right under the intro.

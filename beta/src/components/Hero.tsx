@@ -30,7 +30,7 @@ export function Hero() {
           <div className="hero">
             <div className="hero-top">
               <Greeting greetings={GREETINGS} />
-              <ExpandText paragraphs={INTRO} portrait={headshot} />
+              <ExpandText paragraphs={INTRO} />
             </div>
             <Currently />
             <Feed />
