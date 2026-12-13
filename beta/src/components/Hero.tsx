@@ -5,9 +5,6 @@ import { Currently } from './Currently';
 import { ExpandText, Greeting } from './ExpandText';
 import { Feed } from './Feed';
 import { HowIAI } from './HowIAI';
-import { Icon } from './Icon';
-
-const EMAIL = SITE.contact.find((c) => c.href.startsWith('mailto:'))!;
 
 /**
  * Home, laid out as one centred sheet (after delphi.co): a profile header, the
@@ -23,7 +20,6 @@ export function Hero() {
           <h1 id="h-name" className="prof-name">{SITE.name}</h1>
           <p className="prof-role">{SITE.role}</p>
         </div>
-        <a className="round" href={EMAIL.href} aria-label={EMAIL.text}><Icon id="mail" /></a>
       </header>
 
       <div className="hero">

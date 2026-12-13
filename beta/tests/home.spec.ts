@@ -279,7 +279,8 @@ test.describe('content', () => {
     await expect(page.locator('.prof h1')).toHaveText('John Rubino');
     const pic = (await page.locator('.prof-pic img').boundingBox())!;
     expect([pic.width, pic.height]).toEqual([110, 110]);
-    await expect(page.locator('.prof .round')).toHaveAttribute('href', /^mailto:/);
+    // Email lives in the site bar only (John's request).
+    await expect(page.locator('.prof a')).toHaveCount(0);
     // The carousel scrolls sideways inside the sheet, not the page.
     const list = page.locator('.now-list');
     expect(await list.evaluate((e) => e.scrollWidth > e.clientWidth)).toBe(true);
