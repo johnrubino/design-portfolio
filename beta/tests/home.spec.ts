@@ -37,7 +37,8 @@ test.describe('sidebar', () => {
     const items = page.locator('.side-tray .side-item');
     const n = await items.count();
     expect(n).toBe(5);
-    await expect(page.locator('.side-tray .side-item > .tile img.i3')).toHaveCount(n);
+    // Painted nav icons (solarpunk test).
+    await expect(page.locator('.side-tray .side-item > .tile img.pi')).toHaveCount(n);
     const shadow = await page.locator('.side-tray .side-item > .tile').first().evaluate((e) => getComputedStyle(e).boxShadow);
     expect(shadow).not.toBe('none');
   });
@@ -47,10 +48,11 @@ test.describe('sidebar', () => {
 test.describe('depth system', () => {
   test('objects sit in recessed trays', async ({ page }) => {
     await open(page);
-    for (const sel of ['.now-list', '.acs']) {
-      const inset = await page.locator(sel).first().evaluate((e) => getComputedStyle(e).boxShadow);
-      expect(inset, sel).toContain('inset');
-    }
+    const inset = await page.locator('.acs').first().evaluate((e) => getComputedStyle(e).boxShadow);
+    expect(inset).toContain('inset');
+    // "Currently shipping for" cards stand on the painted deck instead of in a tray, raised.
+    const raised = await page.locator('.on-deck .now-item').first().evaluate((e) => getComputedStyle(e).boxShadow);
+    expect(raised).not.toBe('none');
   });
 });
 

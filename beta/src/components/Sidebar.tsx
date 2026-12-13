@@ -1,10 +1,9 @@
 import headshot from '../assets/headshot.webp';
 import { SITE } from '../content/site';
 import { href, ROUTES, type RouteId } from '../routes';
-import { Icon3D, type Icon3DId } from './Icon3D';
+import { PaintIcon } from './PaintIcon';
 
 /** The icon for each page in the navigation. */
-const NAV_ICON: Record<RouteId, Icon3DId> = { home: 'home', labs: 'lab', about: 'about', writing: 'essay', resume: 'resume' };
 
 /**
  * The sidebar: the site's navigation (Home, Labs, About, Writing, Resume)
@@ -29,7 +28,7 @@ export function Sidebar({ route }: { route: RouteId }) {
           {ROUTES.map((r) => (
             <li key={r.id}>
               <a className="side-item" href={href(r.id)} aria-current={r.id === route ? 'page' : undefined}>
-                <span className="tile"><Icon3D id={NAV_ICON[r.id]} size={22} /></span>
+                <span className="tile tile-paint"><PaintIcon id={r.id} size={30} /></span>
                 <span className="side-text"><span className="side-t">{r.label}</span></span>
               </a>
             </li>
