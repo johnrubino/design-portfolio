@@ -4,7 +4,7 @@
 .screen { display: flex; }
 .content { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 32px 40px 24px; }
 .sheet {
-  position: relative; width: 100%; max-width: 800px; margin: 0 auto; padding: 40px 48px 24px;
+  position: relative; width: 100%; max-width: 1040px; margin: 0 auto; padding: 40px 48px 24px;
   border-radius: 36px 36px var(--r-lg) var(--r-lg);
   background: linear-gradient(180deg, var(--tray) 0, var(--sheet) 240px);
   box-shadow: var(--raise-1);
@@ -14,7 +14,25 @@
 
 /* Profile header: photo, name, role, and a round email button. */
 .prof { display: flex; align-items: center; gap: 20px; }
-.prof-img { width: 88px; height: 88px; border-radius: 26px; object-fit: cover; background: var(--white); box-shadow: var(--raise-2); }
+.prof { gap: 24px; }
+/* The photo, as on delphi.co: a 112px squircle with a hairline, a soft stacked
+   shadow, and a glass bezel (white light on the top and bottom inner edges).
+   The bezel is drawn on a layer above the photo so the photo can't cover it. */
+.prof-pic {
+  position: relative; flex: none; width: 112px; height: 112px; overflow: hidden;
+  border-radius: 28%; border: 1px solid rgba(20, 20, 19, .12); background: var(--white);
+  box-shadow:
+    0 32px 32px rgba(0, 0, 0, .1), 0 17px 17px -8.6px rgba(0, 0, 0, .1), 0 8.6px 8.6px -4.3px rgba(0, 0, 0, .03),
+    0 4.3px 4.3px -2.15px rgba(0, 0, 0, .05), 0 1px 1px -.5px rgba(0, 0, 0, .05);
+}
+@supports (corner-shape: squircle) {
+  .prof-pic, .prof-pic::after { corner-shape: squircle; border-radius: 80px; }
+}
+.prof-pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.prof-pic::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  box-shadow: inset 0 2px 4px rgba(255, 255, 255, .5), inset 0 -2px 4px rgba(255, 255, 255, .4), inset 0 0 0 1px rgba(255, 255, 255, .25);
+}
 .prof-txt { flex: 1; min-width: 0; }
 .prof-name { font-family: var(--display); font-size: var(--t-22); font-weight: 600; letter-spacing: -.015em; line-height: 1.2; color: var(--ink); }
 .prof-role { font-size: var(--t-16); color: var(--muted); margin-top: 2px; }
@@ -139,6 +157,10 @@
 .fc:hover .fc-go { color: var(--ink); }
 .fc:hover .fc-go .ic { transform: translateX(3px); }
 
+/* How I AI, inside the sheet: no band of its own, a hairline above it. */
+.sheet #howai { padding: 44px 0 0; background: none; border-top: 1px solid var(--hair); grid-template-columns: 360px minmax(0, 1fr); gap: 56px; }
+@media (max-width: 1100px) { .sheet #howai { grid-template-columns: 1fr; } }
+
 /* Contact pill: stays at the bottom of the window while the sheet is in view. */
 .dock {
   position: sticky; bottom: 16px; z-index: 10; width: fit-content; margin: 36px auto 0; padding: 6px;
@@ -153,7 +175,7 @@
 .dock-a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 .foot { display: flex; justify-content: space-between; font-family: var(--mono); font-size: var(--t-12); color: var(--muted); }
-.foot { width: 100%; max-width: 800px; margin: 16px auto 0; padding: 0 8px; }
+.foot { width: 100%; max-width: 1040px; margin: 16px auto 0; padding: 0 8px; }
 
 @media (prefers-reduced-motion: reduce) {
   .xw, .xpp, .hl, .hl::before, .portrait img, .now-item, .round, .fc, .fc-go .ic { transition: none !important; }
@@ -165,8 +187,9 @@
 @media (max-width: 760px) {
   .content { padding: 12px 12px 20px; }
   .sheet { padding: 24px 20px 16px; border-radius: 28px 28px var(--r-lg) var(--r-lg); }
-  .prof { gap: 14px; }
-  .prof-img { width: 64px; height: 64px; border-radius: 20px; }
+  .prof { gap: 16px; }
+  .prof-pic { width: 72px; height: 72px; }
+  .sheet #howai { padding-top: 32px; gap: 40px; }
   .hero { gap: 36px; margin-top: 22px; }
   .now-list { margin: 0 -20px; padding: 8px 20px 12px; scroll-padding: 0 20px; }
   .now-item { flex-basis: 82%; }

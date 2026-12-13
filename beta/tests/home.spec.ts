@@ -370,7 +370,7 @@ test.describe('layout', () => {
         const hit = (a: DOMRect, b: DOMRect) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
         const pairs: [string, string][] = [
           ['nav.side', '.content'], ['.hero-top', '.now'], ['.now', '.foot'],
-          ['.ai-l', '.ai-r'], ['#home', '#howai'],
+          ['.ai-l', '.ai-r'], ['.feed', '#howai'],
         ];
         return {
           clashes: pairs.filter(([a, b]) => hit(box(a), box(b))).map((p) => p.join(' × ')),
