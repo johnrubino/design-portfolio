@@ -20,7 +20,7 @@ export function Hero() {
       <div className="content">
         <div className="sheet">
           <header className="prof">
-            <span className="prof-pic"><img src={headshot} alt="" width={112} height={112} /></span>
+            <span className="prof-pic"><img src={headshot} alt="" width={110} height={110} /></span>
             <div className="prof-txt">
               <h1 id="h-name" className="prof-name">{SITE.name}</h1>
               <p className="prof-role">{SITE.role}</p>

@@ -272,6 +272,8 @@ test.describe('content', () => {
     const content = (await page.locator('.content').boundingBox())!;
     expect(Math.abs((sheet.x - content.x) - (content.x + content.width - sheet.x - sheet.width))).toBeLessThan(2);
     await expect(page.locator('.prof h1')).toHaveText('John Rubino');
+    const pic = (await page.locator('.prof-pic img').boundingBox())!;
+    expect([pic.width, pic.height]).toEqual([110, 110]);
     await expect(page.locator('.prof .round')).toHaveAttribute('href', /^mailto:/);
     // The carousel scrolls sideways inside the sheet, not the page.
     const list = page.locator('.now-list');
