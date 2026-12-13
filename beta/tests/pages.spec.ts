@@ -15,14 +15,14 @@ async function open(page: Page, path: string, viewport = { width: 1440, height: 
   await page.goto(path);
   await page.evaluate(() => document.fonts.ready);
   await page.waitForFunction(() => {
-    const el = document.querySelector('.side-item');
+    const el = document.querySelector('.corner');
     return !!el && Object.keys(el).some((k) => k.startsWith('__reactProps'));
   });
 }
 
 for (const p of PAGES) {
   test.describe(p.label, () => {
-    test('is its own prerendered page, marked current in the sidebar', async ({ page }) => {
+    test('is its own prerendered page, the front sheet with the other pages behind it', async ({ page }) => {
       const res = await page.request.get(p.path);
       const html = await res.text();
       expect(res.status()).toBe(200);
@@ -31,7 +31,9 @@ for (const p of PAGES) {
       await open(page, p.path);
       await expect(page).toHaveTitle(p.title);
       await expect(page.locator('h1')).toHaveText(p.label);
-      await expect(page.locator('nav.side .side-nav a[aria-current="page"]')).toHaveText(p.label);
+      // Every page but this one lies behind the front sheet.
+      const others = ['Home', 'Labs', 'About', 'Writing', 'Resume'].filter((l) => l !== p.label);
+      await expect(page.locator('a.leaf')).toHaveText(others);
       await expect(page.locator('main section').first()).toHaveAttribute('aria-labelledby', /.+/);
     });
 
@@ -65,7 +67,6 @@ for (const p of PAGES) {
     test('phone: no horizontal page scroll', async ({ page }) => {
       await open(page, p.path, { width: 390, height: 844 });
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
-      await expect(page.locator('.strip a[aria-current="page"]')).toHaveText(p.label);
     });
   });
 }

@@ -19,32 +19,55 @@ async function open(page: Page, viewport = DESKTOP) {
   });
 }
 
-test.describe('sidebar', () => {
-  test('navigation matches the live site: Home, Labs, About, Writing, Resume', async ({ page }) => {
+test.describe('paper stack navigation', () => {
+  test('the other pages lie behind the front sheet, as links in the Site nav', async ({ page }) => {
     await open(page);
-    const nav = page.locator('nav.side .side-nav a');
-    await expect(nav).toHaveText(['Home', 'Labs', 'About', 'Writing', 'Resume']);
-    expect(await nav.evaluateAll((els) => els.map((e) => e.getAttribute('href')))).toEqual(['/', '/labs', '/about', '/writing', '/resume']);
-    // About is a page on this site now, not a link out to the old portfolio.
+    // The sidebar is gone (John's request): the current page is the front sheet.
+    await expect(page.locator('nav.side, .side-tray, .strip')).toHaveCount(0);
+    const leaves = page.locator('nav[aria-label="Site"] a.leaf');
+    await expect(leaves).toHaveText(['Labs', 'About', 'Writing', 'Resume']);
+    expect(await leaves.evaluateAll((els) => els.map((e) => e.getAttribute('href')))).toEqual(['/labs', '/about', '/writing', '/resume']);
     await expect(page.locator('a[href*="johnrubino.design/about"]')).toHaveCount(0);
-    await expect(page.locator('nav.side .side-nav a[aria-current="page"]')).toHaveText('Home');
+    await expect(page.locator('.logo')).toHaveAttribute('href', '/');
     // The case-study menu and the Every stop section were removed at John's request.
-    await expect(page.locator('nav.side [data-stop], #list, .preview')).toHaveCount(0);
+    await expect(page.locator('[data-stop], #list, .preview')).toHaveCount(0);
   });
 
-  test('each item leads with its icon in a raised tile', async ({ page }) => {
+  test('hovering the top-right corner folds the sheet back to show the pages beneath', async ({ page }) => {
     await open(page);
-    const items = page.locator('.side-tray .side-item');
-    const n = await items.count();
-    expect(n).toBe(5);
-    await expect(page.locator('.side-tray .side-item > .tile img.i3')).toHaveCount(n);
-    // Painted icons live only in the home page's "Currently shipping for" cards (solarpunk test).
-    await expect(page.locator('.now-item .tile img.pi')).toHaveCount(3);
-    await expect(page.locator('nav.side img.pi')).toHaveCount(0);
-    const shadow = await page.locator('.side-tray .side-item > .tile').first().evaluate((e) => getComputedStyle(e).boxShadow);
-    expect(shadow).not.toBe('none');
+    const fold = () => page.locator('.paper').evaluate((e) => parseFloat(getComputedStyle(e).getPropertyValue('--f')));
+    expect(await fold()).toBeLessThan(40);
+    await expect(page.locator('.leaf-t').first()).toHaveCSS('opacity', '0');
+    const c = (await page.locator('.corner').boundingBox())!;
+    await page.mouse.move(c.x + c.width / 2, c.y + c.height / 2);
+    await expect.poll(fold).toBeGreaterThan(300);
+    await expect(page.locator('.leaf-t').first()).toHaveCSS('opacity', '1');
+    // The deepest page sits in the corner tip; clicking it goes there.
+    const tip = (await page.locator('.leaf-t').last().boundingBox())!;
+    await page.mouse.move(tip.x + tip.width / 2, tip.y + tip.height / 2);
+    await page.mouse.click(tip.x + tip.width / 2, tip.y + tip.height / 2);
+    await expect(page).toHaveURL(/\/resume$/);
   });
 
+  test('keyboard and touch: the corner is a button, and tabbing to a page opens the fold', async ({ page }) => {
+    await open(page);
+    const corner = page.locator('button.corner');
+    await expect(corner).toHaveAttribute('aria-expanded', 'false');
+    await corner.focus();
+    await page.keyboard.press('Enter');
+    await expect(corner).toHaveAttribute('aria-expanded', 'true');
+    await page.keyboard.press('Escape');
+    await expect(corner).toHaveAttribute('aria-expanded', 'false');
+    await page.keyboard.press('Tab');
+    await expect(page.locator('a.leaf').first()).toBeFocused();
+    await expect(page.locator('.leaf-t').first()).toHaveCSS('opacity', '1');
+  });
+
+  test('card icons stay in the cards', async ({ page }) => {
+    await open(page);
+    await expect(page.locator('.now-item .tile img.pi')).toHaveCount(3);
+    await expect(page.locator('nav img')).toHaveCount(0);
+  });
 });
 
 test.describe('depth system', () => {
@@ -269,7 +292,7 @@ test.describe('content', () => {
   test('home is one centred sheet: profile, carousel, essays with their Substack subtitles, contact pill', async ({ page }) => {
     await open(page);
     const sheet = (await page.locator('.sheet').boundingBox())!;
-    const content = (await page.locator('.content').boundingBox())!;
+    const content = (await page.locator('.desk').boundingBox())!;
     expect(Math.abs((sheet.x - content.x) - (content.x + content.width - sheet.x - sheet.width))).toBeLessThan(2);
     await expect(page.locator('.prof h1')).toHaveText('John Rubino');
     const pic = (await page.locator('.prof-pic img').boundingBox())!;
@@ -353,23 +376,17 @@ test.describe('contrast', () => {
 });
 
 test.describe('layout', () => {
-  test('the hero has no scrollbar inside it and the sidebar fills the window at 1440 × 900', async ({ page }) => {
+  test('the front sheet is as tall as its content, centred, with no inner scrollbar at 1440 × 900', async ({ page }) => {
     await open(page);
     const m = await page.evaluate(() => {
       const hero = document.querySelector('#home')!;
-      const r = hero.getBoundingClientRect();
-      const rail = document.querySelector('nav.side')!.getBoundingClientRect();
-      return { top: r.top, height: r.height, scrollH: hero.scrollHeight, clientH: hero.clientHeight, railW: rail.width, railH: rail.height, pageW: document.documentElement.scrollWidth };
+      const sheet = document.querySelector('.sheet')!.getBoundingClientRect();
+      return { scrollH: hero.scrollHeight, clientH: hero.clientHeight, left: sheet.left, right: window.innerWidth - sheet.right, w: sheet.width, pageW: document.documentElement.scrollWidth };
     });
-    expect(m.top).toBe(0);
-    // The hero is as tall as its content; no inner scrollbar.
     expect(m.scrollH).toBeLessThanOrEqual(m.clientH);
-    expect(m.railW).toBe(252);
-    expect(m.railH).toBe(900);
+    expect(m.w).toBe(1040);
+    expect(Math.abs(m.left - m.right)).toBeLessThan(2);
     expect(m.pageW).toBe(1440);
-    // Every sidebar item is visible without scrolling the sidebar.
-    const last = (await page.locator('.side-tray .side-item').last().boundingBox())!;
-    expect(last.y + last.height).toBeLessThanOrEqual(900);
   });
 
   for (const width of [1280, 1440, 1920]) {
@@ -379,13 +396,13 @@ test.describe('layout', () => {
         const box = (s: string) => document.querySelector(s)!.getBoundingClientRect();
         const hit = (a: DOMRect, b: DOMRect) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
         const pairs: [string, string][] = [
-          ['nav.side', '.content'], ['.hero-top', '.now'], ['.now', '.foot'],
+          ['.logo', '.sheet'], ['.hero-top', '.now'], ['.now', '.foot'],
           ['.ai-l', '.ai-r'], ['.feed', '#howai'],
         ];
         return {
           clashes: pairs.filter(([a, b]) => hit(box(a), box(b))).map((p) => p.join(' × ')),
           overflowX: document.documentElement.scrollWidth - window.innerWidth,
-          clipped: [...document.querySelectorAll('.ac h4, .nm, .now-t, .side-t')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent),
+          clipped: [...document.querySelectorAll('.ac h4, .nm, .now-t')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent),
         };
       });
       expect(m.clashes).toEqual([]);
@@ -394,42 +411,24 @@ test.describe('layout', () => {
     });
   }
 
-  test('on a short window every page in the sidebar stays reachable', async ({ page }) => {
-    await open(page, { width: 1280, height: 560 });
-    const side = (await page.locator('nav.side').boundingBox())!;
-    expect(side.height).toBe(560);
-    const last = page.locator('.side-tray .side-item').last();
-    await last.scrollIntoViewIfNeeded();
-    const box = (await last.boundingBox())!;
-    expect(box.y + box.height).toBeLessThanOrEqual(560);
-  });
-
-  test('mobile: no horizontal page scroll, only the strip and the carousel scroll sideways', async ({ page }) => {
+  test('mobile: no horizontal page scroll; tapping the corner opens the fold, tapping elsewhere closes it', async ({ page }) => {
     await open(page, { width: 390, height: 844 });
-    const m = await page.evaluate(() => {
-      const strip = document.querySelector('.strip')!;
-      const rail = document.querySelector('nav.side')!;
-      return {
-        pageW: document.documentElement.scrollWidth,
-        stripScrolls: strip.scrollWidth > strip.clientWidth,
-        stripOverflow: getComputedStyle(strip).overflowX,
-        railPos: getComputedStyle(rail).position,
-        railH: rail.getBoundingClientRect().height,
-        mapHidden: getComputedStyle(document.querySelector('.side-tray')!).display === 'none',
-        badges: [...strip.querySelectorAll('a')].map((a) => (a.textContent ?? '').trim()),
-        // The "Currently shipping for" carousel scrolls sideways inside itself, so its cards may run past the edge.
-        wide: [...document.querySelectorAll('main *')].filter((e) => !e.closest('.now-list') && e.getBoundingClientRect().right > 390.5).map((e) => `${e.nodeName}.${e.getAttribute('class')}`),
-      };
-    });
+    const m = await page.evaluate(() => ({
+      pageW: document.documentElement.scrollWidth,
+      // The "Currently shipping for" carousel scrolls sideways inside itself, so its cards may run past the edge.
+      wide: [...document.querySelectorAll('main *')].filter((e) => !e.closest('.now-list') && e.getBoundingClientRect().right > 390.5).map((e) => `${e.nodeName}.${e.getAttribute('class')}`),
+    }));
     expect(m.pageW).toBe(390);
     expect(m.wide).toEqual([]);
-    expect(m.stripScrolls).toBe(true);
-    expect(m.stripOverflow).toBe('auto');
-    expect(m.railPos).toBe('sticky');
-    expect(m.railH).toBeGreaterThanOrEqual(44);
-    expect(m.railH).toBeLessThanOrEqual(48);
-    expect(m.mapHidden).toBe(true);
-    expect(m.badges).toEqual(['Home', 'Labs', 'About', 'Writing', 'Resume']);
+    await page.locator('.corner').click();
+    await expect(page.locator('.corner')).toHaveAttribute('aria-expanded', 'true');
+    // The corner stays a toggle, and the deepest page's label sits clear of it.
+    const cb = (await page.locator('.corner').boundingBox())!;
+    const lb = (await page.locator('.leaf-t').last().boundingBox())!;
+    expect(lb.x + lb.width / 2).toBeLessThan(cb.x);
+    await expect(page.locator('.leaf-t').first()).toHaveCSS('opacity', '1');
+    await page.mouse.click(30, 700);
+    await expect(page.locator('.corner')).toHaveAttribute('aria-expanded', 'false');
 
     // The page itself can't be scrolled sideways.
     await page.evaluate(() => window.scrollTo(200, 0));
