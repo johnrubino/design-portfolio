@@ -1,0 +1,60 @@
+/* Page layout: the site bar on top, then each page on one centred sheet. */
+
+.app { display: block; }
+.desk { min-height: 100vh; padding: 8px 40px 48px; }
+.sheet {
+  max-width: 1040px; margin: 0 auto; padding: 40px 48px 24px;
+  border-radius: 36px 36px var(--r-lg) var(--r-lg);
+  background: linear-gradient(180deg, var(--tray) 0, var(--sheet) 240px);
+  box-shadow: var(--raise-1);
+}
+/* Content pages sit straight in the sheet. */
+.sheet .page { min-height: 0; padding: 0; }
+
+/* The site bar: photo and name, the pages, email. No container: a layer blur
+   (two stacked blurs, each fading out downward) with a light paper tint. */
+.bar { position: sticky; top: 0; z-index: 20; }
+.bar-in {
+  position: relative; max-width: 1040px; margin: 0 auto; padding: 14px 8px 10px;
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px;
+}
+.bar::before, .bar::after { content: ""; position: absolute; inset: 0 0 auto; height: 96px; z-index: -1; pointer-events: none; }
+.bar::before {
+  backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px);
+  background: linear-gradient(rgba(255, 255, 255, .75) 40%, rgba(255, 255, 255, 0));
+  -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent);
+}
+.bar::after {
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  -webkit-mask-image: linear-gradient(#000 35%, transparent 80%); mask-image: linear-gradient(#000 35%, transparent 80%);
+}
+.bar-me { display: flex; align-items: center; gap: 10px; min-width: 0; color: var(--ink); text-decoration: none; border-radius: 12px; }
+.bar-pic { flex: none; width: 36px; height: 36px; overflow: hidden; border-radius: 28%; border: 1px solid rgba(20, 20, 19, .12); box-shadow: 0 2px 4px rgba(0, 0, 0, .08); }
+@supports (corner-shape: squircle) { .bar-pic { corner-shape: squircle; border-radius: 30px; } }
+.bar-pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.bar-name { font-family: var(--display); font-size: var(--t-16); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* The pages: plain text links; the current one in ink with a dot under it. */
+.bar-nav { display: flex; gap: 4px; }
+.bar-nav a {
+  position: relative; padding: 6px 12px; border-radius: 999px; white-space: nowrap;
+  font-size: var(--t-16); color: var(--muted); text-decoration: none; transition: color .2s, background-color .2s;
+}
+.bar-nav a:hover { color: var(--ink); background: rgba(20, 20, 19, .05); }
+.bar-nav a[aria-current="page"] { color: var(--ink); font-weight: 500; }
+.bar-nav a[aria-current="page"]::after {
+  content: ""; position: absolute; left: 50%; bottom: 0; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--fowa);
+}
+.bar-mail { justify-self: end; width: 36px; height: 36px; }
+.bar-mail .ic { width: 16px; height: 16px; }
+
+@media (max-width: 760px) {
+  .desk { padding: 4px 12px 32px; }
+  .sheet { padding: 24px 20px 16px; border-radius: 28px 28px var(--r-lg) var(--r-lg); }
+  .bar-in { grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; padding: 10px 12px 8px; }
+  .bar-name { display: none; }
+  /* The pages scroll sideways if they don't fit. */
+  .bar-nav { overflow-x: auto; scrollbar-width: none; padding: 2px 0; }
+  .bar-nav::-webkit-scrollbar { display: none; }
+  .bar-nav a { padding: 6px 9px; }
+}

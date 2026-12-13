@@ -19,48 +19,30 @@ async function open(page: Page, viewport = DESKTOP) {
   });
 }
 
-test.describe('paper stack navigation', () => {
-  test('the other pages lie behind the front sheet, as links in the Site nav', async ({ page }) => {
+test.describe('site bar', () => {
+  test('the bar holds the photo, every page and email, and matches the live site order', async ({ page }) => {
     await open(page);
-    // The sidebar is gone (John's request): the current page is the front sheet.
-    await expect(page.locator('nav.side, .side-tray, .strip')).toHaveCount(0);
-    const leaves = page.locator('nav[aria-label="Site"] a.leaf');
-    await expect(leaves).toHaveText(['Labs', 'About', 'Writing', 'Resume']);
-    expect(await leaves.evaluateAll((els) => els.map((e) => e.getAttribute('href')))).toEqual(['/labs', '/about', '/writing', '/resume']);
+    await expect(page.locator('nav.side, .side-tray, .strip, .paper, .leaf, .corner')).toHaveCount(0);
+    const nav = page.locator('header.bar nav[aria-label="Site"] a');
+    await expect(nav).toHaveText(['Home', 'Labs', 'About', 'Writing', 'Resume']);
+    expect(await nav.evaluateAll((els) => els.map((e) => e.getAttribute('href')))).toEqual(['/', '/labs', '/about', '/writing', '/resume']);
+    await expect(page.locator('header.bar a[aria-current="page"]')).toHaveText('Home');
+    await expect(page.locator('header.bar .bar-me')).toHaveAttribute('href', '/');
+    await expect(page.locator('header.bar .bar-pic img')).toHaveCount(1);
+    await expect(page.locator('header.bar .bar-mail')).toHaveAttribute('href', /^mailto:/);
     await expect(page.locator('a[href*="johnrubino.design/about"]')).toHaveCount(0);
-    await expect(page.locator('.logo')).toHaveAttribute('href', '/');
     // The case-study menu and the Every stop section were removed at John's request.
     await expect(page.locator('[data-stop], #list, .preview')).toHaveCount(0);
   });
 
-  test('hovering the top-right corner folds the sheet back to show the pages beneath', async ({ page }) => {
+  test('the bar stays at the top while scrolling, with no container: a layer blur', async ({ page }) => {
     await open(page);
-    const fold = () => page.locator('.paper').evaluate((e) => parseFloat(getComputedStyle(e).getPropertyValue('--f')));
-    expect(await fold()).toBeLessThan(40);
-    await expect(page.locator('.leaf-t').first()).toHaveCSS('opacity', '0');
-    const c = (await page.locator('.corner').boundingBox())!;
-    await page.mouse.move(c.x + c.width / 2, c.y + c.height / 2);
-    await expect.poll(fold).toBeGreaterThan(300);
-    await expect(page.locator('.leaf-t').first()).toHaveCSS('opacity', '1');
-    // The deepest page sits in the corner tip; clicking it goes there.
-    const tip = (await page.locator('.leaf-t').last().boundingBox())!;
-    await page.mouse.move(tip.x + tip.width / 2, tip.y + tip.height / 2);
-    await page.mouse.click(tip.x + tip.width / 2, tip.y + tip.height / 2);
-    await expect(page).toHaveURL(/\/resume$/);
-  });
-
-  test('keyboard and touch: the corner is a button, and tabbing to a page opens the fold', async ({ page }) => {
-    await open(page);
-    const corner = page.locator('button.corner');
-    await expect(corner).toHaveAttribute('aria-expanded', 'false');
-    await corner.focus();
-    await page.keyboard.press('Enter');
-    await expect(corner).toHaveAttribute('aria-expanded', 'true');
-    await page.keyboard.press('Escape');
-    await expect(corner).toHaveAttribute('aria-expanded', 'false');
-    await page.keyboard.press('Tab');
-    await expect(page.locator('a.leaf').first()).toBeFocused();
-    await expect(page.locator('.leaf-t').first()).toHaveCSS('opacity', '1');
+    await page.evaluate(() => window.scrollTo(0, 1500));
+    await page.waitForTimeout(100);
+    expect((await page.locator('.bar-in').boundingBox())!.y).toBeLessThan(2);
+    const st = await page.locator('.bar-in').evaluate((e) => { const c = getComputedStyle(e); return c.backgroundColor + '|' + c.boxShadow + '|' + c.borderTopWidth; });
+    expect(st).toBe('rgba(0, 0, 0, 0)|none|0px');
+    expect(await page.locator('.bar').evaluate((e) => getComputedStyle(e, '::after').backdropFilter)).toContain('blur');
   });
 
   test('card icons stay in the cards', async ({ page }) => {
@@ -289,7 +271,7 @@ test.describe('content', () => {
     expect(await page.locator('.xw img, #howai img').count()).toBe(0);
   });
 
-  test('home is one centred sheet: profile, carousel, essays with their Substack subtitles, contact pill', async ({ page }) => {
+  test('home is one centred sheet: profile, carousel, essays with their Substack subtitles', async ({ page }) => {
     await open(page);
     const sheet = (await page.locator('.sheet').boundingBox())!;
     const content = (await page.locator('.desk').boundingBox())!;
@@ -311,16 +293,7 @@ test.describe('content', () => {
       expect(((await c.locator('.fc-s').textContent()) ?? '').trim().length).toBeGreaterThan(0);
     }
     expect(await page.locator('.fc-s span').first().evaluate((e) => getComputedStyle(e).textDecorationLine)).toBe('underline');
-    // Top bar: hidden and inert at the top of the page; slides in once the profile scrolls away.
-    const bar = page.locator('.topbar');
-    await expect(bar.locator('a.tb-mail')).toHaveAttribute('href', /^mailto:/);
-    await expect(bar.locator('a.tb-mail')).toHaveAttribute('aria-label', 'Email me');
-    await expect(bar).toHaveAttribute('inert', '');
-    await page.evaluate(() => window.scrollTo(0, 600));
-    await expect(bar).toHaveClass(/\bon\b/);
-    await expect(bar).not.toHaveAttribute('inert', '');
-    expect((await bar.locator('.topbar-in').boundingBox())!.y).toBeLessThan(40);
-    await expect(page.locator('.dock')).toHaveCount(0);
+    await expect(page.locator('.dock, .topbar')).toHaveCount(0);
   });
 
   test('card icons are pixel art in tiles, and decorative', async ({ page }) => {
@@ -396,7 +369,7 @@ test.describe('layout', () => {
         const box = (s: string) => document.querySelector(s)!.getBoundingClientRect();
         const hit = (a: DOMRect, b: DOMRect) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
         const pairs: [string, string][] = [
-          ['.logo', '.sheet'], ['.hero-top', '.now'], ['.now', '.foot'],
+          ['.bar-in', '.sheet'], ['.hero-top', '.now'], ['.now', '.foot'],
           ['.ai-l', '.ai-r'], ['.feed', '#howai'],
         ];
         return {
@@ -411,24 +384,18 @@ test.describe('layout', () => {
     });
   }
 
-  test('mobile: no horizontal page scroll; tapping the corner opens the fold, tapping elsewhere closes it', async ({ page }) => {
+  test('mobile: no horizontal page scroll; the pages in the bar scroll sideways if needed', async ({ page }) => {
     await open(page, { width: 390, height: 844 });
     const m = await page.evaluate(() => ({
       pageW: document.documentElement.scrollWidth,
-      // The "Currently shipping for" carousel scrolls sideways inside itself, so its cards may run past the edge.
-      wide: [...document.querySelectorAll('main *')].filter((e) => !e.closest('.now-list') && e.getBoundingClientRect().right > 390.5).map((e) => `${e.nodeName}.${e.getAttribute('class')}`),
+      navOverflow: getComputedStyle(document.querySelector('.bar-nav')!).overflowX,
+      // The carousel and the bar's page links scroll sideways inside themselves, so their items may run past the edge.
+      wide: [...document.querySelectorAll('body *')].filter((e) => !e.closest('.now-list, .bar-nav') && e.getBoundingClientRect().right > 390.5).map((e) => `${e.nodeName}.${e.getAttribute('class')}`),
     }));
     expect(m.pageW).toBe(390);
     expect(m.wide).toEqual([]);
-    await page.locator('.corner').click();
-    await expect(page.locator('.corner')).toHaveAttribute('aria-expanded', 'true');
-    // The corner stays a toggle, and the deepest page's label sits clear of it.
-    const cb = (await page.locator('.corner').boundingBox())!;
-    const lb = (await page.locator('.leaf-t').last().boundingBox())!;
-    expect(lb.x + lb.width / 2).toBeLessThan(cb.x);
-    await expect(page.locator('.leaf-t').first()).toHaveCSS('opacity', '1');
-    await page.mouse.click(30, 700);
-    await expect(page.locator('.corner')).toHaveAttribute('aria-expanded', 'false');
+    expect(m.navOverflow).toBe('auto');
+    await expect(page.locator('.bar-mail')).toBeInViewport();
 
     // The page itself can't be scrolled sideways.
     await page.evaluate(() => window.scrollTo(200, 0));
