@@ -113,19 +113,20 @@
 .now-list:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; border-radius: var(--r-md); }
 .now-item {
   flex: 0 0 340px; scroll-snap-align: start;
-  display: flex; flex-direction: column; padding: 18px 20px 20px; border-radius: 22px;
-  background: var(--white); box-shadow: var(--raise-1), 0 6px 12px rgba(60, 40, 20, .05);
+  display: flex; flex-direction: column; padding: 20px 20px 18px; border-radius: 22px;
+  /* A wash of the card's line colour at the top, fading to white. */
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c, var(--write)) 22%, var(--white)) 0, var(--white) 96px);
+  box-shadow: var(--raise-1), 0 6px 12px rgba(60, 40, 20, .05);
   transition: box-shadow .25s var(--ease-out), transform .25s var(--ease-out);
 }
-/* Icon tiles take a wash of their line's colour. */
-.now-item .tile-paint { background: color-mix(in srgb, var(--c, var(--write)) 16%, var(--white)); }
 .l-fowa { --c: var(--fowa); } .l-fpl { --c: var(--fpl); } .l-ppr { --c: var(--ppr); } .l-labs { --c: var(--labs); } .l-write { --c: var(--write); }
 .now-item:hover { box-shadow: var(--raise-2); transform: translateY(-1px); }
-.now-head { display: flex; align-items: center; gap: 10px; }
+.now-foot { display: flex; align-items: center; gap: 12px; padding-top: 16px; }
+.now-foot .tile-paint { width: 58px; height: 58px; border-radius: 12px; background: var(--white); box-shadow: 0 0 0 1px rgba(20, 20, 19, .08), 0 2px 6px rgba(20, 20, 19, .08); }
 .now-k { font-family: var(--mono); font-size: var(--t-12); color: var(--muted); }
-.now-t { font-family: var(--display); font-size: var(--t-22); font-weight: 600; letter-spacing: -.015em; line-height: 1.2; margin-top: 14px; color: var(--ink); }
+.now-t { font-family: var(--display); font-size: var(--t-22); font-weight: 600; letter-spacing: -.015em; line-height: 1.2; color: var(--ink); }
 .now-d { font-size: var(--t-16); line-height: 1.45; color: var(--ink); margin-top: 8px; }
-.now-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 14px; font-family: var(--mono); font-size: var(--t-12); color: var(--muted); }
+.now-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 16px; font-family: var(--mono); font-size: var(--t-12); color: var(--muted); }
 .now-tags li { border-radius: 999px; padding: 1px 8px; background: var(--tray); box-shadow: inset 0 1px 1px rgba(20, 20, 19, .07); }
 
 /* Writing: the latest essays as feed cards. The Substack subtitle is underlined in coral. */
