@@ -162,7 +162,7 @@ test.describe('Mind board', () => {
     await expect(page.locator('.mb-card.on .mb-t')).toBeFocused();
     // The breadcrumb steps back to the island, and focus lands on the region you came from.
     await page.locator('.mb-crumbs button', { hasText: 'Tools' }).click();
-    await expect(page.locator('.mb-card')).toHaveCount(0);
+    await expect(page.locator('.mb-float')).toHaveAttribute('inert', '');
     await expect(region).toBeFocused();
   });
 
@@ -193,27 +193,43 @@ test.describe('Mind board', () => {
     expect(await panx()).toBe(0);
     const st = (await page.locator('.mb-stage').boundingBox())!;
     await page.mouse.move(st.x + 60, st.y + st.height - 40);
-    await page.mouse.wheel(200, 0);
-    await expect.poll(panx).toBeLessThan(-100);
-    // A drag pans without bringing anything forward.
-    const before = await panx();
+    await page.mouse.wheel(260, 0);
+    await expect.poll(panx).toBeLessThan(-60);
+    // Browsing opens whichever card comes nearest the middle, then eases it there. No click needed.
+    await expect(page.locator('.mb-card.on .mb-t')).not.toHaveText('Figma MCP');
+    const centred = async () => {
+      const c = (await page.locator('.mb-card.on').boundingBox())!;
+      return Math.hypot(c.x + c.width / 2 - (st.x + st.width / 2), c.y + c.height / 2 - (st.y + st.height / 2));
+    };
+    await expect.poll(centred, { timeout: 4000 }).toBeLessThan(18); // the pointer parallax nudges it a few px
+    // A drag browses the same way.
+    const before = await page.locator('.mb-card.on .mb-t').textContent();
     await page.mouse.move(st.x + 60, st.y + st.height - 40);
     await page.mouse.down();
-    await page.mouse.move(st.x + 260, st.y + st.height - 40, { steps: 6 });
+    await page.mouse.move(st.x + 360, st.y + st.height - 40, { steps: 8 });
     await page.mouse.up();
-    await expect.poll(panx).toBeGreaterThan(before + 100);
-    await expect(page.locator('.mb-card.on .mb-t')).toHaveText('Figma MCP');
+    await expect(page.locator('.mb-card.on .mb-t')).not.toHaveText(before!);
+    await expect.poll(centred, { timeout: 4000 }).toBeLessThan(18); // the pointer parallax nudges it a few px
   });
 
-  test('stepping out of a region folds its cards away before they go', async ({ page }) => {
+  test('zooming between a region and its cards is a cross-fade, not a cut', async ({ page }) => {
     await open(page, '/board');
     await page.locator('.mb-pill.isl', { hasText: 'Tools' }).click();
+    await page.waitForTimeout(900);
+    // At the island, the nearest region's cards are already on the stage, invisible and untouchable.
+    const fo = () => page.locator('.mb-stage').evaluate((e) => parseFloat(getComputedStyle(e).getPropertyValue('--fo')));
+    await expect(page.locator('.mb-float')).toHaveAttribute('inert', '');
+    expect(await fo()).toBeLessThan(0.05);
+    // Going in, the cards fade up through the middle values as the camera zooms.
     await page.locator('.mb-pill.reg:not(.gone)').first().click();
-    await expect(page.locator('.mb-card.on')).toBeVisible();
+    const seen = new Set<number>();
+    for (let i = 0; i < 30; i++) { seen.add(Math.round((await fo()) * 4)); await page.waitForTimeout(25); }
+    expect([...seen].filter((v) => v > 0 && v < 4).length).toBeGreaterThan(0);
+    await expect.poll(fo).toBeGreaterThan(0.99);
+    // Stepping out fades them back down, and the field stops taking input.
     await page.keyboard.press('Escape');
-    await expect(page.locator('.mb-float.out')).toHaveCount(1);
-    expect(await page.locator('.mb-float.out').evaluate((e) => (e as HTMLElement).inert)).toBe(true);
-    await expect(page.locator('.mb-float')).toHaveCount(0);
+    await expect(page.locator('.mb-float')).toHaveAttribute('inert', '');
+    await expect.poll(fo).toBeLessThan(0.05);
   });
 
   test('trackpad: scroll moves the map, pinch zooms, and pinching in and out changes level', async ({ page }) => {

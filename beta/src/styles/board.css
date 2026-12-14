@@ -80,9 +80,8 @@
 }
 .mb-card:hover, .mb-card:focus-within { filter: none; opacity: 1; }
 .mb-card.on { --s: 1; filter: none; opacity: 1; }
-/* Stepping out: the field shrinks back into its region with the camera, and fades. */
-.mb-float.out .mb-card { animation: mb-float-out .52s ease-in both; }
-@keyframes mb-float-out { to { opacity: 0; filter: blur(3px); } }
+/* Not browsing yet (zooming toward it) or shrinking away: look, don't touch. */
+.mb-float.idle .mb-card { pointer-events: none; }
 
 .mb-in { display: block; transform-origin: center; border-radius: 18px; background: var(--white); box-shadow: 0 0 0 1px rgba(20, 20, 19, .06), 0 12px 32px rgba(20, 20, 19, .14), 0 2px 6px rgba(20, 20, 19, .06); }
 .mb-mini { width: 140px; padding: 8px; border: 0; font: inherit; text-align: left; cursor: pointer; color: var(--ink); }
@@ -134,7 +133,7 @@
 .bd-l .ic { width: 14px; height: 14px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .mb-pill, .mb-card, .mb-float.out .mb-card { animation: none; transition: none; }
+  .mb-pill, .mb-card { animation: none; transition: none; }
 }
 
 @media (max-width: 760px) {

@@ -153,7 +153,7 @@ function scatter(n: number, seed: number): Spot[] {
   });
 }
 
-const OUT = 520;              // ms for the cards to fold back into the dots
+const OUT = 820;              // ms the cards stay on the stage while they shrink away
 
 /** A small floating card. Filler cards are blank shapes of the kinds the board will hold. */
 function Mini({ it }: { it: BoardItem }) {
@@ -179,6 +179,11 @@ export function Board() {
   const [level, setLevel] = useState<Level>({ island: null, region: null });
   const [focus, setFocus] = useState<string | null>(null);
   const [leaving, setLeaving] = useState<string | null>(null);
+  // At an island, the region you're zooming toward: its cards are on the stage, invisible until you get close.
+  const [preview, setPreview] = useState<string | null>(null);
+  const previewRef = useRef<string | null>(null);
+  const aim = useRef<{ x: number; y: number } | null>(null);
+  const fade = useRef(0);
   const outTimer = useRef(0);
 
   const stage = useRef<HTMLDivElement>(null);
@@ -245,6 +250,42 @@ export function Board() {
     if (g < 1) moving = true;
 
     const { x: cx, y: cy, k } = c.now;
+    // The cards ride on the camera. At their region's framing they sit centred at full size;
+    // zoomed out they shrink into the region. In between, the region's dots and its cards
+    // cross-fade with the zoom: no cut, however you arrive.
+    const lv = levelRef.current, st = stage.current;
+    if (lv.island && !lv.region) {
+      // At an island: get the cards of the region you're zooming toward ready.
+      const ax = aim.current?.x ?? cx, ay = aim.current?.y ?? cy;
+      let best: Shape | null = null, bd = Infinity;
+      for (const sh of world.shapes) {
+        if (sh.island !== lv.island) continue;
+        const d = Math.hypot(ax - sh.cx, ay - sh.cy);
+        if (d < bd) { bd = d; best = sh; }
+      }
+      if (best && best.region.id !== previewRef.current && fade.current < 0.05) {
+        previewRef.current = best.region.id;
+        setPreview(best.region.id);
+      }
+    }
+    let fo = 0, fidIdx = -1;
+    const fid = fieldRef.current;
+    if (st && fid) {
+      fidIdx = world.shapes.findIndex((x) => x.region.id === fid);
+      const sh = world.shapes[fidIdx];
+      if (sh) {
+        const f2 = target({ island: sh.island, region: fid });
+        const f = k / f2.k;
+        const q = Math.min(1, Math.max(0, (f - 0.42) / 0.5));
+        fo = q * q * (3 - 2 * q);
+        st.style.setProperty('--fox', ((f2.x - cx) * k).toFixed(1));
+        st.style.setProperty('--foy', ((f2.y - cy) * k).toFixed(1));
+        st.style.setProperty('--fs', f.toFixed(4));
+        st.style.setProperty('--fo', fo.toFixed(3));
+      }
+    }
+    fade.current = fo;
+
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
     ctx.fillStyle = '#141413';
@@ -252,7 +293,7 @@ export function Board() {
     const r = 1.2 * Math.min(1, Math.max(0.62, Math.sqrt(k)));
     let last = -1;
     for (const d of world.dots) {
-      const a = alpha.current[d.r].now;
+      const a = alpha.current[d.r].now * (d.r === fidIdx ? 1 - fo : 1);
       if (a < 0.01) continue;
       let px = d.x, py = d.y;
       if (g < 1) {
@@ -261,7 +302,7 @@ export function Board() {
       }
       const sx = (px - cx) * k + w / 2, sy = (py - cy) * k + h / 2;
       if (sx < -4 || sy < -4 || sx > w + 4 || sy > h + 4) continue;
-      if (d.r !== last) { ctx.globalAlpha = a * 0.6; last = d.r; }
+      if (d.r !== last) { ctx.globalAlpha = Math.max(0, a) * 0.6; last = d.r; }
       ctx.fillRect(sx - r, sy - r, r * 2, r * 2);
     }
     ctx.globalAlpha = 1;
@@ -274,20 +315,6 @@ export function Board() {
     world.islands.forEach((is) => place(`i:${is.id}`, is.x, is.y));
     world.shapes.forEach((s) => place(`r:${s.region.id}`, s.cx, s.cy));
 
-    // The card field rides on the camera too: at the region's framing it sits
-    // centred at full size; zoomed out it shrinks into the region and fades.
-    const st = stage.current, fid = fieldRef.current;
-    if (st && fid) {
-      const sh = world.shapes.find((x) => x.region.id === fid);
-      if (sh) {
-        const f2 = target({ island: sh.island, region: fid });
-        const f = k / f2.k;
-        st.style.setProperty('--fox', ((f2.x - cx) * k).toFixed(1));
-        st.style.setProperty('--foy', ((f2.y - cy) * k).toFixed(1));
-        st.style.setProperty('--fs', f.toFixed(4));
-        st.style.setProperty('--fo', Math.min(1, Math.max(0, (f - 0.55) / 0.35)).toFixed(3));
-      }
-    }
     return moving;
   }, [world, target]);
 
@@ -328,10 +355,11 @@ export function Board() {
     if (quiet.current) quiet.current = false;
     else cam.current = reduce() ? { from: tg, to: tg, t0: 0, now: tg } : { from: now, to: tg, t0: performance.now(), now };
     world.shapes.forEach((s, i) => {
-      alpha.current[i].to = level.region ? 0 : level.island && s.island !== level.island ? 0.2 : 1;
+      alpha.current[i].to = level.region ? (s.region.id === level.region ? 1 : 0) : level.island && s.island !== level.island ? 0.2 : 1;
       if (reduce()) alpha.current[i].now = alpha.current[i].to;
     });
     run();
+    if (!level.island) { previewRef.current = null; setPreview(null); }
   }, [level, target, world, run]);
 
   // Keep keyboard focus with the level: forward onto the first new thing, back onto where you came from.
@@ -352,17 +380,24 @@ export function Board() {
   const go = (lv: Level, from?: string) => {
     moved.current = true;
     back.current = from ?? null;
-    if (lv.region) {
-      setFocus(BOARD.items.find((it) => it.region === lv.region)?.id ?? null);
+    if (lv.region && lv.region !== fieldRef.current) {
+      // A different field from the one on the stage: start it from the top.
+      setFocus(null);
       cancelAnimationFrame(panFrame.current);
       Object.assign(pan.current, { x: 0, y: 0, vx: 0, vy: 0 });
       applyPan();
     }
-    // Leaving a region: keep its cards a moment longer, folding back into the dots.
     if (level.region && lv.region !== level.region) {
-      clearTimeout(outTimer.current);
-      setLeaving(level.region);
-      outTimer.current = window.setTimeout(() => setLeaving(null), reduce() ? 0 : OUT);
+      if (lv.island) {
+        // Back to its island: the region stays the one in view, fading back to dots as you zoom out.
+        previewRef.current = level.region;
+        setPreview(level.region);
+      } else {
+        // Out to all islands: keep the cards a moment while they shrink away.
+        clearTimeout(outTimer.current);
+        setLeaving(level.region);
+        outTimer.current = window.setTimeout(() => setLeaving(null), reduce() ? 0 : OUT);
+      }
     }
     setLevel(lv);
   };
@@ -378,21 +413,27 @@ export function Board() {
     if (!st) return;
     st.style.setProperty('--panx', p.x.toFixed(1));
     st.style.setProperty('--pany', p.y.toFixed(1));
+    follow.current();
   }
+  // As you browse, the card nearest the middle opens on its own; when you stop, it eases to the middle.
+  const follow = useRef(() => {});
+  const snapTimer = useRef(0);
   const clampPan = () => {
     const p = pan.current;
     p.x = Math.max(-p.lim.x, Math.min(p.lim.x, p.x));
     p.y = Math.max(-p.lim.y, Math.min(p.lim.y, p.y));
   };
   /** Glide: inertia after a drag, or an eased move to a target. */
+  const steering = useRef(false);        // gliding to a card you chose: don't open the ones it passes
   const glide = (to?: { x: number; y: number }) => {
     cancelAnimationFrame(panFrame.current);
     const p = pan.current;
+    steering.current = !!to;
     if (reduce()) { if (to) { p.x = to.x; p.y = to.y; clampPan(); } applyPan(); return; }
     const step = () => {
       if (to) {
         p.x += (to.x - p.x) * 0.14; p.y += (to.y - p.y) * 0.14;
-        if (Math.hypot(to.x - p.x, to.y - p.y) < 0.5) { p.x = to.x; p.y = to.y; clampPan(); applyPan(); return; }
+        if (Math.hypot(to.x - p.x, to.y - p.y) < 0.5) { p.x = to.x; p.y = to.y; clampPan(); applyPan(); steering.current = false; return; }
       } else {
         p.x += p.vx; p.y += p.vy; p.vx *= 0.93; p.vy *= 0.93; clampPan();
         if (Math.hypot(p.vx, p.vy) < 0.2) { applyPan(); return; }
@@ -407,6 +448,7 @@ export function Board() {
   const onDown = (e: React.PointerEvent) => {
     if (e.button !== 0 || (e.target as Element).closest('.mb-crumbs, a')) return;
     cancelAnimationFrame(panFrame.current);
+    steering.current = false;
     drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), moved: false };
   };
   const onMove = (e: React.PointerEvent) => {
@@ -420,6 +462,7 @@ export function Board() {
       if (!d.moved && Math.hypot(dx, dy) < 6) return;
       if (!d.moved) { d.moved = true; st.setPointerCapture(e.pointerId); st.classList.add('dragging'); }
       const c = cam.current.now;
+      aim.current = null;
       moveCam({ x: c.x - dx / c.k, y: c.y - dy / c.k, k: c.k });
       d.x = e.clientX; d.y = e.clientY;
       return;
@@ -483,6 +526,7 @@ export function Board() {
       // Inside a region, scroll browses the cards.
       if (lv.region && !e.ctrlKey) {
         cancelAnimationFrame(panFrame.current);
+        steering.current = false;
         const p = pan.current;
         p.x -= dx; p.y -= dy; clampPan(); applyPan();
         return;
@@ -491,11 +535,12 @@ export function Board() {
       // The camera follows the input from wherever it is, even mid-move.
       const c = cam.current.now;
       const { k, x, y } = c;
-      if (!e.ctrlKey) { move({ x: x + dx / k, y: y + dy / k, k }); return; }
+      if (!e.ctrlKey) { aim.current = null; move({ x: x + dx / k, y: y + dy / k, k }); return; }
 
       const { w, h } = size.current, b = st.getBoundingClientRect();
       const mx = e.clientX - b.left - w / 2, my = e.clientY - b.top - h / 2;
       const wx = x + mx / k, wy = y + my / k;             // the world point under the pointer
+      aim.current = { x: wx, y: wy };
       const top = tg({ island: null, region: null }).k;
       const deepest = Math.max(...wd.shapes.map((sh) => tg({ island: sh.island, region: sh.region.id }).k));
       const k2 = Math.max(top * 0.6, Math.min(deepest * 1.35, k * Math.exp(-dy * 0.01)));
@@ -520,8 +565,9 @@ export function Board() {
           const d = Math.hypot(wx - sh.cx, wy - sh.cy);
           if (d < bd) { bd = d; best = sh; }
         }
-        if (dy < 0 && best && Math.hypot(wx - is.x, wy - is.y) < is.R * 1.2 && k2 >= tg({ island: lv.island, region: best.region.id }).k * DIVE) {
-          shift({ island: lv.island, region: best.region.id });
+        const into = previewRef.current ?? best?.region.id;
+        if (dy < 0 && into && Math.hypot(wx - is.x, wy - is.y) < is.R * 1.2 && k2 >= tg({ island: lv.island, region: into }).k * DIVE) {
+          shift({ island: lv.island, region: into });
         } else if (k2 <= tg(lv).k * RISE) shift({ island: null, region: null });
       } else if (dy < 0) {
         let near = wd.islands[0], nd = Infinity;
@@ -544,14 +590,42 @@ export function Board() {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const region = level.region ? BOARD.regions.find((r) => r.id === level.region)! : null;
-  // The region whose cards are on the stage: the current one, or the one folding away.
-  const shownId = level.region ?? leaving;
+  // The region whose cards are on the stage: the current one, the one shrinking away, or the one you're zooming toward.
+  const shownId = level.region ?? leaving ?? (level.island ? preview : null);
   fieldRef.current = shownId;
   const shown = shownId ? BOARD.regions.find((r) => r.id === shownId)! : null;
   const floating: BoardItem[] = useMemo(() => (shownId ? BOARD.items.filter((it) => it.region === shownId) : []), [shownId]);
   const spots = useMemo(() => scatter(floating.length, floating.length * 31 + (shownId?.length ?? 0) * 7 + BOARD.regions.findIndex((r) => r.id === shownId)), [floating, shownId]);
   pan.current.lim = { x: Math.max(0, ...spots.map((s) => Math.abs(s.x))), y: Math.max(0, ...spots.map((s) => Math.abs(s.y))) };
   const bringForward = (i: number) => glide({ x: -spots[i].x, y: -spots[i].y });
+  // The open card: the one you chose, or the region's first.
+  const onId = focus && floating.some((it) => it.id === focus) ? focus : floating[0]?.id ?? null;
+  const browsing = !!level.region && level.region === shownId;
+
+  follow.current = () => {
+    if (!browsing || !floating.length || steering.current) return;
+    const p = pan.current;
+    const dist = (i: number) => {
+      const sp = spots[i], sc = floating[i].id === onId ? 1 : 1 - sp.z * 0.42;
+      return Math.hypot((sp.x + p.x) * sc, (sp.y + p.y) * sc * 1.3);
+    };
+    let best = 0, bd = Infinity, cur = Infinity;
+    floating.forEach((it, i) => {
+      const d = dist(i);
+      if (d < bd) { bd = d; best = i; }
+      if (it.id === onId) cur = d;
+    });
+    // A little stickiness, so the open card doesn't flicker between two neighbours.
+    if (floating[best].id !== onId && bd < cur - 40) open(floating[best].id, best, true);
+    clearTimeout(snapTimer.current);
+    snapTimer.current = window.setTimeout(() => {
+      if (drag.current || !levelRef.current.region) return;
+      const i = floating.findIndex((it) => it.id === (focusRef.current ?? onId));
+      if (i >= 0 && Math.hypot(spots[i].x + pan.current.x, spots[i].y + pan.current.y) > 2) bringForward(i);
+    }, 320);
+  };
+  const focusRef = useRef(focus);
+  focusRef.current = onId;
 
   // Place a newly shown field on the camera before it paints.
   useLayoutEffect(() => { draw(performance.now()); }, [shownId, draw]);
@@ -562,17 +636,21 @@ export function Board() {
    * starts where it was and moves to where it now sits (FLIP), with its content
    * fading in once it has nearly arrived.
    */
-  const open = (id: string, i: number) => {
+  function open(id: string, i: number, auto = false) {
     const st = stage.current;
+    const prev = focusRef.current;
     flip.current.clear();
-    for (const fid of [focus, id]) {
+    for (const fid of [prev, id]) {
       const el = fid && st?.querySelector<HTMLElement>(`.mb-card[data-id="${fid}"] > .mb-in`);
       if (el) flip.current.set(fid!, el.getBoundingClientRect());
     }
-    moved.current = true;
+    // Move keyboard focus only for a choice, or when the focused card is the one turning into the open card.
+    const holder = document.activeElement?.closest('.mb-card') as HTMLElement | null;
+    moved.current = !auto || holder?.dataset.id === id;
+    focusRef.current = id;
     setFocus(id);
-    bringForward(i);
-  };
+    if (!auto) bringForward(i);
+  }
   useLayoutEffect(() => {
     const st = stage.current, rects = flip.current;
     if (!st || !rects.size) return;
@@ -583,7 +661,7 @@ export function Board() {
         if (!card || !el) return;
         const to = el.getBoundingClientRect();
         const sc = parseFloat(getComputedStyle(card).scale) || 1;   // the card's own depth scale
-        const opening = fid === focus;
+        const opening = fid === focusRef.current;
         el.animate(
           [
             { transform: `translate(${((from.left + from.width / 2) - (to.left + to.width / 2)) / sc}px, ${((from.top + from.height / 2) - (to.top + to.height / 2)) / sc}px) scale(${from.width / to.width}, ${from.height / to.height})` },
@@ -664,9 +742,9 @@ export function Board() {
         })}
 
         {shown && (
-          <div className={`mb-float${level.region ? '' : ' out'}`} role="group" aria-label={shown.title} inert={!level.region}>
+          <div className={`mb-float${browsing ? '' : ' idle'}`} role="group" aria-label={shown.title} inert={!browsing}>
             {floating.map((it, i) => {
-              const on = it.id === focus;
+              const on = it.id === onId;
               const sp = spots[i];
               const g = groupOf(it.group);
               return (
