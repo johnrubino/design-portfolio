@@ -7,6 +7,8 @@ import '../styles/sandbox.css';
 interface Line {
   role: 'you' | 'creature';
   text: string;
+  /** The part already written out. Missing means the whole line is visible. */
+  shown?: string;
   links?: AgentLink[];
 }
 
@@ -17,9 +19,9 @@ const OPENING: Line = {
   text: 'Hello. Ask what John is working on, what he has written, or how he uses AI.',
 };
 
-/** Long enough to see him think, then long enough for the glow to arrive. */
-const THINK_MS = 1200;
-const GLOW_MS = 3200;
+/** He thinks, then the reply and the glow run together, one character at a time. */
+const THINK_MS = 900;
+const CHAR_MS = 28;
 
 function clamp(n: number) {
   return Math.max(-1, Math.min(1, n));
@@ -68,6 +70,10 @@ export function Sandbox() {
     look(clamp(((e.clientX - r.left) / r.width - 0.5) * 2), clamp(((e.clientY - r.top) / r.height - 0.5) * 2));
   };
 
+  const finish = (prev: Line[]) => prev.map((line) => (
+    line.shown == null || line.shown.length >= line.text.length ? line : { ...line, shown: line.text }
+  ));
+
   const ask = (raw: string) => {
     const text = raw.trim();
     if (!text || mood === 'think') return;
@@ -76,22 +82,38 @@ export function Sandbox() {
     const reply = answer(text);
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduce) {
-      setLines((prev) => [...prev, { role: 'you', text }, { role: 'creature', text: reply.say, links: reply.links }]);
+      setLines((prev) => [...finish(prev), { role: 'you', text }, { role: 'creature', text: reply.say, links: reply.links }]);
       setMood('idle');
       face(0, 0);
       return;
     }
-    setLines((prev) => [...prev, { role: 'you', text }]);
+    setLines((prev) => [...finish(prev), { role: 'you', text }]);
     setMood('think');
     face(0, -0.9);
     later(() => {
-      setLines((prev) => [...prev, { role: 'creature', text: reply.say, links: reply.links }]);
+      const full = reply.say;
+      setLines((prev) => [...prev, { role: 'creature', text: full, links: reply.links, shown: full.slice(0, 1) }]);
       setMood('talk');
       face(0.55, 0.1);
-      later(() => {
-        setMood('idle');
-        face(0, 0);
-      }, GLOW_MS);
+      let written = 1;
+      const id = window.setInterval(() => {
+        written += 1;
+        setLines((prev) => {
+          const copy = prev.slice();
+          const last = copy[copy.length - 1];
+          if (!last || last.role !== 'creature') return prev;
+          copy[copy.length - 1] = { ...last, shown: full.slice(0, written) };
+          return copy;
+        });
+        if (written >= full.length) {
+          window.clearInterval(id);
+          later(() => {
+            setMood('idle');
+            face(0, 0);
+          }, 240);
+        }
+      }, CHAR_MS);
+      stops.current.push(() => window.clearInterval(id));
     }, THINK_MS);
   };
 
@@ -113,10 +135,16 @@ export function Sandbox() {
 
         <div className="thread">
           <ol className="thread-log" aria-live="polite">
-            {lines.map((line, i) => (
+            {lines.map((line, i) => {
+              const typing = line.shown != null && line.shown.length < line.text.length;
+              const visible = line.shown ?? line.text;
+              return (
               <li key={i} className={`bubble bubble-${line.role}`}>
-                <p>{line.text}</p>
-                {line.links && line.links.length > 0 ? (
+                <p>
+                  <span aria-hidden={line.shown != null ? true : undefined}>{visible}</span>
+                  {line.shown != null ? <span className="sr-only">{line.text}</span> : null}
+                </p>
+                {!typing && line.links && line.links.length > 0 ? (
                   <p className="bubble-links">
                     {line.links.map((l) => (
                       <a key={l.href} href={l.href} {...(l.href.startsWith('http') ? { target: '_blank', rel: 'noopener' } : {})}>{l.text}</a>
@@ -124,7 +152,8 @@ export function Sandbox() {
                   </p>
                 ) : null}
               </li>
-            ))}
+              );
+            })}
           </ol>
           <form
             className="ask"

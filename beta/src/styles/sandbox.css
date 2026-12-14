@@ -16,14 +16,14 @@
 .stage-note { margin-top: 8px; font-size: var(--t-12); letter-spacing: .04em; text-transform: uppercase; color: var(--muted); text-align: center; }
 
 /* Still while idle or following the pointer. Thinking is a slow look upward.
-   Responding is a slow warm glow inside the stone, not a pulse. */
+   The glow comes on with the reply and fades when the sentence is finished. */
 .creature .eye { transform: translate(calc(var(--lx) * 8px), calc(var(--ly) * 6px)); transition: transform .16s var(--ease-out); }
 .creature .lid { transform-box: fill-box; transform-origin: center; transition: transform .08s linear; }
 .creature.is-blink .lid { transform: scaleY(.08); }
 .creature .fire,
-.creature .ember { opacity: 0; transition: opacity 2.8s ease-in-out; }
-.creature.is-talk .fire,
-.creature.is-talk .ember { opacity: 1; }
+.creature .ember { opacity: 0; transition: opacity .4s ease-out; }
+.creature.is-talk .fire { opacity: .8; }
+.creature.is-talk .ember { opacity: .45; }
 .creature-bob.mood-think { --lx: 0; --ly: -0.9; animation: creature-consider 1.8s ease-in-out infinite; }
 .creature-rig.mood-think .speck { animation: creature-speck 1.8s ease-in-out infinite; }
 @keyframes creature-consider {
@@ -66,5 +66,6 @@
   .creature-bob.mood-think, .creature-rig.mood-think .speck { animation: none; }
   .creature .fire, .creature .ember, .creature.is-talk .fire, .creature.is-talk .ember,
   .creature .eye, .creature .lid { transition: none; }
-  .creature.is-talk .fire, .creature.is-talk .ember { opacity: 1; }
+  .creature.is-talk .fire { opacity: .8; }
+  .creature.is-talk .ember { opacity: .45; }
 }

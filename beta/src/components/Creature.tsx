@@ -68,13 +68,16 @@ export function Creature({ mood }: { mood: Mood }) {
         <filter id="creature-soft" x="-50%" y="-50%" width="200%" height="200%">
           <feGaussianBlur stdDeviation="6" />
         </filter>
+        <filter id="creature-blend" x="-60%" y="-60%" width="220%" height="220%">
+          <feGaussianBlur stdDeviation="18" />
+        </filter>
         <filter id="creature-socket" x="-40%" y="-40%" width="180%" height="180%">
           <feGaussianBlur stdDeviation="3.5" />
         </filter>
       </defs>
       <g className="gas" filter="url(#creature-bloom)">
         <path d={stone} fill="#D7E8EA" />
-        <path className="ember" d={stone} fill="#FFB07A" />
+        <path className="ember" d={stone} fill="#E7D5C8" />
       </g>
       <g filter="url(#creature-mist)" opacity="0.85">
         <path d={stone} fill="#C9E8EE" />
@@ -86,11 +89,11 @@ export function Creature({ mood }: { mood: Mood }) {
           <ellipse className="core" cx="230" cy="210" rx="88" ry="70" fill="url(#creature-core)" />
           <ellipse className="shine" cx="196" cy="176" rx="46" ry="18" fill="#FFFFFF" opacity="0.55" />
           <path d={stone} fill="#F4FBFC" opacity="0.14" />
-          <g className="fire" filter="url(#creature-soft)">
-            <ellipse cx="256" cy="286" rx="130" ry="100" fill="#FF8A4A" opacity="0.95" />
-            <ellipse cx="210" cy="250" rx="90" ry="72" fill="#FFC15A" opacity="0.9" />
-            <ellipse cx="318" cy="268" rx="78" ry="64" fill="#FFB0C8" opacity="0.8" />
-            <ellipse cx="248" cy="230" rx="54" ry="40" fill="#FFF0C2" opacity="0.95" />
+          <g className="fire" filter="url(#creature-blend)">
+            <ellipse cx="246" cy="268" rx="150" ry="118" fill="#E7CBB6" opacity="0.7" />
+            <ellipse cx="210" cy="246" rx="112" ry="92" fill="#E4D4B2" opacity="0.55" />
+            <ellipse cx="300" cy="276" rx="104" ry="88" fill="#E4CFD2" opacity="0.5" />
+            <ellipse cx="250" cy="250" rx="72" ry="58" fill="#F2E6D4" opacity="0.6" />
           </g>
         </g>
         <g className="eye eye-l">
