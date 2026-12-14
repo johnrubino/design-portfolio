@@ -74,6 +74,7 @@ export function Creature({ mood }: { mood: Mood }) {
       </defs>
       <g className="gas" filter="url(#creature-bloom)">
         <path d={stone} fill="#D7E8EA" />
+        <path className="ember" d={stone} fill="#FFB07A" />
       </g>
       <g filter="url(#creature-mist)" opacity="0.85">
         <path d={stone} fill="#C9E8EE" />
@@ -83,12 +84,14 @@ export function Creature({ mood }: { mood: Mood }) {
         <g clipPath="url(#creature-clip)">
           <path d={stone} fill="url(#creature-rim)" />
           <ellipse className="core" cx="230" cy="210" rx="88" ry="70" fill="url(#creature-core)" />
-          <g className="fire" filter="url(#creature-soft)">
-            <ellipse cx="196" cy="300" rx="70" ry="46" fill="#F6D5C8" opacity="0.45" />
-            <ellipse cx="318" cy="196" rx="64" ry="42" fill="#D7F6E4" opacity="0.4" />
-            <ellipse cx="286" cy="268" rx="48" ry="34" fill="#F8E7C4" opacity="0.32" />
-          </g>
           <ellipse className="shine" cx="196" cy="176" rx="46" ry="18" fill="#FFFFFF" opacity="0.55" />
+          <path d={stone} fill="#F4FBFC" opacity="0.14" />
+          <g className="fire" filter="url(#creature-soft)">
+            <ellipse cx="256" cy="286" rx="130" ry="100" fill="#FF8A4A" opacity="0.95" />
+            <ellipse cx="210" cy="250" rx="90" ry="72" fill="#FFC15A" opacity="0.9" />
+            <ellipse cx="318" cy="268" rx="78" ry="64" fill="#FFB0C8" opacity="0.8" />
+            <ellipse cx="248" cy="230" rx="54" ry="40" fill="#FFF0C2" opacity="0.95" />
+          </g>
         </g>
         <g className="eye eye-l">
           <g className="lid">
@@ -112,7 +115,6 @@ export function Creature({ mood }: { mood: Mood }) {
           <circle cx="156" cy="328" r="16" fill="#F0C2B0" opacity="0.7" />
           <circle cx="152" cy="324" r="5" fill="#FFF8F4" opacity="0.8" />
         </g>
-        <path d={stone} fill="#F4FBFC" opacity="0.22" />
       </g>
     </svg>
   );
