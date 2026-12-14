@@ -155,14 +155,18 @@ export const CURRENTLY = {
       eyebrow: 'Day role · New York, NY',
       name: 'Bank of New York',
       icon: 'case' as const, line: 'fowa' as LineId,
-      text: 'Senior Product Designer within the Wealth Services group — Clearing & Servicing Pods. Designing complex financial workflows for advisors managing institutional-scale assets.',
+      // One sentence, at John's request; kept verbatim from the original two. Dropped:
+      // 'Senior Product Designer within the Wealth Services group — Clearing & Servicing Pods.'
+      text: 'Designing complex financial workflows for advisors managing institutional-scale assets.',
       tags: ['Enterprise UX', 'Wealth Services', 'Design Systems', 'Fintech'],
     },
     {
       eyebrow: 'Advisor · Product & Brand Studio',
       name: 'Colllective Design',
       icon: 'lab' as const, line: 'labs' as LineId,
-      text: 'AI-native product and brand studio focused on venture design, product strategy, and 0-to-1 product development. Helping founders build intelligent, human-centered products.',
+      // One sentence, at John's request; kept verbatim from the original two. Dropped:
+      // 'Helping founders build intelligent, human-centered products.'
+      text: 'AI-native product and brand studio focused on venture design, product strategy, and 0-to-1 product development.',
       tags: ['AI-Native', 'Venture Design', 'Product Strategy', '0-to-1'],
     },
     {
