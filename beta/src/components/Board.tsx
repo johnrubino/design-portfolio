@@ -168,6 +168,7 @@ function Mini({ it }: { it: BoardItem }) {
       <>
         <span className="mb-thumb">{it.placeholder ? '+' : initials(it.title)}</span>
         <span className="mb-mt">{it.title}</span>
+        {it.kind === 'link' && it.link && <span className="mb-md">{new URL(it.link.href).hostname.replace(/^www\./, '')}</span>}
       </>
     );
   }
@@ -758,8 +759,10 @@ export function Board() {
                     <article className="mb-in" aria-labelledby={`mb-t-${it.id}`}>
                       <p className="bd-k">{g.title}</p>
                       <h2 className="mb-t bd-t" id={`mb-t-${it.id}`} tabIndex={-1}>{it.title}</h2>
+                      {it.about && <p className="bd-a">{it.about}</p>}
                       <p className="bd-n">{it.note}</p>
                       {it.link && <a className="bd-l" href={it.link.href} target="_blank" rel="noopener">{it.link.text} <Icon id="arrow" /></a>}
+                      {it.source && <p className="bd-s">{it.source}</p>}
                     </article>
                   ) : (
                     <button
