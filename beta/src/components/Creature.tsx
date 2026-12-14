@@ -4,8 +4,9 @@ export type Mood = 'idle' | 'listen' | 'think' | 'talk';
 
 /**
  * The brand creature, drawn as vectors so the eyes and the warm light inside
- * can move on their own. The body is a milky opal pebble. Look direction comes
- * from --lx and --ly on a parent. The warm light is his responding mode.
+ * can move on their own. The body is a translucent pebble, so the light reads
+ * as something you can see through him. Look direction comes from --lx and
+ * --ly on a parent.
  */
 export function Creature({ mood }: { mood: Mood }) {
   const [blink, setBlink] = useState(false);
@@ -39,10 +40,10 @@ export function Creature({ mood }: { mood: Mood }) {
     >
       <defs>
         <radialGradient id="creature-opal" cx="46%" cy="42%" r="64%">
-          <stop offset="0%" stopColor="#F4FCFD" />
-          <stop offset="34%" stopColor="#D9F2F4" />
-          <stop offset="68%" stopColor="#C5E6EC" />
-          <stop offset="100%" stopColor="#D5E3E6" />
+          <stop offset="0%" stopColor="#F7FDFE" stopOpacity="0.12" />
+          <stop offset="46%" stopColor="#D8F3F6" stopOpacity="0.34" />
+          <stop offset="76%" stopColor="#C5E4EA" stopOpacity="0.68" />
+          <stop offset="100%" stopColor="#E7F2F3" stopOpacity="0.92" />
         </radialGradient>
         <radialGradient id="creature-rim" cx="50%" cy="48%" r="72%">
           <stop offset="58%" stopColor="#FFFFFF" stopOpacity="0" />
@@ -69,7 +70,7 @@ export function Creature({ mood }: { mood: Mood }) {
           <feGaussianBlur stdDeviation="6" />
         </filter>
         <filter id="creature-blend" x="-60%" y="-60%" width="220%" height="220%">
-          <feGaussianBlur stdDeviation="18" />
+          <feGaussianBlur stdDeviation="12" />
         </filter>
         <filter id="creature-socket" x="-40%" y="-40%" width="180%" height="180%">
           <feGaussianBlur stdDeviation="3.5" />
@@ -83,18 +84,19 @@ export function Creature({ mood }: { mood: Mood }) {
         <path d={stone} fill="#C9E8EE" />
       </g>
       <g className="gel">
+        <g clipPath="url(#creature-clip)">
+          <g className="fire" filter="url(#creature-blend)">
+            <ellipse cx="252" cy="268" rx="108" ry="96" fill="#F3CDB8" opacity="0.9" />
+            <ellipse cx="214" cy="250" rx="78" ry="68" fill="#E4EBD8" opacity="0.55" />
+            <ellipse cx="296" cy="274" rx="72" ry="64" fill="#F0D8DC" opacity="0.5" />
+            <ellipse cx="250" cy="258" rx="46" ry="40" fill="#FFF4E8" opacity="0.9" />
+          </g>
+        </g>
         <path className="face" d={stone} fill="url(#creature-opal)" />
         <g clipPath="url(#creature-clip)">
           <path d={stone} fill="url(#creature-rim)" />
-          <ellipse className="core" cx="230" cy="210" rx="88" ry="70" fill="url(#creature-core)" />
-          <ellipse className="shine" cx="196" cy="176" rx="46" ry="18" fill="#FFFFFF" opacity="0.55" />
-          <path d={stone} fill="#F4FBFC" opacity="0.14" />
-          <g className="fire" filter="url(#creature-blend)">
-            <ellipse cx="246" cy="268" rx="150" ry="118" fill="#E7CBB6" opacity="0.7" />
-            <ellipse cx="210" cy="246" rx="112" ry="92" fill="#E4D4B2" opacity="0.55" />
-            <ellipse cx="300" cy="276" rx="104" ry="88" fill="#E4CFD2" opacity="0.5" />
-            <ellipse cx="250" cy="250" rx="72" ry="58" fill="#F2E6D4" opacity="0.6" />
-          </g>
+          <ellipse className="core" cx="214" cy="188" rx="70" ry="48" fill="url(#creature-core)" opacity="0.55" />
+          <ellipse className="shine" cx="190" cy="168" rx="40" ry="14" fill="#FFFFFF" opacity="0.45" />
         </g>
         <g className="eye eye-l">
           <g className="lid">
