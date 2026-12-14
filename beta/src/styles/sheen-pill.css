@@ -1,4 +1,5 @@
 /* Sheen Pill Button (opensourceui, MIT; see src/components/SheenPill.tsx).
+   Glass inside a .sheen-host lights up when its host is hovered.
    The original's Tailwind classes, value for value, as plain CSS. Layer sizes that
    were width - 16 / width - 9 are insets of 8px / 4.5px, so the pill can size to its label. */
 
@@ -15,7 +16,7 @@
     inset 0 0 2px rgba(0, 0, 0, .8), 0 4px 8px rgba(0, 0, 0, .2);
   transition: transform .25s linear, background-color .25s linear, box-shadow .25s linear, filter .25s linear;
 }
-.sheen-pill:hover {
+.sheen-pill:is(:hover, .sheen-host:hover > *) {
   transform: scale(1.02); background: transparent; filter: brightness(1.1);
   box-shadow:
     inset 2px -2px 1px -1px rgba(255, 255, 255, .95), inset -2px 2px 1px -1px rgba(255, 255, 255, .95),
@@ -34,7 +35,7 @@
   border: 1px solid rgba(0, 0, 0, .9); filter: blur(8px);
   transition: opacity .25s linear, transform .25s linear, filter .25s linear;
 }
-.sheen-pill:hover .sheen-veil { opacity: .8; filter: blur(12px); }
+.sheen-pill:is(:hover, .sheen-host:hover > *) .sheen-veil { opacity: .8; filter: blur(12px); }
 
 /* Light band: white light pooled in two opposite corners. */
 .sheen-band {
@@ -42,7 +43,7 @@
   background: linear-gradient(45deg, rgba(255, 255, 255, .8) 0%, transparent var(--sheen-hl, 15%), transparent calc(100% - var(--sheen-hl, 15%)), rgba(255, 255, 255, .8) 100%);
   transition: opacity .25s linear, transform .25s linear, filter .25s linear;
 }
-.sheen-pill:hover .sheen-band { transform: scale(1.05); opacity: 1; filter: blur(9px); }
+.sheen-pill:is(:hover, .sheen-host:hover > *) .sheen-band { transform: scale(1.05); opacity: 1; filter: blur(9px); }
 
 /* Rim wire: a faint inner edge of light. */
 .sheen-rim {
@@ -50,7 +51,7 @@
   border: 1px solid rgba(255, 255, 255, .2); filter: blur(1px);
   transition: border-color .25s linear, opacity .25s linear;
 }
-.sheen-pill:hover .sheen-rim { border-color: rgba(255, 255, 255, .45); opacity: 1; }
+.sheen-pill:is(:hover, .sheen-host:hover > *) .sheen-rim { border-color: rgba(255, 255, 255, .45); opacity: 1; }
 
 .sheen-label {
   position: relative; z-index: 30; display: inline-flex; align-items: center; justify-content: center;
@@ -58,9 +59,9 @@
   filter: drop-shadow(0 25px 3px rgba(102, 102, 102, .15));
   transition: color .25s linear, filter .25s linear, transform .25s linear;
 }
-.sheen-pill:hover .sheen-label { transform: translateY(-.5px); color: #262626; filter: drop-shadow(0 28px 4px rgba(102, 102, 102, .2)); }
+.sheen-pill:is(:hover, .sheen-host:hover > *) .sheen-label { transform: translateY(-.5px); color: #262626; filter: drop-shadow(0 28px 4px rgba(102, 102, 102, .2)); }
 
 @media (prefers-reduced-motion: reduce) {
   .sheen-pill, .sheen-veil, .sheen-band, .sheen-rim, .sheen-label { transition: none; }
-  .sheen-pill:hover, .sheen-pill:hover .sheen-band, .sheen-pill:hover .sheen-label { transform: none; }
+  .sheen-pill:is(:hover, .sheen-host:hover > *), .sheen-pill:is(:hover, .sheen-host:hover > *) .sheen-band, .sheen-pill:is(:hover, .sheen-host:hover > *) .sheen-label { transform: none; }
 }

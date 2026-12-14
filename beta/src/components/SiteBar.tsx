@@ -1,16 +1,51 @@
+import { useEffect, useRef } from 'react';
 import headshot from '../assets/headshot.webp';
 import { SITE } from '../content/site';
 import { href, ROUTES, type RouteId } from '../routes';
 import { Icon } from './Icon';
-import { SheenPill } from './SheenPill';
+import { SheenGlass } from './SheenPill';
 
 const EMAIL = SITE.contact.find((c) => c.href.startsWith('mailto:'))!;
+/** How long the pill takes to slide to the page you picked (matches layout.css). */
+const SLIDE_MS = 360;
 
 /**
  * The site bar, on every page: John's photo and name, the pages, and an email
  * button. No container, just a layer blur, so content softens as it scrolls under.
+ *
+ * The pages are a segmented control. The current one holds the Sheen Pill glass;
+ * picking another slides the glass across to it, and the page changes as it lands.
+ * Each page is its own HTML file, so the next page opens with the glass already there.
  */
 export function SiteBar({ route }: { route: RouteId }) {
+  const nav = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const el = nav.current!;
+    const thumb = el.querySelector<HTMLElement>('.bar-thumb')!;
+    const reset = () => { el.classList.remove('is-moving'); thumb.style.left = ''; thumb.style.width = ''; el.querySelector('.is-to')?.classList.remove('is-to'); };
+
+    const onClick = (e: MouseEvent) => {
+      const to = (e.target as Element).closest<HTMLAnchorElement>('a');
+      if (!to || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const from = el.querySelector<HTMLAnchorElement>('a[aria-current="page"]');
+      if (!from || to === from || el.classList.contains('is-moving')) return;
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      e.preventDefault();
+      el.classList.add('is-moving');
+      to.classList.add('is-to');
+      thumb.style.left = `${to.offsetLeft - from.offsetLeft}px`;
+      thumb.style.width = `${to.offsetWidth}px`;
+      window.setTimeout(() => { location.href = to.href; }, SLIDE_MS);
+    };
+    // Coming back with the Back button can restore this page as it was left: mid-slide.
+    const onShow = (e: PageTransitionEvent) => { if (e.persisted) reset(); };
+
+    el.addEventListener('click', onClick);
+    window.addEventListener('pageshow', onShow);
+    return () => { el.removeEventListener('click', onClick); window.removeEventListener('pageshow', onShow); };
+  }, []);
+
   return (
     <header className="bar">
       <div className="bar-in">
@@ -18,10 +53,13 @@ export function SiteBar({ route }: { route: RouteId }) {
           <span className="bar-pic"><img src={headshot} alt="" width={36} height={36} /></span>
           <span className="bar-name" aria-hidden="true">{SITE.name}</span>
         </a>
-        <nav className="bar-nav" aria-label="Site">
-          {ROUTES.map((r) => r.id === route
-            ? <SheenPill key={r.id} href={href(r.id)} aria-current="page">{r.label}</SheenPill>
-            : <a key={r.id} href={href(r.id)}>{r.label}</a>)}
+        <nav className="bar-nav" aria-label="Site" ref={nav}>
+          {ROUTES.map((r) => (
+            <a key={r.id} href={href(r.id)} aria-current={r.id === route ? 'page' : undefined} className={r.id === route ? 'sheen-host' : undefined}>
+              {r.id === route && <SheenGlass className="bar-thumb" />}
+              <span className="bar-l" data-label={r.label}>{r.label}</span>
+            </a>
+          ))}
         </nav>
         <a className="round bar-mail" href={EMAIL.href} aria-label={EMAIL.text}><Icon id="mail" /></a>
       </div>

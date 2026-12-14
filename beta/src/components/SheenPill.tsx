@@ -51,6 +51,20 @@ function Layers({ children }: { children: ReactNode }) {
   );
 }
 
+/**
+ * The glass alone, with no label: a sliding indicator that sits behind a label of
+ * its own, as the current segment of the site bar does.
+ */
+export function SheenGlass({ className, style }: { className?: string; style?: CSSProperties }) {
+  return (
+    <span aria-hidden="true" className={className ? `sheen-pill ${className}` : 'sheen-pill'} style={style}>
+      <span className="sheen-veil" />
+      <span className="sheen-band" />
+      <span className="sheen-rim" />
+    </span>
+  );
+}
+
 export function SheenPill({ children, width, height, highlight = 15, className, style, ...props }: SheenPillProps) {
   const cls = className ? `sheen-pill ${className}` : 'sheen-pill';
   const st = { width, height, '--sheen-hl': `${highlight}%`, ...style } as CSSProperties;
