@@ -15,28 +15,18 @@ export function Creature({ mood }: { mood: Mood }) {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduce) return;
     let cancel = 0;
-    let again = 0;
     let wait = 0;
-    const excited = mood === 'talk' || mood === 'think';
     const wink = () => {
       setBlink(true);
-      cancel = window.setTimeout(() => setBlink(false), 110);
-      if (excited) {
-        again = window.setTimeout(() => {
-          setBlink(true);
-          cancel = window.setTimeout(() => setBlink(false), 90);
-        }, 180);
-      }
-      const gap = excited ? 420 + Math.random() * 380 : 1400 + Math.random() * 1200;
-      wait = window.setTimeout(wink, gap);
+      cancel = window.setTimeout(() => setBlink(false), 140);
+      wait = window.setTimeout(wink, 2600 + Math.random() * 1800);
     };
-    wait = window.setTimeout(wink, excited ? 280 : 900);
+    wait = window.setTimeout(wink, 1400);
     return () => {
       window.clearTimeout(cancel);
-      window.clearTimeout(again);
       window.clearTimeout(wait);
     };
-  }, [mood]);
+  }, []);
 
   const talking = mood === 'talk';
   const thinking = mood === 'think';
