@@ -31,6 +31,15 @@ test.describe('site bar', () => {
     await expect(page.locator('header.bar .bar-pic img')).toHaveCount(1);
     await expect(page.locator('header.bar .bar-mail')).toHaveAttribute('href', /^mailto:/);
     await expect(page.locator('a[href*="johnrubino.design/about"]')).toHaveCount(0);
+    // The bar's edges line up with the sheet's.
+    for (const width of [1100, 1440, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      const bar = (await page.locator('.bar-in').boundingBox())!;
+      const sheet = (await page.locator('.sheet').boundingBox())!;
+      expect(Math.abs(bar.x - sheet.x), `left at ${width}`).toBeLessThan(1);
+      expect(Math.abs(bar.x + bar.width - sheet.x - sheet.width), `right at ${width}`).toBeLessThan(1);
+    }
+    await page.setViewportSize(DESKTOP);
     // The case-study menu and the Every stop section were removed at John's request.
     await expect(page.locator('[data-stop], #list, .preview')).toHaveCount(0);
   });

@@ -13,9 +13,9 @@
 
 /* The site bar: photo and name, the pages, email. No container: a layer blur
    (two stacked blurs, each fading out downward) with a light paper tint. */
-.bar { position: sticky; top: 0; z-index: 20; }
+.bar { position: sticky; top: 0; z-index: 20; padding: 0 40px; }  /* same side padding as .desk, so the bar lines up with the sheet */
 .bar-in {
-  position: relative; max-width: 1040px; margin: 0 auto; padding: 14px 8px 10px;
+  position: relative; max-width: 1040px; margin: 0 auto; padding: 14px 0 10px;
   display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px;
 }
 .bar::before, .bar::after { content: ""; position: absolute; inset: 0 0 auto; height: 96px; z-index: -1; pointer-events: none; }
@@ -53,7 +53,8 @@
 @media (max-width: 760px) {
   .desk { padding: 4px 12px 32px; }
   .sheet { padding: 24px 20px 16px; border-radius: 28px 28px var(--r-lg) var(--r-lg); }
-  .bar-in { grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; padding: 10px 12px 8px; }
+  .bar { padding: 0 12px; }
+  .bar-in { grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; padding: 10px 0 8px; }
   .bar-name { display: none; }
   /* The pages scroll sideways if they don't fit. */
   .bar-nav { overflow-x: auto; scrollbar-width: none; }
