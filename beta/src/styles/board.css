@@ -19,7 +19,7 @@
 
 /* Breadcrumb: a white pill at the top. */
 .mb-crumbs {
-  position: absolute; top: 16px; left: 50%; translate: -50% 0; z-index: 3; max-width: calc(100% - 32px);
+  position: absolute; top: 16px; left: 50%; translate: -50% 0; z-index: 60; max-width: calc(100% - 32px);
   display: flex; align-items: center; gap: 2px; padding: 4px 6px; border-radius: 999px;
   background: rgba(255, 255, 255, .82); box-shadow: var(--raise-1);
   backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
@@ -50,36 +50,73 @@
 .mb-pill.far { opacity: .55; }
 .mb-pill.gone { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .2s, visibility 0s .2s; }
 
-/* Level 2: the region's items float as cards in depth. --x/--y place a card as a
-   share of the stage; --z is its depth (0 near, 1 far). Far cards are smaller,
-   softer, and drift less with the pointer. */
-.mb-float { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+/* Level 2: the region's items float as cards in depth, scattered wider than the
+   stage. --fx/--fy place a card (px at full size), --z is its depth (0 near,
+   1 far), and --panx/--pany is how far you've browsed. A card's place on screen
+   is (position + pan) x its scale, so far cards are smaller and move less. */
+@property --s { syntax: '<number>'; inherits: false; initial-value: 1; }
+.mb-stage { --panx: 0; --pany: 0; }
+.mb-stage.lv2 { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.mb-stage.lv2.dragging { cursor: grabbing; }
+.mb-float { position: absolute; inset: 0; pointer-events: none; }
 .mb-card {
-  --x: 0; --y: 0; --z: 0;
-  position: absolute; left: calc(50% + var(--x) * 100%); top: calc(50% + var(--y) * 100%); pointer-events: auto;
-  translate: calc(-50% + var(--px) * (1 - var(--z)) * -14px) calc(-50% + var(--py) * (1 - var(--z)) * -10px);
-  scale: calc(1 - var(--z) * .38);
-  filter: blur(calc(var(--z) * 2.4px));
-  opacity: calc(1 - var(--z) * .45);
-  transition: left .7s var(--ease-out), top .7s var(--ease-out), translate .3s, scale .7s var(--ease-out), filter .4s, opacity .4s;
-  animation: mb-float-in .6s .35s var(--ease-out) both;
+  --fx: 0; --fy: 0; --z: 0; --d: 0;
+  --s: calc(1 - var(--z) * .42);
+  position: absolute; left: 50%; top: 50%; pointer-events: auto;
+  translate:
+    calc(-50% + (var(--fx) + var(--panx)) * var(--s) * 1px + var(--px) * (1 - var(--z)) * -14px)
+    calc(-50% + (var(--fy) + var(--pany)) * var(--s) * 1px + var(--py) * (1 - var(--z)) * -10px);
+  scale: var(--s);
+  filter: blur(calc(var(--z) * 2.6px));
+  opacity: calc(1 - var(--z) * .5);
+  transition: --s .6s var(--ease-out), filter .35s, opacity .35s;
+  animation: mb-float-in .55s calc(.3s + min(var(--d), 16) * 22ms) var(--ease-out) both;
 }
-@keyframes mb-float-in { from { opacity: 0; scale: .7; } }
-.mb-card:hover, .mb-card:focus-within { filter: none; opacity: 1; scale: calc(1.04 - var(--z) * .3); z-index: 1; }
-.mb-card.on { z-index: 2; filter: none; opacity: 1; scale: 1; }
+@keyframes mb-float-in { from { opacity: 0; scale: .6; translate: -50% -50%; } }
+.mb-card:hover, .mb-card:focus-within { filter: none; opacity: 1; }
+.mb-card.on { --s: 1; filter: none; opacity: 1; }
+/* Stepping out: the cards fold back in to the middle, where the dots return. */
+.mb-float.out .mb-card { animation: mb-float-out .52s cubic-bezier(.55, 0, .7, .4) both; }
+@keyframes mb-float-out {
+  60% { opacity: .9; }
+  to { opacity: 0; scale: .25; translate: -50% -50%; filter: blur(4px); }
+}
 
-.mb-in { display: block; border-radius: 22px; background: var(--white); box-shadow: 0 0 0 1px rgba(20, 20, 19, .06), 0 12px 32px rgba(20, 20, 19, .14), 0 2px 6px rgba(20, 20, 19, .06); }
-.mb-mini {
-  width: 140px; padding: 8px 8px 12px; border: 0; font: inherit; text-align: left; cursor: pointer; color: var(--ink);
-}
+.mb-in { display: block; border-radius: 18px; background: var(--white); box-shadow: 0 0 0 1px rgba(20, 20, 19, .06), 0 12px 32px rgba(20, 20, 19, .14), 0 2px 6px rgba(20, 20, 19, .06); }
+.mb-mini { width: 140px; padding: 8px; border: 0; font: inherit; text-align: left; cursor: pointer; color: var(--ink); }
+.mb-stage.lv2.dragging .mb-mini { cursor: grabbing; }
 .mb-mini:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 .mb-thumb {
-  display: grid; place-content: center; height: 84px; border-radius: 15px;
+  display: grid; place-content: center; height: 84px; border-radius: 12px;
   font-family: var(--display); font-size: var(--t-22); font-weight: 600; letter-spacing: -.02em;
   background: radial-gradient(circle at 30% 25%, var(--white) 0, color-mix(in srgb, var(--c) 30%, var(--white)) 100%);
 }
 .mb-card.ph .mb-thumb { background: rgba(20, 20, 19, .03); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--c) 45%, transparent); color: var(--muted); font-weight: 400; }
-.mb-mt { display: block; margin-top: 8px; padding: 0 4px; font-size: var(--t-12); line-height: 1.3; }
+.mb-mt { display: block; margin: 8px 4px 4px; font-size: var(--t-12); line-height: 1.3; }
+
+/* Filler shapes: blank stand-ins for photos, notes, lists, chats and links. */
+.mk-img { display: block; height: 100px; border-radius: 12px; background: linear-gradient(135deg, hsl(var(--hue) 30% 80%), hsl(calc(var(--hue) + 50) 24% 62%)); }
+.k-image.fill .mb-mini { width: 120px; padding: 5px; }
+.k-image.fill .mk-img { height: 150px; }
+.mb-mini i { display: block; height: 6px; border-radius: 3px; background: rgba(20, 20, 19, .1); }
+.mk-note { display: grid; gap: 7px; padding: 6px 4px 4px; }
+.mk-note i:first-child { width: 55%; background: rgba(20, 20, 19, .2); }
+.mk-note i:nth-child(3) { width: 85%; }
+.mk-note i:last-child { width: 40%; }
+.k-list .mb-mini { width: 120px; }
+.mk-list { display: grid; gap: 8px; padding: 4px; }
+.mk-list i { position: relative; margin-left: 12px; }
+.mk-list i::before { content: ''; position: absolute; left: -12px; top: -1px; width: 8px; height: 8px; border-radius: 2px; background: color-mix(in srgb, var(--c) 40%, var(--white)); }
+.mk-list i:nth-child(2n) { width: 70%; }
+.k-chat .mb-mini { width: 170px; }
+.mk-chat { display: flex; gap: 8px; padding: 4px; }
+.mk-chat b { flex: none; width: 22px; height: 22px; border-radius: 50%; background: color-mix(in srgb, var(--c) 35%, var(--white)); }
+.mk-chat > span { flex: 1; display: grid; gap: 6px; padding: 9px 10px; border-radius: 12px 12px 12px 4px; background: rgba(20, 20, 19, .05); }
+.mk-chat > span i:last-child { width: 60%; }
+.k-link .mb-mini { width: 150px; }
+.mk-link { display: grid; gap: 7px; }
+.mk-link .mk-img { height: 70px; }
+.mk-link i:last-child { width: 50%; }
 
 .mb-card.on .mb-in {
   width: min(380px, calc(100vw - 96px)); padding: 22px 24px 22px;
@@ -97,14 +134,12 @@
 .bd-l .ic { width: 14px; height: 14px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .mb-pill, .mb-card, .mb-card.on .mb-in { animation: none; transition: none; }
+  .mb-pill, .mb-card, .mb-card.on .mb-in, .mb-float.out .mb-card { animation: none; transition: none; }
 }
 
 @media (max-width: 760px) {
   .mb-stage { height: 560px; border-radius: 22px; }
-  /* Narrow: the cards around the one in focus sit further up and down, clear of it. */
-  .mb-card:not(.on) { top: calc(50% + var(--y) * 120%); }
-  .mb-mini { width: 104px; }
-  .mb-thumb { height: 60px; }
+  .mb-mini { width: 110px; }
+  .mb-thumb { height: 64px; }
   .mb-card.on .mb-in { width: min(300px, calc(100vw - 80px)); }
 }

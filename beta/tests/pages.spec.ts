@@ -179,7 +179,40 @@ test.describe('Mind board', () => {
         await page.keyboard.press('Escape');
       }
     }
-    expect(seen.filter((t) => !t.startsWith('Inspiration')).sort()).toEqual(['Claude Design', 'Codex', 'Devin', 'Figma MCP', 'Figma Make', 'Gemini Gems', 'Lovable']);
+    expect(seen.filter((t) => !t.startsWith('Inspiration') && !t.startsWith('Filler')).sort()).toEqual(['Claude Design', 'Codex', 'Devin', 'Figma MCP', 'Figma Make', 'Gemini Gems', 'Lovable']);
     expect(seen.filter((t) => t.startsWith('Inspiration'))).toHaveLength(8);
+  });
+
+  test('each region has a field of stand-in cards to browse by drag and scroll', async ({ page }) => {
+    await open(page, '/board');
+    await page.locator('.mb-pill.isl', { hasText: 'Tools' }).click();
+    await page.locator('.mb-pill.reg:not(.gone)').first().click();
+    await expect(page.locator('.mb-card.fill')).toHaveCount(12);
+    await expect(page.locator('.mb-card.fill button').first()).toHaveAccessibleName(/Filler \d+, a stand-in card/);
+    const panx = () => page.locator('.mb-stage').evaluate((e) => parseFloat(getComputedStyle(e).getPropertyValue('--panx')));
+    expect(await panx()).toBe(0);
+    const st = (await page.locator('.mb-stage').boundingBox())!;
+    await page.mouse.move(st.x + 60, st.y + st.height - 40);
+    await page.mouse.wheel(200, 0);
+    await expect.poll(panx).toBeLessThan(-100);
+    // A drag pans without bringing anything forward.
+    const before = await panx();
+    await page.mouse.move(st.x + 60, st.y + st.height - 40);
+    await page.mouse.down();
+    await page.mouse.move(st.x + 260, st.y + st.height - 40, { steps: 6 });
+    await page.mouse.up();
+    await expect.poll(panx).toBeGreaterThan(before + 100);
+    await expect(page.locator('.mb-card.on .mb-t')).toHaveText('Figma MCP');
+  });
+
+  test('stepping out of a region folds its cards away before they go', async ({ page }) => {
+    await open(page, '/board');
+    await page.locator('.mb-pill.isl', { hasText: 'Tools' }).click();
+    await page.locator('.mb-pill.reg:not(.gone)').first().click();
+    await expect(page.locator('.mb-card.on')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.mb-float.out')).toHaveCount(1);
+    expect(await page.locator('.mb-float.out').evaluate((e) => (e as HTMLElement).inert)).toBe(true);
+    await expect(page.locator('.mb-float')).toHaveCount(0);
   });
 });

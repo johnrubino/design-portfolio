@@ -10,9 +10,12 @@ import { Icon } from './Icon';
  *   1. Select an island: the camera zooms in, and the island's regions get their
  *      own labels. The other islands fade back.
  *   2. Select a region: the dots dissolve and its items float as cards in
- *      depth. One sits in focus in the middle; select another to bring it forward.
+ *      depth, scattered wider than the stage. Drag or scroll to browse; far
+ *      cards move less, like looking into a room. One sits in focus in the
+ *      middle; select another to bring it forward.
  *
- * The breadcrumb at the top steps back out, and so does Escape.
+ * The breadcrumb at the top steps back out, and so does Escape. Stepping out
+ * of a region pulls the cards back in to the dots as the camera pulls away.
  *
  * The dots live on a canvas. Each frame writes the canvas and label positions
  * directly, not through React state, and the loop stops once nothing moves.
@@ -58,7 +61,7 @@ function build(vertical: boolean) {
   let x = 0;
   BOARD.groups.forEach((g, gi) => {
     const n = BOARD.items.filter((it) => it.group === g.id).length;
-    const R = 150 + n * 11;
+    const R = 150 + Math.sqrt(n) * 14;
     x += gi ? R + 90 : 0;
     const side = gi % 2 ? 46 : -20;
     islands.push(vertical ? { id: g.id, x: side * 1.6, y: x, R } : { id: g.id, x, y: side, R });
@@ -124,17 +127,50 @@ function build(vertical: boolean) {
   return { dots, shapes, islands };
 }
 
-/** Where the floating cards sit around the one in focus: x and y as a share of the stage, z as depth (0 near, 1 far). */
-const SLOTS = [
-  { x: -0.33, y: -0.26, z: 0.25 }, { x: 0.32, y: -0.24, z: 0.5 }, { x: -0.31, y: 0.27, z: 0.6 },
-  { x: 0.34, y: 0.26, z: 0.3 }, { x: 0.02, y: -0.38, z: 0.75 }, { x: -0.04, y: 0.39, z: 0.45 },
-];
+type Spot = { x: number; y: number; z: number };
+
+/** Scatter a region's cards on a sunflower spiral, the first in the middle. x and y are px at full size; z is depth (0 near, 1 far). */
+function scatter(n: number, seed: number): Spot[] {
+  const rand = rng(seed);
+  return Array.from({ length: n }, (_, i) => {
+    if (!i) return { x: 0, y: 0, z: 0 };
+    const r = 120 * Math.sqrt(i + 1.8), th = i * 2.39996 + rand() * 0.4;
+    let x = Math.cos(th) * r * 1.45 + (rand() - 0.5) * 40, y = Math.sin(th) * r * 0.9 + (rand() - 0.5) * 30;
+    const z = 0.15 + rand() * 0.7;
+    // Keep clear of the card in focus: as seen on screen (scaled by depth), nothing starts underneath it.
+    const s = 1 - z * 0.42, e = Math.hypot((x * s) / 290, (y * s) / 190);
+    if (e < 1) { x /= e; y /= e; }
+    return { x, y, z };
+  });
+}
+
+const OUT = 520;              // ms for the cards to fold back into the dots
+
+/** A small floating card. Filler cards are blank shapes of the kinds the board will hold. */
+function Mini({ it }: { it: BoardItem }) {
+  const hue = { '--hue': (parseInt(it.id.replace(/\D/g, '') || '0', 10) * 47) % 360 } as CSSProperties;
+  switch (it.filler ? it.kind : it.kind === 'tool' ? 'tool' : 'slot') {
+    case 'image': return <span className="mk-img" style={hue} />;
+    case 'note': return <span className="mk-note"><i /><i /><i /><i /></span>;
+    case 'list': return <span className="mk-list"><i /><i /><i /><i /><i /></span>;
+    case 'chat': return <span className="mk-chat"><b /><span><i /><i /></span></span>;
+    case 'link': return <span className="mk-link"><span className="mk-img" style={hue} /><i /><i /></span>;
+    default: return (
+      <>
+        <span className="mb-thumb">{it.placeholder ? '+' : initials(it.title)}</span>
+        <span className="mb-mt">{it.title}</span>
+      </>
+    );
+  }
+}
 
 export function Board() {
   const [vertical, setVertical] = useState(false);
   const world = useMemo(() => build(vertical), [vertical]);
   const [level, setLevel] = useState<Level>({ island: null, region: null });
   const [focus, setFocus] = useState<string | null>(null);
+  const [leaving, setLeaving] = useState<string | null>(null);
+  const outTimer = useRef(0);
 
   const stage = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -146,6 +182,9 @@ export function Board() {
   const frame = useRef(0);
   const back = useRef<string | null>(null);
   const moved = useRef(false);
+  const pan = useRef({ x: 0, y: 0, vx: 0, vy: 0, lim: { x: 0, y: 0 } });
+  const panFrame = useRef(0);
+  const drag = useRef<{ id: number; x: number; y: number; t: number; moved: boolean } | null>(null);
   const levelRef = useRef(level);
   levelRef.current = level;
 
@@ -284,26 +323,120 @@ export function Board() {
   const go = (lv: Level, from?: string) => {
     moved.current = true;
     back.current = from ?? null;
-    if (lv.region) setFocus(BOARD.items.find((it) => it.region === lv.region)?.id ?? null);
+    if (lv.region) {
+      setFocus(BOARD.items.find((it) => it.region === lv.region)?.id ?? null);
+      cancelAnimationFrame(panFrame.current);
+      Object.assign(pan.current, { x: 0, y: 0, vx: 0, vy: 0 });
+      applyPan();
+    }
+    // Leaving a region: keep its cards a moment longer, folding back into the dots.
+    if (level.region && lv.region !== level.region) {
+      clearTimeout(outTimer.current);
+      setLeaving(level.region);
+      outTimer.current = window.setTimeout(() => setLeaving(null), reduce() ? 0 : OUT);
+    }
     setLevel(lv);
   };
+  useEffect(() => () => clearTimeout(outTimer.current), []);
   const up = () => {
     if (level.region) go({ island: level.island, region: null }, `r:${level.region}`);
     else if (level.island) go({ island: null, region: null }, `i:${level.island}`);
   };
 
-  // Depth: the floating cards drift against the pointer, far ones least.
-  const onMove = (e: React.PointerEvent) => {
-    const st = stage.current;
-    if (!st || !level.region || reduce()) return;
-    const b = st.getBoundingClientRect();
-    st.style.setProperty('--px', (((e.clientX - b.left) / b.width) * 2 - 1).toFixed(3));
-    st.style.setProperty('--py', (((e.clientY - b.top) / b.height) * 2 - 1).toFixed(3));
+  // Browsing a region: the field of cards pans by drag, scroll and keyboard focus.
+  function applyPan() {
+    const st = stage.current, p = pan.current;
+    if (!st) return;
+    st.style.setProperty('--panx', p.x.toFixed(1));
+    st.style.setProperty('--pany', p.y.toFixed(1));
+  }
+  const clampPan = () => {
+    const p = pan.current;
+    p.x = Math.max(-p.lim.x, Math.min(p.lim.x, p.x));
+    p.y = Math.max(-p.lim.y, Math.min(p.lim.y, p.y));
+  };
+  /** Glide: inertia after a drag, or an eased move to a target. */
+  const glide = (to?: { x: number; y: number }) => {
+    cancelAnimationFrame(panFrame.current);
+    const p = pan.current;
+    if (reduce()) { if (to) { p.x = to.x; p.y = to.y; clampPan(); } applyPan(); return; }
+    const step = () => {
+      if (to) {
+        p.x += (to.x - p.x) * 0.14; p.y += (to.y - p.y) * 0.14;
+        if (Math.hypot(to.x - p.x, to.y - p.y) < 0.5) { p.x = to.x; p.y = to.y; clampPan(); applyPan(); return; }
+      } else {
+        p.x += p.vx; p.y += p.vy; p.vx *= 0.93; p.vy *= 0.93; clampPan();
+        if (Math.hypot(p.vx, p.vy) < 0.2) { applyPan(); return; }
+      }
+      applyPan();
+      panFrame.current = requestAnimationFrame(step);
+    };
+    panFrame.current = requestAnimationFrame(step);
   };
 
+  // Drag to browse. A press that moves less than 6px is still a click.
+  const onDown = (e: React.PointerEvent) => {
+    if (!level.region || e.button !== 0 || (e.target as Element).closest('.mb-crumbs, a')) return;
+    cancelAnimationFrame(panFrame.current);
+    drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), moved: false };
+  };
+  const onMove = (e: React.PointerEvent) => {
+    const st = stage.current;
+    if (!st || !level.region) return;
+    // Depth: the cards drift a little against the pointer, far ones least.
+    if (!reduce()) {
+      const b = st.getBoundingClientRect();
+      st.style.setProperty('--px', (((e.clientX - b.left) / b.width) * 2 - 1).toFixed(3));
+      st.style.setProperty('--py', (((e.clientY - b.top) / b.height) * 2 - 1).toFixed(3));
+    }
+    const d = drag.current;
+    if (!d || d.id !== e.pointerId) return;
+    const dx = e.clientX - d.x, dy = e.clientY - d.y;
+    if (!d.moved && Math.hypot(dx, dy) < 6) return;
+    if (!d.moved) { d.moved = true; st.setPointerCapture(e.pointerId); st.classList.add('dragging'); }
+    const now = performance.now(), dt = Math.max(1, now - d.t), p = pan.current;
+    p.x += dx; p.y += dy; clampPan();
+    const cap = (v: number) => Math.max(-30, Math.min(30, v));
+    p.vx = cap((dx / dt) * 16); p.vy = cap((dy / dt) * 16);
+    d.x = e.clientX; d.y = e.clientY; d.t = now;
+    applyPan();
+  };
+  const onUp = (e: React.PointerEvent) => {
+    const d = drag.current;
+    if (!d || d.id !== e.pointerId) return;
+    drag.current = null;
+    stage.current?.classList.remove('dragging');
+    if (d.moved) {
+      const stop = (ev: Event) => { ev.stopPropagation(); ev.preventDefault(); };
+      window.addEventListener('click', stop, { capture: true, once: true });
+      setTimeout(() => window.removeEventListener('click', stop, { capture: true }), 0);
+      glide();
+    }
+  };
+  // Scroll (wheel or trackpad) to browse, only while inside a region.
+  useEffect(() => {
+    const st = stage.current;
+    if (!st) return;
+    const onWheel = (e: WheelEvent) => {
+      if (!levelRef.current.region || e.ctrlKey) return;
+      e.preventDefault();
+      cancelAnimationFrame(panFrame.current);
+      const m = e.deltaMode === 1 ? 16 : 1, p = pan.current;
+      p.x -= e.deltaX * m; p.y -= e.deltaY * m; clampPan();
+      applyPan();
+    };
+    st.addEventListener('wheel', onWheel, { passive: false });
+    return () => st.removeEventListener('wheel', onWheel);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   const region = level.region ? BOARD.regions.find((r) => r.id === level.region)! : null;
-  const floating: BoardItem[] = region ? BOARD.items.filter((it) => it.region === region.id) : [];
-  const others = floating.filter((it) => it.id !== focus);
+  // The region whose cards are on the stage: the current one, or the one folding away.
+  const shownId = level.region ?? leaving;
+  const shown = shownId ? BOARD.regions.find((r) => r.id === shownId)! : null;
+  const floating: BoardItem[] = useMemo(() => (shownId ? BOARD.items.filter((it) => it.region === shownId) : []), [shownId]);
+  const spots = useMemo(() => scatter(floating.length, floating.length * 31 + (shownId?.length ?? 0) * 7 + BOARD.regions.findIndex((r) => r.id === shownId)), [floating, shownId]);
+  pan.current.lim = { x: Math.max(0, ...spots.map((s) => Math.abs(s.x))), y: Math.max(0, ...spots.map((s) => Math.abs(s.y))) };
+  const bringForward = (i: number) => glide({ x: -spots[i].x, y: -spots[i].y });
   const crumbs: { label: string; lv?: Level; from?: string }[] = [
     { label: 'All', lv: { island: null, region: null }, from: `i:${level.island}` },
     ...(level.island ? [{ label: groupOf(level.island).title, lv: { island: level.island, region: null }, from: `r:${level.region}` }] : []),
@@ -316,7 +449,7 @@ export function Board() {
       <div
         className={`mb-stage${level.island ? ' lv1' : ''}${level.region ? ' lv2' : ''}`}
         ref={stage}
-        onPointerMove={onMove}
+        onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
         onKeyDown={(e) => { if (e.key === 'Escape' && level.island) { e.preventDefault(); up(); } }}
       >
         <canvas className="mb-dots" ref={canvas} aria-hidden="true" />
@@ -369,17 +502,17 @@ export function Board() {
           );
         })}
 
-        {region && (
-          <div className="mb-float" role="group" aria-label={region.title}>
-            {floating.map((it) => {
+        {shown && (
+          <div className={`mb-float${level.region ? '' : ' out'}`} role="group" aria-label={shown.title} inert={!level.region}>
+            {floating.map((it, i) => {
               const on = it.id === focus;
-              const slot = on ? { x: 0, y: 0, z: 0 } : SLOTS[others.indexOf(it) % SLOTS.length];
+              const sp = spots[i];
               const g = groupOf(it.group);
               return (
                 <div
                   key={it.id}
-                  className={`mb-card l-${g.line}${on ? ' on' : ''}${it.placeholder ? ' ph' : ''}`}
-                  style={{ '--x': slot.x, '--y': slot.y, '--z': slot.z } as CSSProperties}
+                  className={`mb-card l-${g.line} k-${it.kind}${on ? ' on' : ''}${it.placeholder ? ' ph' : ''}${it.filler ? ' fill' : ''}`}
+                  style={{ '--fx': sp.x.toFixed(1), '--fy': sp.y.toFixed(1), '--z': sp.z.toFixed(3), '--d': i, zIndex: on ? 40 : Math.round((1 - sp.z) * 20) } as CSSProperties}
                 >
                   {on ? (
                     <article className="mb-in" aria-labelledby={`mb-t-${it.id}`}>
@@ -389,9 +522,14 @@ export function Board() {
                       {it.link && <a className="bd-l" href={it.link.href} target="_blank" rel="noopener">{it.link.text} <Icon id="arrow" /></a>}
                     </article>
                   ) : (
-                    <button type="button" className="mb-in mb-mini" onClick={() => { moved.current = true; setFocus(it.id); }}>
-                      <span className="mb-thumb" aria-hidden="true">{it.placeholder ? '+' : initials(it.title)}</span>
-                      <span className="mb-mt">{it.title}</span>
+                    <button
+                      type="button"
+                      className="mb-in mb-mini"
+                      aria-label={it.filler ? `${it.title}, a stand-in card` : undefined}
+                      onClick={() => { moved.current = true; setFocus(it.id); bringForward(i); }}
+                      onFocus={(e) => { if (e.target.matches(':focus-visible')) bringForward(i); }}
+                    >
+                      <Mini it={it} />
                     </button>
                   )}
                 </div>

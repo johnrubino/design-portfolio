@@ -27,8 +27,12 @@ export interface BoardRegion {
   placeholder?: boolean;
 }
 
+/** How an item looks as a small floating card. */
+export type BoardKind = 'tool' | 'image' | 'note' | 'list' | 'chat' | 'link';
+
 export interface BoardItem {
   id: string;
+  kind: BoardKind;
   title: string;
   group: BoardGroupId;
   region: string;
@@ -37,25 +41,52 @@ export interface BoardItem {
   link?: { text: string; href: string };
   /** An empty slot John hasn't filled yet. */
   placeholder?: boolean;
+  /** A stand-in so the board can be browsed before it's full. */
+  filler?: boolean;
 }
+
+/**
+ * FILLER: stand-in cards, a dozen per region, so the zoomed-in view can be
+ * browsed (dragged, scrolled, brought forward) before the board is full. They
+ * show only blank shapes, the kinds of card the board will hold, and no content.
+ * TODO(john): delete FILLER (or lower FILLER_PER_REGION) as real items arrive.
+ */
+const FILLER_PER_REGION = 12;
+const FILLER_KINDS: BoardKind[] = ['image', 'note', 'list', 'chat', 'link', 'image'];
+const REGIONS: BoardRegion[] = [
+  ...[1, 2, 3].map((n): BoardRegion => ({ id: `tools-${n}`, group: 'tools', title: `[Tools sub-group ${n} · to name]`, placeholder: true })),
+  ...[1, 2, 3].map((n): BoardRegion => ({ id: `inspiration-${n}`, group: 'inspiration', title: `[Inspiration sub-group ${n} · to name]`, placeholder: true })),
+];
+let fillerNo = 0;
+const FILLER: BoardItem[] = REGIONS.flatMap((r) => Array.from({ length: FILLER_PER_REGION }, (_, j): BoardItem => {
+  fillerNo++;
+  return {
+    id: `filler-${fillerNo}`,
+    kind: FILLER_KINDS[(j + fillerNo) % FILLER_KINDS.length],
+    title: `Filler ${fillerNo}`,
+    group: r.group,
+    region: r.id,
+    note: '[Filler · a stand-in so the board can be browsed. Replace or delete.]',
+    placeholder: true,
+    filler: true,
+  };
+}));
 
 export const BOARD = {
   // TODO(john): the intro under the page title.
   intro: '[Placeholder · John to write a line on what this board is]',
-  hint: 'Select an island to zoom in. Escape steps back out.',
+  hint: 'Select an island to zoom in. Inside, drag or scroll to browse. Escape steps back out.',
   groups: [
     { id: 'tools', title: 'Tools', line: 'ppr' },
     { id: 'inspiration', title: 'Inspiration', line: 'labs' },
   ] as { id: BoardGroupId; title: string; line: LineId }[],
   // TODO(john): name these.
-  regions: [
-    ...[1, 2, 3].map((n): BoardRegion => ({ id: `tools-${n}`, group: 'tools', title: `[Tools sub-group ${n} · to name]`, placeholder: true })),
-    ...[1, 2, 3].map((n): BoardRegion => ({ id: `inspiration-${n}`, group: 'inspiration', title: `[Inspiration sub-group ${n} · to name]`, placeholder: true })),
-  ],
+  regions: REGIONS,
   items: [
     ...HOW_I_AI.tools.map((t, i): BoardItem => ({
       id: t.text.toLowerCase().replace(/\W+/g, '-'),
       title: t.text,
+      kind: 'tool',
       group: 'tools',
       region: `tools-${(i % 3) + 1}`,
       note: '[Placeholder · John to write why this one stays in the stack]',
@@ -64,10 +95,12 @@ export const BOARD = {
     ...Array.from({ length: 8 }, (_, i): BoardItem => ({
       id: `inspiration-${i + 1}`,
       title: `Inspiration ${i + 1}`,
+      kind: 'image',
       group: 'inspiration',
       region: `inspiration-${(i % 3) + 1}`,
       note: '[Placeholder · John to add: what it is, why it stays with you, and a link]',
       placeholder: true,
     })),
+    ...FILLER,
   ],
 };
