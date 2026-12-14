@@ -1,0 +1,82 @@
+/* Mind board: a honeycomb of bubbles (after the Apple Watch app grid). See Board.tsx. */
+
+.ph-inline { color: var(--name); }
+
+.bd { margin-top: 28px; }
+.bd-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 12px; }
+.bd-hint { font-size: var(--t-12); color: var(--muted); }
+
+/* Segmented control: a soft grey track; the chosen option raised in white. */
+.seg { display: inline-flex; gap: 2px; padding: 4px; border-radius: 999px; background: rgba(20, 20, 19, .05); box-shadow: inset 0 1px 2px rgba(20, 20, 19, .05); }
+.seg button {
+  border: 0; background: none; padding: 7px 16px; border-radius: 999px; cursor: pointer;
+  font: inherit; font-size: var(--t-16); color: var(--body); transition: color .2s, background-color .2s, box-shadow .2s;
+}
+.seg button:hover { color: var(--ink); background: rgba(255, 255, 255, .7); }
+.seg button[aria-pressed="true"] { color: var(--ink); font-weight: 500; background: var(--white); box-shadow: 0 0 0 1px rgba(20, 20, 19, .06), 0 1px 3px rgba(20, 20, 19, .1); }
+
+/* The stage: a recessed tray with a faint dot grid. The world sits at its centre. */
+.bd-stage {
+  position: relative; height: 580px; overflow: hidden; border-radius: 28px; cursor: grab;
+  touch-action: none; user-select: none; -webkit-user-select: none;
+  background: radial-gradient(circle at 1px 1px, rgba(20, 20, 19, .09) 1px, transparent 0) 0 0 / 22px 22px, var(--tray);
+  box-shadow: var(--tray-in);
+}
+.bd-stage.dragging { cursor: grabbing; }
+.bd-stage:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+/* The lens: blurs and pulls back when you dive into a bubble. */
+.bd-lens { position: absolute; inset: 0; transition: transform .5s var(--ease-out), filter .5s var(--ease-out), opacity .5s; }
+.bd-stage.deep .bd-lens { transform: scale(1.12); filter: blur(8px); opacity: .45; }
+.bd-world { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
+
+/* A bubble. --s is its fisheye scale, set every frame. */
+.bb {
+  --s: 1;
+  position: absolute; width: 120px; height: 120px; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
+  display: grid; place-content: center; justify-items: center; gap: 2px; text-align: center;
+  font: inherit; color: var(--ink);
+  background: radial-gradient(circle at 32% 26%, var(--white) 0, color-mix(in srgb, var(--c) 24%, var(--white)) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 0 0 1px rgba(20, 20, 19, .07), 0 4px 12px rgba(20, 20, 19, .10);
+  transform: translate(-50%, -50%) scale(var(--s));
+  opacity: calc(var(--s) * 1.6 - .5);
+  transition: box-shadow .2s, opacity .35s;
+}
+.bb:hover { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 0 0 1px rgba(20, 20, 19, .1), 0 8px 20px rgba(20, 20, 19, .16); }
+.bb:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+.bb-m { font-family: var(--display); font-size: var(--t-22); font-weight: 600; letter-spacing: -.02em; line-height: 1; }
+.bb-t { max-width: 96px; font-size: var(--t-12); line-height: 1.15; color: var(--body); }
+/* Empty slots John hasn't filled: dashed, paler. */
+.bb.ph { background: rgba(255, 255, 255, .55); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--c) 55%, transparent); border: 1.5px dashed transparent; }
+.bb.ph .bb-m { color: var(--muted); font-weight: 400; }
+/* Filtered out: shrink back and step aside. */
+.bb.off { opacity: .12; pointer-events: none; }
+/* The bubble you dove into hides while its card is open. */
+.bb.src { visibility: hidden; }
+
+/* The card a bubble grows into. */
+.bd-card {
+  position: absolute; left: 50%; top: 50%; z-index: 2; width: min(440px, calc(100% - 32px)); padding: 24px 24px 22px;
+  translate: -50% -50%; border-radius: 28px; transform-origin: center;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 22%, var(--white)) 0, var(--white) 110px);
+  box-shadow: 0 0 0 1px rgba(20, 20, 19, .06), 0 24px 48px rgba(20, 20, 19, .18), 0 4px 10px rgba(20, 20, 19, .08);
+  cursor: auto;
+}
+.bd-card > :not(.bd-close) { animation: bd-in .35s .18s var(--ease-out) both; }
+@keyframes bd-in { from { opacity: 0; transform: translateY(6px); } }
+.bd-close { position: absolute; top: 16px; right: 16px; width: 36px; height: 36px; }
+.bd-close .ic { width: 16px; height: 16px; }
+.bd-k { font-family: var(--mono); font-size: var(--t-12); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.bd-t { font-family: var(--display); font-size: var(--t-22); font-weight: 600; letter-spacing: -.015em; line-height: 1.2; margin-top: 10px; padding-right: 44px; color: var(--ink); }
+.bd-n { font-size: var(--t-16); line-height: 1.5; color: var(--body); margin-top: 10px; }
+.bd-card.ph .bd-n, .bd-card .bd-n:has(+ .bd-l) { color: var(--body); }
+.bd-l { display: inline-flex; align-items: center; gap: 6px; margin-top: 16px; font-size: var(--t-16); color: var(--ink); text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--fowa) 70%, transparent); text-decoration-thickness: 2px; text-underline-offset: 5px; }
+.bd-l .ic { width: 14px; height: 14px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .bd-lens, .bb { transition: none; }
+  .bd-card > * { animation: none; }
+}
+
+@media (max-width: 760px) {
+  .bd-stage { height: 480px; border-radius: 22px; }
+}

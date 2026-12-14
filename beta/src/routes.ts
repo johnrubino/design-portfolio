@@ -2,7 +2,7 @@
  * The site's pages. Each is prerendered to its own HTML file
  * (scripts/prerender.mjs) and the sidebar links them in this order.
  */
-export type RouteId = 'home' | 'labs' | 'about' | 'writing' | 'resume';
+export type RouteId = 'home' | 'labs' | 'about' | 'writing' | 'board' | 'resume';
 
 export interface Route {
   id: RouteId;
@@ -18,6 +18,7 @@ export const ROUTES: Route[] = [
   { id: 'labs', label: 'Labs', path: '/labs', file: 'labs.html' },
   { id: 'about', label: 'About', path: '/about', file: 'about.html' },
   { id: 'writing', label: 'Writing', path: '/writing', file: 'writing.html' },
+  { id: 'board', label: 'Mind board', path: '/board', file: 'board.html' },
   { id: 'resume', label: 'Resume', path: '/resume', file: 'resume.html' },
 ];
 

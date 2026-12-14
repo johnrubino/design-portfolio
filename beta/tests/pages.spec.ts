@@ -7,6 +7,7 @@ const PAGES = [
   { path: '/labs', label: 'Labs', title: 'Labs · John Rubino, product designer' },
   { path: '/about', label: 'About', title: 'About · John Rubino, product designer' },
   { path: '/writing', label: 'Writing', title: 'Writing · John Rubino, product designer' },
+  { path: '/board', label: 'Mind board', title: 'Mind board · John Rubino, product designer' },
   { path: '/resume', label: 'Resume', title: 'Resume · John Rubino, product designer' },
 ];
 
@@ -109,5 +110,51 @@ test.describe('page content', () => {
     const res = await page.request.get('/john-rubino-resume.pdf');
     expect(res.status()).toBe(200);
     await expect(page.locator('.role h3')).toHaveText(['BNY Pershing', 'Colllective Design', 'Purple Panda Rentals']);
+  });
+});
+
+test.describe('Mind board', () => {
+  test('a honeycomb of bubbles: tools from the essays, inspiration as empty slots', async ({ page }) => {
+    await open(page, '/board');
+    const tools = page.locator('.bb:not(.ph) .bb-t');
+    await expect(tools).toHaveText(['Figma MCP', 'Figma Make', 'Codex', 'Devin', 'Claude Design', 'Lovable', 'Gemini Gems']);
+    await expect(page.locator('.bb.ph')).toHaveCount(8);
+    // Fisheye: the middle bubble is full size; the outer ring is smaller.
+    const s = (i: number) => page.locator('.bb').nth(i).evaluate((e) => parseFloat(getComputedStyle(e).getPropertyValue('--s')));
+    expect(await s(0)).toBeCloseTo(1, 2);
+    expect(await s(14)).toBeLessThan(0.9);
+  });
+
+  test('dragging pans the board; a short press still opens a bubble', async ({ page }) => {
+    await open(page, '/board');
+    const st = (await page.locator('.bd-stage').boundingBox())!;
+    const before = await page.locator('.bd-world').evaluate((e) => e.style.transform);
+    await page.mouse.move(st.x + st.width / 2, st.y + st.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(st.x + st.width / 2 - 120, st.y + st.height / 2, { steps: 6 });
+    await page.mouse.up();
+    await expect(page.locator('.bd-card')).toHaveCount(0);
+    expect(await page.locator('.bd-world').evaluate((e) => e.style.transform)).not.toBe(before);
+  });
+
+  test('selecting a bubble dives into it: a card with the details, closed by Escape', async ({ page }) => {
+    await open(page, '/board');
+    await page.locator('.bb', { hasText: 'Codex' }).click();
+    const card = page.getByRole('dialog', { name: 'Codex' });
+    await expect(card).toBeVisible();
+    await expect(card.locator('.bd-k')).toHaveText('Tools');
+    await expect(card.locator('a.bd-l')).toHaveAttribute('href', /substack\.com/);
+    await expect(card.locator('.bd-close')).toBeFocused();
+    await expect(page.locator('.bd-stage')).toHaveClass(/deep/);
+    await page.keyboard.press('Escape');
+    await expect(card).toHaveCount(0);
+    await expect(page.locator('.bb', { hasText: 'Codex' })).toBeFocused();
+  });
+
+  test('filters dim the other group', async ({ page }) => {
+    await open(page, '/board');
+    await page.getByRole('button', { name: 'Tools', exact: true }).click();
+    await expect(page.locator('.bb.ph.off')).toHaveCount(8);
+    await expect(page.locator('.bb:not(.ph).off')).toHaveCount(0);
   });
 });

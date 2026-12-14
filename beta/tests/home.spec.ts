@@ -24,8 +24,8 @@ test.describe('site bar', () => {
     await open(page);
     await expect(page.locator('nav.side, .side-tray, .strip, .paper, .leaf, .corner')).toHaveCount(0);
     const nav = page.locator('header.bar nav[aria-label="Site"] a');
-    await expect(nav).toHaveText(['Home', 'Labs', 'About', 'Writing', 'Resume']);
-    expect(await nav.evaluateAll((els) => els.map((e) => e.getAttribute('href')))).toEqual(['/', '/labs', '/about', '/writing', '/resume']);
+    await expect(nav).toHaveText(['Home', 'Labs', 'About', 'Writing', 'Mind board', 'Resume']);
+    expect(await nav.evaluateAll((els) => els.map((e) => e.getAttribute('href')))).toEqual(['/', '/labs', '/about', '/writing', '/board', '/resume']);
     await expect(page.locator('header.bar a[aria-current="page"]')).toHaveText('Home');
     await expect(page.locator('header.bar .bar-me')).toHaveAttribute('href', '/');
     await expect(page.locator('header.bar .bar-pic img')).toHaveCount(1);
