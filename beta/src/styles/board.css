@@ -95,30 +95,6 @@
 .mb-card.ph .mb-thumb { background: rgba(20, 20, 19, .03); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--c) 45%, transparent); color: var(--muted); font-weight: 400; }
 .mb-mt { display: block; margin: 8px 4px 4px; font-size: var(--t-12); line-height: 1.3; }
 
-/* Filler shapes: blank stand-ins for photos, notes, lists, chats and links. */
-.mk-img { display: block; height: 100px; border-radius: 12px; background: linear-gradient(135deg, hsl(var(--hue) 30% 80%), hsl(calc(var(--hue) + 50) 24% 62%)); }
-.k-image.fill .mb-mini { width: 120px; padding: 5px; }
-.k-image.fill .mk-img { height: 150px; }
-.mb-mini i { display: block; height: 6px; border-radius: 3px; background: rgba(20, 20, 19, .1); }
-.mk-note { display: grid; gap: 7px; padding: 6px 4px 4px; }
-.mk-note i:first-child { width: 55%; background: rgba(20, 20, 19, .2); }
-.mk-note i:nth-child(3) { width: 85%; }
-.mk-note i:last-child { width: 40%; }
-.k-list .mb-mini { width: 120px; }
-.mk-list { display: grid; gap: 8px; padding: 4px; }
-.mk-list i { position: relative; margin-left: 12px; }
-.mk-list i::before { content: ''; position: absolute; left: -12px; top: -1px; width: 8px; height: 8px; border-radius: 2px; background: color-mix(in srgb, var(--c) 40%, var(--white)); }
-.mk-list i:nth-child(2n) { width: 70%; }
-.k-chat .mb-mini { width: 170px; }
-.mk-chat { display: flex; gap: 8px; padding: 4px; }
-.mk-chat b { flex: none; width: 22px; height: 22px; border-radius: 50%; background: color-mix(in srgb, var(--c) 35%, var(--white)); }
-.mk-chat > span { flex: 1; display: grid; gap: 6px; padding: 9px 10px; border-radius: 12px 12px 12px 4px; background: rgba(20, 20, 19, .05); }
-.mk-chat > span i:last-child { width: 60%; }
-.k-link .mb-mini { width: 150px; }
-.mk-link { display: grid; gap: 7px; }
-.mk-link .mk-img { height: 70px; }
-.mk-link i:last-child { width: 50%; }
-
 .mb-card.on .mb-in {
   width: min(380px, calc(100vw - 96px)); padding: 22px 24px 22px;
   background: linear-gradient(180deg, color-mix(in srgb, var(--c) 20%, var(--white)) 0, var(--white) 100px);
@@ -128,6 +104,10 @@
 
 .bd-k { font-family: var(--mono); font-size: var(--t-12); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
 .bd-t { font-family: var(--display); font-size: var(--t-22); font-weight: 600; letter-spacing: -.015em; line-height: 1.2; margin-top: 8px; color: var(--ink); }
+.bd-a { font-size: var(--t-16); line-height: 1.5; color: var(--ink); margin-top: 10px; }
+.bd-a + .bd-n { margin-top: 8px; color: var(--name); }
+.bd-s { font-size: var(--t-12); color: var(--muted); margin-top: 14px; }
+.mb-md { display: block; margin: -2px 4px 4px; font-size: var(--t-12); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bd-n { font-size: var(--t-16); line-height: 1.5; color: var(--body); margin-top: 10px; }
 .bd-l { display: inline-flex; align-items: center; gap: 6px; margin-top: 16px; font-size: var(--t-16); color: var(--ink); text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--fowa) 70%, transparent); text-decoration-thickness: 2px; text-underline-offset: 5px; }
 .bd-l .ic { width: 14px; height: 14px; }
