@@ -14,6 +14,8 @@
 }
 .creature-bob { position: relative; --lx: 0; --ly: 0; }
 .creature { display: block; width: 100%; height: auto; overflow: visible; }
+.creature-live { display: block; width: 100%; aspect-ratio: 1; }
+.creature-live canvas { display: block; width: 100% !important; height: 100% !important; }
 .stage-note { margin-top: 8px; font-size: var(--t-12); letter-spacing: .04em; text-transform: uppercase; color: var(--muted); text-align: center; }
 
 /* Waiting and answering share a quiet float. The reply is the light inside him. */

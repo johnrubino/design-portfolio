@@ -1,14 +1,32 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ComponentType } from 'react';
 
 export type Mood = 'idle' | 'listen' | 'think' | 'talk';
 
 /**
- * The brand creature, drawn as vectors so the eyes and the warm light inside
- * can move on their own. The body is a translucent pebble, so the light reads
- * as something you can see through him. Look direction comes from --lx and
- * --ly on a parent.
+ * The creature on the sandbox stage. In the browser he is a live glass pebble.
+ * The vector drawing stays for the first paint, for reduced motion, and when
+ * WebGL is missing. Look direction comes from --lx and --ly on a parent.
  */
 export function Creature({ mood }: { mood: Mood }) {
+  const [Glass, setGlass] = useState<ComponentType<{ mood: Mood }> | null>(null);
+
+  useEffect(() => {
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const probe = document.createElement('canvas');
+    const gl = probe.getContext('webgl2') || probe.getContext('webgl');
+    if (reduce || !gl) return;
+    let gone = false;
+    import('./CreatureGlass').then((mod) => {
+      if (!gone) setGlass(() => mod.CreatureGlass);
+    }).catch(() => {});
+    return () => { gone = true; };
+  }, []);
+
+  if (Glass) return <Glass mood={mood} />;
+  return <CreatureStill mood={mood} />;
+}
+
+function CreatureStill({ mood }: { mood: Mood }) {
   const [blink, setBlink] = useState(false);
 
   useEffect(() => {
