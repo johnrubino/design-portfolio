@@ -155,23 +155,15 @@ function scatter(n: number, seed: number): Spot[] {
 
 const OUT = 820;              // ms the cards stay on the stage while they shrink away
 
-/** A small floating card. Filler cards are blank shapes of the kinds the board will hold. */
+/** A small floating card. */
 function Mini({ it }: { it: BoardItem }) {
-  const hue = { '--hue': (parseInt(it.id.replace(/\D/g, '') || '0', 10) * 47) % 360 } as CSSProperties;
-  switch (it.filler ? it.kind : it.kind === 'tool' ? 'tool' : 'slot') {
-    case 'image': return <span className="mk-img" style={hue} />;
-    case 'note': return <span className="mk-note"><i /><i /><i /><i /></span>;
-    case 'list': return <span className="mk-list"><i /><i /><i /><i /><i /></span>;
-    case 'chat': return <span className="mk-chat"><b /><span><i /><i /></span></span>;
-    case 'link': return <span className="mk-link"><span className="mk-img" style={hue} /><i /><i /></span>;
-    default: return (
-      <>
-        <span className="mb-thumb">{it.placeholder ? '+' : initials(it.title)}</span>
-        <span className="mb-mt">{it.title}</span>
-        {it.kind === 'link' && it.link && <span className="mb-md">{new URL(it.link.href).hostname.replace(/^www\./, '')}</span>}
-      </>
-    );
-  }
+  return (
+    <>
+      <span className="mb-thumb">{it.placeholder ? '+' : initials(it.title)}</span>
+      <span className="mb-mt">{it.title}</span>
+      {it.kind === 'link' && it.link && <span className="mb-md">{new URL(it.link.href).hostname.replace(/^www\./, '')}</span>}
+    </>
+  );
 }
 
 export function Board() {
@@ -752,7 +744,7 @@ export function Board() {
                 <div
                   key={it.id}
                   data-id={it.id}
-                  className={`mb-card l-${g.line} k-${it.kind}${on ? ' on' : ''}${it.placeholder ? ' ph' : ''}${it.filler ? ' fill' : ''}`}
+                  className={`mb-card l-${g.line} k-${it.kind}${on ? ' on' : ''}${it.placeholder ? ' ph' : ''}`}
                   style={{ '--fx': sp.x.toFixed(1), '--fy': sp.y.toFixed(1), '--z': sp.z.toFixed(3), '--d': i, zIndex: on ? 40 : Math.round((1 - sp.z) * 20) } as CSSProperties}
                 >
                   {on ? (
@@ -768,7 +760,6 @@ export function Board() {
                     <button
                       type="button"
                       className="mb-in mb-mini"
-                      aria-label={it.filler ? `${it.title}, a stand-in card` : undefined}
                       onClick={() => open(it.id, i)}
                       onFocus={(e) => { if (e.target.matches(':focus-visible')) bringForward(i); }}
                     >

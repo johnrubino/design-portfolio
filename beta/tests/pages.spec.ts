@@ -177,8 +177,8 @@ test.describe('Mind board', () => {
       expect(n).toBe(3);
       for (let i = 0; i < n; i++) {
         await page.locator('.mb-pill.reg:not(.gone)').nth(i).click();
-        await expect(page.locator('.mb-card')).toHaveCount(12);   // real items, topped up with stand-ins
-        seen[island].push(...(await page.locator('.mb-card .mb-t, .mb-card .mb-mt').allTextContents()).filter((t) => !t.startsWith('Filler')));
+        expect(await page.locator('.mb-card').count()).toBeGreaterThan(0);
+        seen[island].push(...await page.locator('.mb-card .mb-t, .mb-card .mb-mt').allTextContents());
         await page.keyboard.press('Escape');
       }
     }
@@ -205,19 +205,22 @@ test.describe('Mind board', () => {
     await expect(on.locator('.bd-s')).toHaveText('UX Design Weekly #583 · Apr 13, 2026');
   });
 
-  test('each region has a field of stand-in cards to browse by drag and scroll', async ({ page }) => {
+  test('each region is a field of real cards, with no stand-ins, to browse by drag and scroll', async ({ page }) => {
     await open(page, '/board');
     await page.locator('.mb-pill.isl', { hasText: 'Tools' }).click();
     await page.locator('.mb-pill.reg:not(.gone)').first().click();
-    await expect(page.locator('.mb-card')).toHaveCount(12);
-    expect(await page.locator('.mb-card.fill').count()).toBeGreaterThan(0);
-    await expect(page.locator('.mb-card.fill button').first()).toHaveAccessibleName(/Filler \d+, a stand-in card/);
+    expect(await page.locator('.mb-card').count()).toBeGreaterThan(2);
+    await expect(page.locator('.mb-card .mb-mt', { hasText: /Filler/ })).toHaveCount(0);
     const panx = () => page.locator('.mb-stage').evaluate((e) => parseFloat(getComputedStyle(e).getPropertyValue('--panx')));
     expect(await panx()).toBe(0);
     const st = (await page.locator('.mb-stage').boundingBox())!;
+    // Scroll toward the next card along, wherever it sits.
+    const next = page.locator('.mb-card:not(.on)').first();
+    const fx = parseFloat((await next.evaluate((e) => getComputedStyle(e).getPropertyValue('--fx'))));
+    const fy = parseFloat((await next.evaluate((e) => getComputedStyle(e).getPropertyValue('--fy'))));
     await page.mouse.move(st.x + 60, st.y + st.height - 40);
-    await page.mouse.wheel(260, 0);
-    await expect.poll(panx).toBeLessThan(-60);
+    await page.mouse.wheel(fx, fy);
+    await expect.poll(async () => panx()).not.toBe(0);
     // Browsing opens whichever card comes nearest the middle, then eases it there. No click needed.
     await expect(page.locator('.mb-card.on .mb-t')).not.toHaveText('Figma MCP');
     const centred = async () => {
@@ -227,9 +230,12 @@ test.describe('Mind board', () => {
     await expect.poll(centred, { timeout: 4000 }).toBeLessThan(18); // the pointer parallax nudges it a few px
     // A drag browses the same way.
     const before = await page.locator('.mb-card.on .mb-t').textContent();
-    await page.mouse.move(st.x + 60, st.y + st.height - 40);
+    // Grab another card and pull it to the middle.
+    const other = (await page.locator('.mb-card:not(.on)').first().boundingBox())!;
+    const ox = other.x + other.width / 2, oy = other.y + other.height / 2;
+    await page.mouse.move(ox, oy);
     await page.mouse.down();
-    await page.mouse.move(st.x + 360, st.y + st.height - 40, { steps: 8 });
+    await page.mouse.move(st.x + st.width / 2, st.y + st.height / 2, { steps: 8 });
     await page.mouse.up();
     await expect(page.locator('.mb-card.on .mb-t')).not.toHaveText(before!);
     await expect.poll(centred, { timeout: 4000 }).toBeLessThan(18); // the pointer parallax nudges it a few px

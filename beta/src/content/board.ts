@@ -29,7 +29,7 @@ export interface BoardRegion {
 }
 
 /** How an item looks as a small floating card. */
-export type BoardKind = 'tool' | 'image' | 'note' | 'list' | 'chat' | 'link';
+export type BoardKind = 'tool' | 'link';
 
 export interface BoardItem {
   id: string;
@@ -46,8 +46,6 @@ export interface BoardItem {
   source?: string;
   /** An empty slot John hasn't filled yet. */
   placeholder?: boolean;
-  /** A stand-in so the board can be browsed before it's full. */
-  filler?: boolean;
 }
 
 const GROUPS: { id: BoardGroupId; title: string; line: LineId }[] = [
@@ -90,37 +88,11 @@ const REAL: BoardItem[] = [
   ...RESOURCE_PORTFOLIOS.map(fromResource('portfolios')),
 ];
 
-/**
- * FILLER: blank stand-in cards that top each region up to a dozen, so the
- * zoomed-in view can be browsed before the board is full. They show only
- * blank shapes and no content, and they thin out on their own as real items
- * are added. TODO(john): set REGION_SIZE to 0 to drop them.
- */
-const REGION_SIZE = 12;
-const FILLER_KINDS: BoardKind[] = ['image', 'note', 'list', 'chat', 'link', 'image'];
-let fillerNo = 0;
-const FILLER: BoardItem[] = REGIONS.flatMap((r) => {
-  const real = REAL.filter((it) => it.region === r.id).length;
-  return Array.from({ length: Math.max(0, REGION_SIZE - real) }, (_, j): BoardItem => {
-    fillerNo++;
-    return {
-      id: `filler-${fillerNo}`,
-      kind: FILLER_KINDS[(j + fillerNo) % FILLER_KINDS.length],
-      title: `Filler ${fillerNo}`,
-      group: r.group,
-      region: r.id,
-      note: '[Filler · a stand-in so the board can be browsed. Replace or delete.]',
-      placeholder: true,
-      filler: true,
-    };
-  });
-});
-
 export const BOARD = {
   // TODO(john): the intro under the page title.
   intro: '[Placeholder · John to write a line on what this board is]',
   hint: 'Select an island or pinch to zoom in. Drag or scroll to move around. Escape steps back out.',
   groups: GROUPS,
   regions: REGIONS,
-  items: [...REAL, ...FILLER],
+  items: REAL,
 };
