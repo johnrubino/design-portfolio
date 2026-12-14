@@ -75,7 +75,7 @@ const FILLER: BoardItem[] = REGIONS.flatMap((r) => Array.from({ length: FILLER_P
 export const BOARD = {
   // TODO(john): the intro under the page title.
   intro: '[Placeholder · John to write a line on what this board is]',
-  hint: 'Select an island to zoom in. Inside, drag or scroll to browse. Escape steps back out.',
+  hint: 'Select an island or pinch to zoom in. Drag or scroll to move around. Escape steps back out.',
   groups: [
     { id: 'tools', title: 'Tools', line: 'ppr' },
     { id: 'inspiration', title: 'Inspiration', line: 'labs' },

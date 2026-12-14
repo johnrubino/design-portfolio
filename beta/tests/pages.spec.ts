@@ -215,4 +215,28 @@ test.describe('Mind board', () => {
     expect(await page.locator('.mb-float.out').evaluate((e) => (e as HTMLElement).inert)).toBe(true);
     await expect(page.locator('.mb-float')).toHaveCount(0);
   });
+
+  test('trackpad: scroll moves the map, pinch zooms, and pinching in and out changes level', async ({ page }) => {
+    await open(page, '/board');
+    await page.waitForTimeout(1900);
+    const st = (await page.locator('.mb-stage').boundingBox())!;
+    const pill = page.locator('.mb-pill.isl', { hasText: 'Tools' });
+    const at = async () => (await pill.boundingBox())!;
+    // A pinch arrives as a wheel event with ctrlKey set.
+    const wheel = (x: number, y: number, dx: number, dy: number, ctrl = false) => page.locator('.mb-stage').evaluate(
+      (el, a) => el.dispatchEvent(new WheelEvent('wheel', { clientX: a.x, clientY: a.y, deltaX: a.dx, deltaY: a.dy, ctrlKey: a.ctrl, bubbles: true, cancelable: true })),
+      { x, y, dx, dy, ctrl },
+    );
+    const a = await at();
+    await wheel(st.x + st.width / 2, st.y + st.height / 2, 80, 0);
+    await expect.poll(async () => (await at()).x).toBeLessThan(a.x - 40);
+    // Pinch in over the Tools island until it opens.
+    const b = await at();
+    for (let i = 0; i < 20; i++) { await wheel(b.x + b.width / 2, b.y + b.height / 2 + 30, 0, -12, true); await page.waitForTimeout(16); }
+    await expect(page.locator('.mb-crumbs [aria-current="location"]')).toHaveText('Tools');
+    await page.waitForTimeout(950);
+    // Pinch out to step back up.
+    for (let i = 0; i < 16; i++) { await wheel(st.x + st.width / 2, st.y + st.height / 2, 0, 12, true); await page.waitForTimeout(16); }
+    await expect(page.locator('.mb-crumbs [aria-current="location"]')).toHaveText('All');
+  });
 });

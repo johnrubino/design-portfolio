@@ -56,8 +56,10 @@
    is (position + pan) x its scale, so far cards are smaller and move less. */
 @property --s { syntax: '<number>'; inherits: false; initial-value: 1; }
 .mb-stage { --panx: 0; --pany: 0; }
-.mb-stage.lv2 { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
-.mb-stage.lv2.dragging { cursor: grabbing; }
+/* The map can be dragged at every level; inside a region it takes touch drags too. */
+.mb-stage { cursor: grab; user-select: none; -webkit-user-select: none; }
+.mb-stage.dragging, .mb-stage.dragging * { cursor: grabbing; }
+.mb-stage.lv2 { touch-action: none; }
 .mb-float { position: absolute; inset: 0; pointer-events: none; }
 .mb-card {
   --fx: 0; --fy: 0; --z: 0; --d: 0;

@@ -14,6 +14,10 @@ import { Icon } from './Icon';
  *      cards move less, like looking into a room. One sits in focus in the
  *      middle; select another to bring it forward.
  *
+ * The map also moves like a map: drag or two-finger scroll to move around,
+ * pinch (or ctrl + scroll) to zoom about the pointer. Pinching far enough into
+ * an island or region enters it; pinching out steps back up a level.
+ *
  * The breadcrumb at the top steps back out, and so does Escape. Stepping out
  * of a region pulls the cards back in to the dots as the camera pulls away.
  *
@@ -31,6 +35,8 @@ const GAP = 13;               // the crack between regions
 const SEAM = 4.5;             // the finer crack between cells of one region
 const GATHER = 1700;          // ms for the scatter to gather into islands
 const ZOOM = 820;             // ms for a camera move
+const DIVE = 1.8;             // pinch to this many times the level's framing to go in a level
+const RISE = 0.72;            // ...or out to this share of it to go up one
 
 /** A seeded random, so the islands are the same shape on every visit. */
 function rng(seed: number) {
@@ -376,13 +382,25 @@ export function Board() {
 
   // Drag to browse. A press that moves less than 6px is still a click.
   const onDown = (e: React.PointerEvent) => {
-    if (!level.region || e.button !== 0 || (e.target as Element).closest('.mb-crumbs, a')) return;
+    if (e.button !== 0 || (e.target as Element).closest('.mb-crumbs, a')) return;
     cancelAnimationFrame(panFrame.current);
     drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), moved: false };
   };
   const onMove = (e: React.PointerEvent) => {
     const st = stage.current;
-    if (!st || !level.region) return;
+    if (!st) return;
+    if (!level.region) {
+      // On the map, a drag moves the camera.
+      const d = drag.current;
+      if (!d || d.id !== e.pointerId) return;
+      const dx = e.clientX - d.x, dy = e.clientY - d.y;
+      if (!d.moved && Math.hypot(dx, dy) < 6) return;
+      if (!d.moved) { d.moved = true; st.setPointerCapture(e.pointerId); st.classList.add('dragging'); }
+      const c = cam.current.now;
+      moveCam({ x: c.x - dx / c.k, y: c.y - dy / c.k, k: c.k });
+      d.x = e.clientX; d.y = e.clientY;
+      return;
+    }
     // Depth: the cards drift a little against the pointer, far ones least.
     if (!reduce()) {
       const b = st.getBoundingClientRect();
@@ -410,20 +428,80 @@ export function Board() {
       const stop = (ev: Event) => { ev.stopPropagation(); ev.preventDefault(); };
       window.addEventListener('click', stop, { capture: true, once: true });
       setTimeout(() => window.removeEventListener('click', stop, { capture: true }), 0);
-      glide();
+      if (level.region) glide();
     }
   };
-  // Scroll (wheel or trackpad) to browse, only while inside a region.
+
+  /** Put the camera somewhere directly (no tween), kept near the islands. */
+  const moveCam = (c: Cam) => {
+    const is = world.islands;
+    const minX = Math.min(...is.map((i) => i.x - i.R)), maxX = Math.max(...is.map((i) => i.x + i.R));
+    const minY = Math.min(...is.map((i) => i.y - i.R)), maxY = Math.max(...is.map((i) => i.y + i.R));
+    c.x = Math.max(minX, Math.min(maxX, c.x)); c.y = Math.max(minY, Math.min(maxY, c.y));
+    cam.current = { from: c, to: c, t0: 0, now: c };
+    run();
+  };
+
+  // The wheel handler is attached once; it reads the latest of these.
+  const live = useRef({ world, target, go, up, moveCam });
+  live.current = { world, target, go, up, moveCam };
+  const pinchOut = useRef({ sum: 0, t: 0 });
+  // Trackpad and wheel. Scroll moves around; pinch (which arrives as ctrl + wheel) zooms.
   useEffect(() => {
     const st = stage.current;
     if (!st) return;
     const onWheel = (e: WheelEvent) => {
-      if (!levelRef.current.region || e.ctrlKey) return;
       e.preventDefault();
-      cancelAnimationFrame(panFrame.current);
-      const m = e.deltaMode === 1 ? 16 : 1, p = pan.current;
-      p.x -= e.deltaX * m; p.y -= e.deltaY * m; clampPan();
-      applyPan();
+      const { world: wd, target: tg, go: goTo, up: goUp, moveCam: move } = live.current;
+      const lv = levelRef.current;
+      const m = e.deltaMode === 1 ? 16 : 1, dx = e.deltaX * m, dy = e.deltaY * m;
+
+      // Inside a region: scroll browses the cards; pinching out steps back up.
+      if (lv.region) {
+        if (!e.ctrlKey) {
+          cancelAnimationFrame(panFrame.current);
+          const p = pan.current;
+          p.x -= dx; p.y -= dy; clampPan(); applyPan();
+          return;
+        }
+        const po = pinchOut.current, now = performance.now();
+        if (now - po.t > 300) po.sum = 0;
+        po.t = now; po.sum += dy;
+        if (po.sum > 60) { po.sum = 0; goUp(); }
+        return;
+      }
+
+      // On the map. Hold still while the camera is moving between levels.
+      const c = cam.current;
+      if (c.t0 && performance.now() - c.t0 < ZOOM) return;
+      const { k, x, y } = c.now;
+      if (!e.ctrlKey) { move({ x: x + dx / k, y: y + dy / k, k }); return; }
+
+      const { w, h } = size.current, b = st.getBoundingClientRect();
+      const mx = e.clientX - b.left - w / 2, my = e.clientY - b.top - h / 2;
+      const wx = x + mx / k, wy = y + my / k;             // the world point under the pointer
+      const fit = tg(lv).k;
+      const k2 = Math.max(fit * 0.5, Math.min(fit * DIVE * 1.05, k * Math.exp(-dy * 0.009)));
+      move({ x: wx - mx / k2, y: wy - my / k2, k: k2 });  // zoom about that point
+
+      if (k2 >= fit * DIVE) {
+        // Far enough in: enter what's under the pointer.
+        if (!lv.island) {
+          const is = wd.islands.find((i) => Math.hypot(wx - i.x, wy - i.y) < i.R * 1.15);
+          if (is) goTo({ island: is.id, region: null });
+        } else {
+          let best: Shape | null = null, bd = Infinity;
+          for (const sh of wd.shapes) {
+            if (sh.island !== lv.island) continue;
+            const d = Math.hypot(wx - sh.cx, wy - sh.cy);
+            if (d < bd) { bd = d; best = sh; }
+          }
+          const is = wd.islands.find((i) => i.id === lv.island)!;
+          if (best && Math.hypot(wx - is.x, wy - is.y) < is.R * 1.15) goTo({ island: lv.island, region: best.region.id });
+        }
+      } else if (lv.island && k2 <= fit * RISE) {
+        goUp();
+      }
     };
     st.addEventListener('wheel', onWheel, { passive: false });
     return () => st.removeEventListener('wheel', onWheel);
