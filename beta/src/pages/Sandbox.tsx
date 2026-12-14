@@ -73,8 +73,11 @@ export function Sandbox() {
       <p className="lede">A creature you can talk to. It answers from the public pages on this site.</p>
       <div className="sandbox" onPointerMove={onPointerMove}>
         <div className="stage" ref={stageRef}>
-          <div ref={lookRef} className={`creature-bob mood-${mood}`} data-mood={mood}>
-            <Creature mood={mood} />
+          <div className="creature-rig">
+            <span className="creature-shadow" aria-hidden="true" />
+            <div ref={lookRef} className={`creature-bob mood-${mood}`} data-mood={mood}>
+              <Creature mood={mood} />
+            </div>
           </div>
           <p className="stage-note">The eyes follow the pointer.</p>
         </div>
