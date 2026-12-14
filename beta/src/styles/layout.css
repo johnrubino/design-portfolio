@@ -39,13 +39,13 @@
 .bar-nav a {
   padding: 7px 16px; border-radius: 999px; white-space: nowrap;
   font-size: var(--t-16); color: var(--body); text-decoration: none;
-  transition: color .2s, background-color .2s, box-shadow .2s;
 }
-.bar-nav a:hover { color: var(--ink); background: rgba(255, 255, 255, .7); }
-.bar-nav a[aria-current="page"] {
-  color: var(--ink); font-weight: 500; background: var(--white);
-  box-shadow: 0 0 0 1px rgba(20, 20, 19, .06), 0 1px 3px rgba(20, 20, 19, .1);
-}
+.bar-nav a:not(.sheen-pill) { transition: color .2s, background-color .2s, box-shadow .2s; }
+.bar-nav a:not(.sheen-pill):hover { color: var(--ink); background: rgba(255, 255, 255, .7); }
+/* The current page: the Sheen Pill (src/components/SheenPill.tsx), sized to the
+   other segments so the track doesn't shift between pages. */
+.bar-nav a.sheen-pill { padding: 6px 15px; font-size: var(--t-16); font-weight: 500; text-decoration: none; }
+.bar-nav a.sheen-pill .sheen-label { line-height: inherit; }
 .bar-nav a:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 .bar-mail { justify-self: end; width: 36px; height: 36px; }
 .bar-mail .ic { width: 16px; height: 16px; }
@@ -60,4 +60,5 @@
   .bar-nav { overflow-x: auto; scrollbar-width: none; }
   .bar-nav::-webkit-scrollbar { display: none; }
   .bar-nav a { padding: 6px 10px; }
+  .bar-nav a.sheen-pill { padding: 5px 9px; }
 }

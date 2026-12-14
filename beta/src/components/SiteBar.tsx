@@ -2,6 +2,7 @@ import headshot from '../assets/headshot.webp';
 import { SITE } from '../content/site';
 import { href, ROUTES, type RouteId } from '../routes';
 import { Icon } from './Icon';
+import { SheenPill } from './SheenPill';
 
 const EMAIL = SITE.contact.find((c) => c.href.startsWith('mailto:'))!;
 
@@ -18,9 +19,9 @@ export function SiteBar({ route }: { route: RouteId }) {
           <span className="bar-name" aria-hidden="true">{SITE.name}</span>
         </a>
         <nav className="bar-nav" aria-label="Site">
-          {ROUTES.map((r) => (
-            <a key={r.id} href={href(r.id)} aria-current={r.id === route ? 'page' : undefined}>{r.label}</a>
-          ))}
+          {ROUTES.map((r) => r.id === route
+            ? <SheenPill key={r.id} href={href(r.id)} aria-current="page">{r.label}</SheenPill>
+            : <a key={r.id} href={href(r.id)}>{r.label}</a>)}
         </nav>
         <a className="round bar-mail" href={EMAIL.href} aria-label={EMAIL.text}><Icon id="mail" /></a>
       </div>
