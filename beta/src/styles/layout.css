@@ -37,18 +37,44 @@
 /* The pages: a segmented control. A soft grey track; the current page raised in white. */
 .bar-nav { display: flex; gap: 2px; padding: 4px; border-radius: 999px; background: rgba(20, 20, 19, .05); box-shadow: inset 0 1px 2px rgba(20, 20, 19, .05); }
 .bar-nav a {
-  padding: 7px 16px; border-radius: 999px; white-space: nowrap;
+  position: relative; padding: 7px 16px; border-radius: 999px; white-space: nowrap;
   font-size: var(--t-16); color: var(--body); text-decoration: none;
+  transition: color .2s, background-color .2s;
 }
-.bar-nav a:not(.sheen-pill) { transition: color .2s, background-color .2s, box-shadow .2s; }
-.bar-nav a:not(.sheen-pill):hover { color: var(--ink); background: rgba(255, 255, 255, .7); }
-/* The current page: the Sheen Pill (src/components/SheenPill.tsx), sized to the
-   other segments so the track doesn't shift between pages. */
-.bar-nav a.sheen-pill { padding: 6px 15px; font-size: var(--t-16); font-weight: 500; text-decoration: none; }
-.bar-nav a.sheen-pill .sheen-label { line-height: inherit; }
+.bar-nav a:not([aria-current]):hover { color: var(--ink); background: rgba(255, 255, 255, .7); }
+.bar-nav.is-moving a:hover { background: transparent; }
+
+/* Labels sit above the glass. Each reserves its semibold width (the hidden copy),
+   so a label going semibold never nudges its neighbours while the glass slides. */
+.bar-l { position: relative; z-index: 1; display: inline-flex; flex-direction: column; align-items: center; }
+.bar-l::after { content: attr(data-label); font-weight: 500; height: 0; overflow: hidden; visibility: hidden; user-select: none; pointer-events: none; }
+.bar-nav a[aria-current="page"] .bar-l, .bar-nav a.is-to .bar-l {
+  color: #3e3e3e; font-weight: 500;
+  filter: drop-shadow(0 25px 3px rgba(102, 102, 102, .15));
+}
+.bar-nav.is-moving a[aria-current="page"] .bar-l { color: var(--body); font-weight: 400; filter: none; }
+.bar-nav a[aria-current="page"]:hover .bar-l { color: #262626; }
+
+/* The current page's glass: the Sheen Pill (src/components/SheenPill.tsx). It
+   fills its segment; picking another page slides it there (SiteBar.tsx sets
+   left and width), then the page changes as it lands. */
+.bar-nav .bar-thumb {
+  position: absolute; z-index: 0; top: 0; left: 0; width: 100%; height: 100%;
+  transition: left .36s cubic-bezier(.32, .72, 0, 1), width .36s cubic-bezier(.32, .72, 0, 1),
+    transform .25s linear, background-color .25s linear, box-shadow .25s linear, filter .25s linear;
+}
+.bar-nav.is-moving .bar-thumb { transform: none; }
 .bar-nav a:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 .bar-mail { justify-self: end; width: 36px; height: 36px; }
 .bar-mail .ic { width: 16px; height: 16px; }
+
+/* Between pages, where the browser can: a short cross-fade instead of a cut. */
+@view-transition { navigation: auto; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .22s; }
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+  .bar-nav .bar-thumb { transition: none; }
+}
 
 @media (max-width: 760px) {
   .desk { padding: 4px 12px 32px; }
@@ -60,5 +86,4 @@
   .bar-nav { overflow-x: auto; scrollbar-width: none; }
   .bar-nav::-webkit-scrollbar { display: none; }
   .bar-nav a { padding: 6px 10px; }
-  .bar-nav a.sheen-pill { padding: 5px 9px; }
 }
