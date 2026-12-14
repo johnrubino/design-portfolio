@@ -76,6 +76,14 @@ export function Creature({ mood }: { mood: Mood }) {
         <filter id="creature-socket" x="-40%" y="-40%" width="180%" height="180%">
           <feGaussianBlur stdDeviation="3.5" />
         </filter>
+        <linearGradient id="creature-side-r" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="42%" stopColor="#6E909A" stopOpacity="0" />
+          <stop offset="100%" stopColor="#6E909A" stopOpacity="0.55" />
+        </linearGradient>
+        <linearGradient id="creature-side-l" x1="100%" y1="0%" x2="0%" y2="0%">
+          <stop offset="42%" stopColor="#6E909A" stopOpacity="0" />
+          <stop offset="100%" stopColor="#6E909A" stopOpacity="0.55" />
+        </linearGradient>
       </defs>
       <g className="volume">
         <g className="gas" filter="url(#creature-bloom)">
@@ -99,29 +107,34 @@ export function Creature({ mood }: { mood: Mood }) {
         </g>
       </g>
       <g clipPath="url(#creature-clip)">
-        <ellipse className="shade" cx="312" cy="274" rx="118" ry="148" fill="#6E909A" filter="url(#creature-soft)" />
+        <path className="shade shade-r" d={stone} fill="url(#creature-side-r)" />
+        <path className="shade shade-l" d={stone} fill="url(#creature-side-l)" />
         <g className="light">
           <ellipse className="core" cx="214" cy="188" rx="70" ry="48" fill="url(#creature-core)" opacity="0.55" />
           <ellipse className="shine" cx="190" cy="168" rx="40" ry="14" fill="#FFFFFF" opacity="0.45" />
         </g>
       </g>
-      <g className="surface">
+      <g className="surface" clipPath="url(#creature-clip)">
         <g className="eye eye-l">
-          <g className="lid">
-            <ellipse cx="190" cy="252" rx="46" ry="52" fill="#062433" opacity="0.28" filter="url(#creature-socket)" />
-            <ellipse cx="190" cy="248" rx="40" ry="46" fill="url(#creature-eye)" />
-            <ellipse cx="190" cy="266" rx="28" ry="16" fill="#000000" opacity="0.28" />
-            <ellipse cx="178" cy="232" rx="12" ry="7" fill="#FFFFFF" opacity="0.75" />
-            <circle cx="202" cy="258" r="3" fill="#FFFFFF" opacity="0.4" />
+          <g className="orbit">
+            <g className="lid">
+              <ellipse cx="190" cy="252" rx="46" ry="52" fill="#062433" opacity="0.28" filter="url(#creature-socket)" />
+              <ellipse cx="190" cy="248" rx="40" ry="46" fill="url(#creature-eye)" />
+              <ellipse cx="190" cy="266" rx="28" ry="16" fill="#000000" opacity="0.28" />
+              <ellipse cx="178" cy="232" rx="12" ry="7" fill="#FFFFFF" opacity="0.75" />
+              <circle cx="202" cy="258" r="3" fill="#FFFFFF" opacity="0.4" />
+            </g>
           </g>
         </g>
         <g className="eye eye-r">
-          <g className="lid">
-            <ellipse cx="326" cy="246" rx="42" ry="48" fill="#062433" opacity="0.28" filter="url(#creature-socket)" />
-            <ellipse cx="326" cy="242" rx="36" ry="42" fill="url(#creature-eye)" />
-            <ellipse cx="326" cy="258" rx="24" ry="14" fill="#000000" opacity="0.28" />
-            <ellipse cx="316" cy="228" rx="11" ry="6.5" fill="#FFFFFF" opacity="0.75" />
-            <circle cx="336" cy="252" r="2.5" fill="#FFFFFF" opacity="0.4" />
+          <g className="orbit">
+            <g className="lid">
+              <ellipse cx="326" cy="246" rx="42" ry="48" fill="#062433" opacity="0.28" filter="url(#creature-socket)" />
+              <ellipse cx="326" cy="242" rx="36" ry="42" fill="url(#creature-eye)" />
+              <ellipse cx="326" cy="258" rx="24" ry="14" fill="#000000" opacity="0.28" />
+              <ellipse cx="316" cy="228" rx="11" ry="6.5" fill="#FFFFFF" opacity="0.75" />
+              <circle cx="336" cy="252" r="2.5" fill="#FFFFFF" opacity="0.4" />
+            </g>
           </g>
         </g>
         <g className="speck" filter="url(#creature-soft)">
