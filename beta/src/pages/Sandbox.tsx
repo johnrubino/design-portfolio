@@ -20,7 +20,7 @@ const OPENING: Line = {
 };
 
 /** He thinks, then the reply and the glow run together, one character at a time. */
-const THINK_MS = 1400;
+const THINK_MS = 1800;
 const CHAR_MS = 28;
 
 function clamp(n: number) {

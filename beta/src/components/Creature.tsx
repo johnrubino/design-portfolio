@@ -5,8 +5,9 @@ export type Mood = 'idle' | 'listen' | 'think' | 'talk';
 /**
  * The brand creature, drawn as vectors so the eyes and the warm light inside
  * can move on their own. The body is a translucent pebble, so the light reads
- * as something you can see through him. Look direction comes from --lx and
- * --ly on a parent.
+ * as something you can see through him. The shell stays a solid volume: a turn
+ * slides the face across it, and a flip tumbles that volume while the glint
+ * stays put. Look direction comes from --lx and --ly on a parent.
  */
 export function Creature({ mood }: { mood: Mood }) {
   const [blink, setBlink] = useState(false);
@@ -76,14 +77,14 @@ export function Creature({ mood }: { mood: Mood }) {
           <feGaussianBlur stdDeviation="3.5" />
         </filter>
       </defs>
-      <g className="gas" filter="url(#creature-bloom)">
-        <path d={stone} fill="#D7E8EA" />
-        <path className="ember" d={stone} fill="#E7D5C8" />
-      </g>
-      <g filter="url(#creature-mist)" opacity="0.85">
-        <path d={stone} fill="#C9E8EE" />
-      </g>
-      <g className="gel">
+      <g className="volume">
+        <g className="gas" filter="url(#creature-bloom)">
+          <path d={stone} fill="#D7E8EA" />
+          <path className="ember" d={stone} fill="#E7D5C8" />
+        </g>
+        <g filter="url(#creature-mist)" opacity="0.85">
+          <path d={stone} fill="#C9E8EE" />
+        </g>
         <g clipPath="url(#creature-clip)">
           <g className="fire" filter="url(#creature-blend)">
             <ellipse cx="252" cy="268" rx="108" ry="96" fill="#F3CDB8" opacity="0.9" />
@@ -95,9 +96,16 @@ export function Creature({ mood }: { mood: Mood }) {
         <path className="face" d={stone} fill="url(#creature-opal)" />
         <g clipPath="url(#creature-clip)">
           <path d={stone} fill="url(#creature-rim)" />
+        </g>
+      </g>
+      <g clipPath="url(#creature-clip)">
+        <ellipse className="shade" cx="312" cy="274" rx="118" ry="148" fill="#6E909A" filter="url(#creature-soft)" />
+        <g className="light">
           <ellipse className="core" cx="214" cy="188" rx="70" ry="48" fill="url(#creature-core)" opacity="0.55" />
           <ellipse className="shine" cx="190" cy="168" rx="40" ry="14" fill="#FFFFFF" opacity="0.45" />
         </g>
+      </g>
+      <g className="surface">
         <g className="eye eye-l">
           <g className="lid">
             <ellipse cx="190" cy="252" rx="46" ry="52" fill="#062433" opacity="0.28" filter="url(#creature-socket)" />
