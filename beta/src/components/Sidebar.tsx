@@ -4,7 +4,11 @@ import { href, ROUTES, type RouteId } from '../routes';
 import { Icon3D, type Icon3DId } from './Icon3D';
 
 /** The icon for each page in the navigation. */
-const NAV_ICON: Record<RouteId, Icon3DId> = { home: 'home', labs: 'lab', about: 'about', writing: 'essay', resume: 'resume' };
+const NAV_ICON: Record<Exclude<RouteId, 'sandbox'>, Icon3DId> = {
+  home: 'home', labs: 'lab', about: 'about', writing: 'essay', resume: 'resume',
+};
+
+const NAV = ROUTES.filter((r): r is typeof r & { id: Exclude<RouteId, 'sandbox'> } => r.nav !== false);
 
 /**
  * The sidebar: the site's navigation (Home, Labs, About, Writing, Resume)
@@ -26,7 +30,7 @@ export function Sidebar({ route }: { route: RouteId }) {
 
       <div className="side-tray">
         <ul className="side-nav">
-          {ROUTES.map((r) => (
+          {NAV.map((r) => (
             <li key={r.id}>
               <a className="side-item" href={href(r.id)} aria-current={r.id === route ? 'page' : undefined}>
                 <span className="tile"><Icon3D id={NAV_ICON[r.id]} size={22} /></span>
@@ -39,7 +43,7 @@ export function Sidebar({ route }: { route: RouteId }) {
 
       {/* Phones: the navigation becomes a strip of chips. */}
       <div className="strip">
-        {ROUTES.map((r) => (
+        {NAV.map((r) => (
           <a key={r.id} href={href(r.id)} className="st" aria-current={r.id === route ? 'page' : undefined}>
             {r.label}
           </a>

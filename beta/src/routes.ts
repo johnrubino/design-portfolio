@@ -2,7 +2,7 @@
  * The site's pages. Each is prerendered to its own HTML file
  * (scripts/prerender.mjs) and the sidebar links them in this order.
  */
-export type RouteId = 'home' | 'labs' | 'about' | 'writing' | 'resume';
+export type RouteId = 'home' | 'labs' | 'about' | 'writing' | 'resume' | 'sandbox';
 
 export interface Route {
   id: RouteId;
@@ -11,6 +11,8 @@ export interface Route {
   path: string;
   /** File written to dist/. */
   file: string;
+  /** False keeps a page off the sidebar. The sandbox is one of those. */
+  nav?: boolean;
 }
 
 export const ROUTES: Route[] = [
@@ -19,6 +21,7 @@ export const ROUTES: Route[] = [
   { id: 'about', label: 'About', path: '/about', file: 'about.html' },
   { id: 'writing', label: 'Writing', path: '/writing', file: 'writing.html' },
   { id: 'resume', label: 'Resume', path: '/resume', file: 'resume.html' },
+  { id: 'sandbox', label: 'Sandbox', path: '/sandbox', file: 'sandbox.html', nav: false },
 ];
 
 export const ROUTE = Object.fromEntries(ROUTES.map((r) => [r.id, r])) as Record<RouteId, Route>;

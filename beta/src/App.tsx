@@ -3,10 +3,13 @@ import { About } from './pages/About';
 import { Home } from './pages/Home';
 import { Labs } from './pages/Labs';
 import { Resume } from './pages/Resume';
+import { Sandbox } from './pages/Sandbox';
 import { Writing } from './pages/Writing';
 import type { RouteId } from './routes';
 
-const PAGES: Record<RouteId, () => React.JSX.Element> = { home: Home, labs: Labs, about: About, writing: Writing, resume: Resume };
+const PAGES: Record<RouteId, () => React.JSX.Element> = {
+  home: Home, labs: Labs, about: About, writing: Writing, resume: Resume, sandbox: Sandbox,
+};
 
 /** One page: the sidebar and a content column. */
 export function App({ route }: { route: RouteId }) {
