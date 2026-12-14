@@ -114,47 +114,72 @@ test.describe('page content', () => {
 });
 
 test.describe('Mind board', () => {
-  test('a honeycomb of bubbles: tools from the essays, inspiration as empty slots', async ({ page }) => {
+  test('level 0: the groups are islands of dots, each a button', async ({ page }) => {
     await open(page, '/board');
-    const tools = page.locator('.bb:not(.ph) .bb-t');
-    await expect(tools).toHaveText(['Figma MCP', 'Figma Make', 'Codex', 'Devin', 'Claude Design', 'Lovable', 'Gemini Gems']);
-    await expect(page.locator('.bb.ph')).toHaveCount(8);
-    // Fisheye: the middle bubble is full size; the outer ring is smaller.
-    const s = (i: number) => page.locator('.bb').nth(i).evaluate((e) => parseFloat(getComputedStyle(e).getPropertyValue('--s')));
-    expect(await s(0)).toBeCloseTo(1, 2);
-    expect(await s(14)).toBeLessThan(0.9);
+    await expect(page.locator('canvas.mb-dots')).toBeVisible();
+    await expect(page.locator('.mb-pill.isl:not(.gone)')).toHaveText(['Tools', 'Inspiration']);
+    await expect(page.locator('.mb-crumbs [aria-current="location"]')).toHaveText('All');
+    // Regions stay hidden until you zoom into an island.
+    await expect(page.locator('.mb-pill.reg[tabindex="0"]')).toHaveCount(0);
+    // The canvas has drawn dots.
+    await page.waitForTimeout(1900);
+    const inked = await page.locator('canvas.mb-dots').evaluate((c: HTMLCanvasElement) => {
+      const d = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data;
+      let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 0) n++;
+      return n;
+    });
+    expect(inked).toBeGreaterThan(2000);
   });
 
-  test('dragging pans the board; a short press still opens a bubble', async ({ page }) => {
+  test('level 1: an island zooms in to its regions; Escape steps back out', async ({ page }) => {
     await open(page, '/board');
-    const st = (await page.locator('.bd-stage').boundingBox())!;
-    const before = await page.locator('.bd-world').evaluate((e) => e.style.transform);
-    await page.mouse.move(st.x + st.width / 2, st.y + st.height / 2);
-    await page.mouse.down();
-    await page.mouse.move(st.x + st.width / 2 - 120, st.y + st.height / 2, { steps: 6 });
-    await page.mouse.up();
-    await expect(page.locator('.bd-card')).toHaveCount(0);
-    expect(await page.locator('.bd-world').evaluate((e) => e.style.transform)).not.toBe(before);
-  });
-
-  test('selecting a bubble dives into it: a card with the details, closed by Escape', async ({ page }) => {
-    await open(page, '/board');
-    await page.locator('.bb', { hasText: 'Codex' }).click();
-    const card = page.getByRole('dialog', { name: 'Codex' });
-    await expect(card).toBeVisible();
-    await expect(card.locator('.bd-k')).toHaveText('Tools');
-    await expect(card.locator('a.bd-l')).toHaveAttribute('href', /substack\.com/);
-    await expect(card.locator('.bd-close')).toBeFocused();
-    await expect(page.locator('.bd-stage')).toHaveClass(/deep/);
+    await page.locator('.mb-pill.isl', { hasText: 'Tools' }).click();
+    await expect(page.locator('.mb-crumbs')).toContainText('All›Tools');
+    const regions = page.locator('.mb-pill.reg:not(.gone)');
+    await expect(regions).toHaveCount(3);
+    await expect(regions.first()).toBeFocused();
+    await expect(regions.first()).toHaveText(/Placeholder|to name/);
+    await expect(page.locator('.mb-pill.isl', { hasText: 'Tools' })).toHaveClass(/gone/);
     await page.keyboard.press('Escape');
-    await expect(card).toHaveCount(0);
-    await expect(page.locator('.bb', { hasText: 'Codex' })).toBeFocused();
+    await expect(page.locator('.mb-crumbs [aria-current="location"]')).toHaveText('All');
+    await expect(page.locator('.mb-pill.isl', { hasText: 'Tools' })).toBeFocused();
   });
 
-  test('filters dim the other group', async ({ page }) => {
+  test('level 2: a region floats its items as cards; one in focus, the others bring forward', async ({ page }) => {
     await open(page, '/board');
-    await page.getByRole('button', { name: 'Tools', exact: true }).click();
-    await expect(page.locator('.bb.ph.off')).toHaveCount(8);
-    await expect(page.locator('.bb:not(.ph).off')).toHaveCount(0);
+    await page.locator('.mb-pill.isl', { hasText: 'Tools' }).click();
+    const region = page.locator('.mb-pill.reg:not(.gone)').first();
+    await region.click();
+    const on = page.locator('.mb-card.on');
+    await expect(on.locator('.mb-t')).toHaveText('Figma MCP');
+    await expect(on.locator('.mb-t')).toBeFocused();
+    await expect(on.locator('.bd-k')).toHaveText('Tools');
+    await expect(on.locator('a.bd-l')).toHaveAttribute('href', /substack\.com/);
+    const mini = page.locator('.mb-card:not(.on) button.mb-mini');
+    await expect(mini.locator('.mb-mt')).toHaveText(['Devin', 'Gemini Gems']);
+    await mini.filter({ hasText: 'Devin' }).click();
+    await expect(page.locator('.mb-card.on .mb-t')).toHaveText('Devin');
+    await expect(page.locator('.mb-card.on .mb-t')).toBeFocused();
+    // The breadcrumb steps back to the island, and focus lands on the region you came from.
+    await page.locator('.mb-crumbs button', { hasText: 'Tools' }).click();
+    await expect(page.locator('.mb-card')).toHaveCount(0);
+    await expect(region).toBeFocused();
+  });
+
+  test('every item is reachable: tools from the essays, inspiration as empty slots', async ({ page }) => {
+    await open(page, '/board');
+    const seen: string[] = [];
+    for (const island of ['Tools', 'Inspiration']) {
+      if (island !== 'Tools') await page.locator('.mb-crumbs button', { hasText: 'All' }).click();
+      await page.locator('.mb-pill.isl', { hasText: island }).click();
+      const n = await page.locator('.mb-pill.reg:not(.gone)').count();
+      for (let i = 0; i < n; i++) {
+        await page.locator('.mb-pill.reg:not(.gone)').nth(i).click();
+        seen.push(...await page.locator('.mb-card .mb-t, .mb-card .mb-mt').allTextContents());
+        await page.keyboard.press('Escape');
+      }
+    }
+    expect(seen.filter((t) => !t.startsWith('Inspiration')).sort()).toEqual(['Claude Design', 'Codex', 'Devin', 'Figma MCP', 'Figma Make', 'Gemini Gems', 'Lovable']);
+    expect(seen.filter((t) => t.startsWith('Inspiration'))).toHaveLength(8);
   });
 });

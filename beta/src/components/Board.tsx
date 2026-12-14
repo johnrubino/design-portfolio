@@ -1,255 +1,402 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent } from 'react';
-import { BOARD, type BoardGroupId, type BoardItem } from '../content/board';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { BOARD, type BoardGroupId, type BoardItem, type BoardRegion } from '../content/board';
 import { Icon } from './Icon';
 
 /**
- * The mind board: a honeycomb of floating bubbles, after the Apple Watch app
- * grid. Drag to pan; bubbles shrink and fade toward the edges (a fisheye).
- * Selecting a bubble dives into it: the board blurs back and the bubble grows
- * into a card with the details.
+ * The mind board, in three levels of zoom.
  *
- * The per-frame work (pan, fisheye) writes styles directly, not React state.
+ *   0. Islands: each group is an island drawn in stippled dots. On load, a
+ *      scatter of dots gathers into them.
+ *   1. Select an island: the camera zooms in, and the island's regions get their
+ *      own labels. The other islands fade back.
+ *   2. Select a region: the dots dissolve and its items float as cards in
+ *      depth. One sits in focus in the middle; select another to bring it forward.
+ *
+ * The breadcrumb at the top steps back out, and so does Escape.
+ *
+ * The dots live on a canvas. Each frame writes the canvas and label positions
+ * directly, not through React state, and the loop stops once nothing moves.
  */
 
-const GAP = 136;                       // distance between bubble centres (at full size)
-const SQ3 = Math.sqrt(3);
+type Dot = { x: number; y: number; sx: number; sy: number; d: number; r: number };
+type Shape = { region: BoardRegion; island: BoardGroupId; cx: number; cy: number; minX: number; maxX: number; minY: number; maxY: number };
+type Cam = { x: number; y: number; k: number };
+type Level = { island: BoardGroupId | null; region: string | null };
 
-/** Hex spiral: the centre, then ring after ring around it. */
-function hexSpiral(n: number): { x: number; y: number }[] {
-  const dirs = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]];
-  const out = [{ q: 0, r: 0 }];
-  for (let ring = 1; out.length < n; ring++) {
-    let q = -ring, r = ring;               // start at the ring's bottom-left corner
-    for (const [dq, dr] of dirs) for (let k = 0; k < ring && out.length < n; k++) { out.push({ q, r }); q += dq; r += dr; }
-  }
-  const size = GAP / SQ3;
-  return out.slice(0, n).map(({ q, r }) => ({ x: size * SQ3 * (q + r / 2), y: size * 1.5 * r }));
+const SPACING = 8.5;          // world units between dots
+const GAP = 13;               // the crack between regions
+const SEAM = 4.5;             // the finer crack between cells of one region
+const GATHER = 1700;          // ms for the scatter to gather into islands
+const ZOOM = 820;             // ms for a camera move
+
+/** A seeded random, so the islands are the same shape on every visit. */
+function rng(seed: number) {
+  return () => {
+    seed |= 0; seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
 }
 
-const initials = (t: string) => t.split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+const ease = (t: number) => 1 - Math.pow(1 - t, 3);
+const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const reduce = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const initials = (t: string) => t.replace(/[[\]]/g, '').split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+
+/**
+ * Lay the islands out in a row (a column on a portrait stage) and fill each with dots. An island is a wobbly
+ * disc cut into Voronoi cells; each region is a cluster of a few cells. Dots
+ * near a cell border are left out, more between regions than within one, so
+ * the island reads as pieces of a map.
+ */
+function build(vertical: boolean) {
+  const rand = rng(7);
+  const dots: Dot[] = [];
+  const shapes: Shape[] = [];
+  const islands: { id: BoardGroupId; x: number; y: number; R: number }[] = [];
+  let x = 0;
+  BOARD.groups.forEach((g, gi) => {
+    const n = BOARD.items.filter((it) => it.group === g.id).length;
+    const R = 150 + n * 11;
+    x += gi ? R + 90 : 0;
+    const side = gi % 2 ? 46 : -20;
+    islands.push(vertical ? { id: g.id, x: side * 1.6, y: x, R } : { id: g.id, x, y: side, R });
+    x += R;
+  });
+  const key = vertical ? 'y' : 'x';
+  const mid = (islands[0][key] + islands[islands.length - 1][key]) / 2;
+  islands.forEach((is) => { is[key] -= mid; });
+  const long = x / 2 + 200;
+  const [spreadX, spreadY] = vertical ? [420, long] : [long, 420];
+
+  for (const is of islands) {
+    const regions = BOARD.regions.filter((r) => r.group === is.id);
+    const a = rand() * 6, b = rand() * 6, c = rand() * 6;
+    const edge = (th: number) => is.R * (1 + 0.11 * Math.sin(3 * th + a) + 0.08 * Math.sin(5 * th + b) + 0.05 * Math.sin(9 * th + c) + 0.03 * Math.sin(14 * th + a));
+    const off = rand() * Math.PI * 2;
+    const seeds = regions.map((_, i) => {
+      const th = off + (i / regions.length) * Math.PI * 2 + (rand() - 0.5) * 0.5;
+      const rr = is.R * (0.38 + rand() * 0.12);
+      return { x: is.x + Math.cos(th) * rr, y: is.y + Math.sin(th) * rr };
+    });
+    // A few cells per region, clustered around its seed.
+    const cells: { x: number; y: number; reg: number }[] = [];
+    seeds.forEach((s, i) => {
+      cells.push({ ...s, reg: i });
+      for (let j = 0; j < 3; j++) {
+        const th = rand() * Math.PI * 2, rr = is.R * (0.18 + rand() * 0.2);
+        cells.push({ x: s.x + Math.cos(th) * rr, y: s.y + Math.sin(th) * rr, reg: i });
+      }
+    });
+    const first = shapes.length;
+    regions.forEach((region) => shapes.push({ region, island: is.id, cx: 0, cy: 0, minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity }));
+    const sums = regions.map(() => ({ x: 0, y: 0, n: 0 }));
+    const lim = is.R * 1.25;
+    for (let gy = -lim; gy <= lim; gy += SPACING) {
+      for (let gx = -lim; gx <= lim; gx += SPACING) {
+        const px = gx + (rand() - 0.5) * SPACING * 0.8, py = gy + (rand() - 0.5) * SPACING * 0.8;
+        if (Math.hypot(px, py) > edge(Math.atan2(py, px))) continue;
+        const wx = is.x + px, wy = is.y + py;
+        let d1 = Infinity, d2 = Infinity, c1 = 0, c2 = 0;
+        cells.forEach((s, i) => {
+          const d = Math.hypot(wx - s.x, wy - s.y);
+          if (d < d1) { d2 = d1; c2 = c1; d1 = d; c1 = i; } else if (d < d2) { d2 = d; c2 = i; }
+        });
+        const best = cells[c1].reg;
+        if (d2 - d1 < (cells[c2].reg === best ? SEAM : GAP)) continue;
+        const sh = shapes[first + best], sum = sums[best];
+        sum.x += wx; sum.y += wy; sum.n++;
+        sh.minX = Math.min(sh.minX, wx); sh.maxX = Math.max(sh.maxX, wx);
+        sh.minY = Math.min(sh.minY, wy); sh.maxY = Math.max(sh.maxY, wy);
+        // Each dot starts somewhere in a wide scatter, and sets off a little after the others.
+        const th = rand() * Math.PI * 2, sr = Math.sqrt(rand());
+        dots.push({ x: wx, y: wy, sx: Math.cos(th) * sr * spreadX, sy: Math.sin(th) * sr * spreadY, d: rand() * 0.4, r: first + best });
+      }
+    }
+    regions.forEach((_, i) => {
+      const sh = shapes[first + i], s = sums[i];
+      sh.cx = s.n ? s.x / s.n : seeds[i].x; sh.cy = s.n ? s.y / s.n : seeds[i].y;
+    });
+  }
+  // Draw region by region, so the alpha changes once per region, not per dot.
+  dots.sort((p, q) => p.r - q.r);
+  return { dots, shapes, islands };
+}
+
+/** Where the floating cards sit around the one in focus: x and y as a share of the stage, z as depth (0 near, 1 far). */
+const SLOTS = [
+  { x: -0.33, y: -0.26, z: 0.25 }, { x: 0.32, y: -0.24, z: 0.5 }, { x: -0.31, y: 0.27, z: 0.6 },
+  { x: 0.34, y: 0.26, z: 0.3 }, { x: 0.02, y: -0.38, z: 0.75 }, { x: -0.04, y: 0.39, z: 0.45 },
+];
 
 export function Board() {
-  const [filter, setFilter] = useState<'all' | BoardGroupId>('all');
-  const [openId, setOpenId] = useState<string | null>(null);
-  const [closing, setClosing] = useState(false);
+  const [vertical, setVertical] = useState(false);
+  const world = useMemo(() => build(vertical), [vertical]);
+  const [level, setLevel] = useState<Level>({ island: null, region: null });
+  const [focus, setFocus] = useState<string | null>(null);
 
   const stage = useRef<HTMLDivElement>(null);
-  const world = useRef<HTMLDivElement>(null);
-  const card = useRef<HTMLDivElement>(null);
-  const bubbles = useRef<(HTMLButtonElement | null)[]>([]);
-  const pan = useRef({ x: 0, y: 0, vx: 0, vy: 0 });
-  const drag = useRef<{ id: number; x: number; y: number; t: number; moved: boolean } | null>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const pills = useRef<Map<string, HTMLButtonElement | null>>(new Map());
+  const size = useRef({ w: 0, h: 0, dpr: 1 });
+  const cam = useRef<{ from: Cam; to: Cam; t0: number; now: Cam }>({ from: { x: 0, y: 0, k: 1 }, to: { x: 0, y: 0, k: 1 }, t0: 0, now: { x: 0, y: 0, k: 1 } });
+  const alpha = useRef(BOARD.regions.map(() => ({ now: 1, to: 1 })));
+  const gather = useRef(0);
   const frame = useRef(0);
-  const zoom = useRef(1);
-  const returnTo = useRef<HTMLButtonElement | null>(null);
+  const back = useRef<string | null>(null);
+  const moved = useRef(false);
+  const levelRef = useRef(level);
+  levelRef.current = level;
 
-  const items = BOARD.items;
-  const pos = useMemo(() => hexSpiral(items.length), [items.length]);
-  const bound = useMemo(() => Math.max(...pos.map((p) => Math.hypot(p.x, p.y))), [pos]);
   const groupOf = (id: BoardGroupId) => BOARD.groups.find((g) => g.id === id)!;
 
-  /** Apply the pan, and size each bubble by its distance from the stage centre. */
-  const paint = useCallback(() => {
-    const st = stage.current, w = world.current;
-    if (!st || !w) return;
-    const { width, height } = st.getBoundingClientRect();
-    const p = pan.current;
-    // Narrow stages show the honeycomb smaller.
-    const k = Math.min(1, Math.max(0.78, width / 900));
-    zoom.current = k;
-    w.style.transform = `translate(${p.x}px, ${p.y}px) scale(${k})`;
-    pos.forEach((q, i) => {
-      const el = bubbles.current[i];
-      if (!el) return;
-      // Distance from the centre, as a share of the stage's half-width and half-height (an elliptical lens).
-      const d = Math.hypot((q.x * k + p.x) / (width / 2), (q.y * k + p.y) / (height / 2));
-      const t = Math.min(1, Math.max(0, (d - 0.42) / 0.68));
-      const s = 1 - 0.58 * t * t * (3 - 2 * t);   // smoothstep from 1 down to .42
-      el.style.setProperty('--s', s.toFixed(3));
-    });
-  }, [pos]);
+  /** The camera that frames a level. */
+  const target = useCallback((lv: Level): Cam => {
+    const { w, h } = size.current;
+    let minX: number, maxX: number, minY: number, maxY: number, pad: number;
+    if (lv.region) {
+      const s = world.shapes.find((sh) => sh.region.id === lv.region)!;
+      ({ minX, maxX, minY, maxY } = s); pad = 0.5;
+    } else if (lv.island) {
+      const is = world.islands.find((i) => i.id === lv.island)!;
+      const r = is.R * 1.15;
+      minX = is.x - r; maxX = is.x + r; minY = is.y - r; maxY = is.y + r; pad = 0.86;
+    } else {
+      minX = Math.min(...world.islands.map((i) => i.x - i.R * 1.12)); maxX = Math.max(...world.islands.map((i) => i.x + i.R * 1.12));
+      minY = Math.min(...world.islands.map((i) => i.y - i.R * 1.12)); maxY = Math.max(...world.islands.map((i) => i.y + i.R * 1.12)); pad = 0.88;
+    }
+    // Leave room for the breadcrumb: frame within the stage below it.
+    const k = Math.min((w * pad) / (maxX - minX), ((h - 56) * pad) / (maxY - minY)) || 1;
+    return { x: (minX + maxX) / 2, y: (minY + maxY) / 2 - 24 / k, k };
+  }, [world]);
 
-  const clamp = () => {
-    const p = pan.current, lim = (bound + GAP * 0.2) * zoom.current;
-    p.x = Math.max(-lim, Math.min(lim, p.x));
-    p.y = Math.max(-lim, Math.min(lim, p.y));
-  };
+  /** Draw one frame. Returns true while something is still moving. */
+  const draw = useCallback((t: number) => {
+    const cv = canvas.current, ctx = cv?.getContext('2d');
+    const { w, h, dpr } = size.current;
+    if (!cv || !ctx || !w) return false;
+    let moving = false;
 
-  /** Glide: inertia after a drag, or an eased move to a target. */
-  const glide = useCallback((target?: { x: number; y: number }) => {
-    cancelAnimationFrame(frame.current);
-    const p = pan.current;
-    if (reduce()) { if (target) { p.x = target.x; p.y = target.y; } paint(); return; }
-    const step = () => {
-      if (target) {
-        p.x += (target.x - p.x) * 0.16; p.y += (target.y - p.y) * 0.16;
-        if (Math.hypot(target.x - p.x, target.y - p.y) < 0.4) { p.x = target.x; p.y = target.y; paint(); return; }
-      } else {
-        p.x += p.vx; p.y += p.vy; p.vx *= 0.93; p.vy *= 0.93; clamp();
-        if (Math.hypot(p.vx, p.vy) < 0.15) { paint(); return; }
+    const c = cam.current;
+    const ct = c.t0 ? Math.min(1, (t - c.t0) / ZOOM) : 1;
+    const e = easeInOut(ct);
+    c.now = { x: c.from.x + (c.to.x - c.from.x) * e, y: c.from.y + (c.to.y - c.from.y) * e, k: c.from.k * Math.pow(c.to.k / c.from.k, e) };
+    if (ct < 1) moving = true;
+
+    for (const a of alpha.current) {
+      a.now += (a.to - a.now) * 0.14;
+      if (Math.abs(a.to - a.now) > 0.003) moving = true; else a.now = a.to;
+    }
+
+    const g = gather.current ? Math.min(1, (t - gather.current) / GATHER) : 1;
+    if (g < 1) moving = true;
+
+    const { x: cx, y: cy, k } = c.now;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = '#141413';
+    // Dots shrink a little when the camera is far out, so small islands don't clot.
+    const r = 1.2 * Math.min(1, Math.max(0.62, Math.sqrt(k)));
+    let last = -1;
+    for (const d of world.dots) {
+      const a = alpha.current[d.r].now;
+      if (a < 0.01) continue;
+      let px = d.x, py = d.y;
+      if (g < 1) {
+        const q = ease(Math.min(1, Math.max(0, (g - d.d) / 0.6)));
+        px = d.sx + (d.x - d.sx) * q; py = d.sy + (d.y - d.sy) * q;
       }
-      paint();
-      frame.current = requestAnimationFrame(step);
+      const sx = (px - cx) * k + w / 2, sy = (py - cy) * k + h / 2;
+      if (sx < -4 || sy < -4 || sx > w + 4 || sy > h + 4) continue;
+      if (d.r !== last) { ctx.globalAlpha = a * 0.6; last = d.r; }
+      ctx.fillRect(sx - r, sy - r, r * 2, r * 2);
+    }
+    ctx.globalAlpha = 1;
+
+    // Labels ride on the camera.
+    const place = (id: string, wx: number, wy: number) => {
+      const el = pills.current.get(id);
+      if (el) el.style.translate = `${((wx - cx) * k + w / 2).toFixed(1)}px ${((wy - cy) * k + h / 2).toFixed(1)}px`;
     };
+    world.islands.forEach((is) => place(`i:${is.id}`, is.x, is.y));
+    world.shapes.forEach((s) => place(`r:${s.region.id}`, s.cx, s.cy));
+    return moving;
+  }, [world]);
+
+  const run = useCallback(() => {
+    cancelAnimationFrame(frame.current);
+    const step = (t: number) => { if (draw(t)) frame.current = requestAnimationFrame(step); };
     frame.current = requestAnimationFrame(step);
-  }, [paint]);
+  }, [draw]);
+
+  /** Size the canvas to the stage, and snap the camera to the current level. */
+  const resize = useCallback(() => {
+    const st = stage.current, cv = canvas.current;
+    if (!st || !cv) return;
+    const { width, height } = st.getBoundingClientRect();
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    size.current = { w: width, h: height, dpr };
+    setVertical(height > width * 1.15);
+    cv.width = Math.round(width * dpr); cv.height = Math.round(height * dpr);
+    const tg = target(levelRef.current);
+    cam.current = { from: tg, to: tg, t0: 0, now: tg };
+    run();
+  }, [target, run]);
 
   useEffect(() => {
-    paint();
-    const ro = new ResizeObserver(paint);
+    if (!reduce()) gather.current = performance.now();
+    resize();
+    const ro = new ResizeObserver(resize);
     if (stage.current) ro.observe(stage.current);
     return () => { ro.disconnect(); cancelAnimationFrame(frame.current); };
-  }, [paint]);
+  }, [resize]);
 
-  // Dragging. A press that moves less than 6px is a click.
-  const onDown = (e: RPointerEvent) => {
-    if (openId || e.button !== 0) return;
-    cancelAnimationFrame(frame.current);
-    drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), moved: false };
-  };
-  const onMove = (e: RPointerEvent) => {
-    const d = drag.current;
-    if (!d || d.id !== e.pointerId) return;
-    const dx = e.clientX - d.x, dy = e.clientY - d.y;
-    if (!d.moved && Math.hypot(dx, dy) < 6) return;
-    if (!d.moved) { d.moved = true; stage.current?.setPointerCapture(e.pointerId); stage.current?.classList.add('dragging'); }
-    const now = performance.now(), dt = Math.max(1, now - d.t);
-    const p = pan.current;
-    p.x += dx; p.y += dy; clamp();
-    p.vx = (dx / dt) * 16; p.vy = (dy / dt) * 16;
-    d.x = e.clientX; d.y = e.clientY; d.t = now;
-    paint();
-  };
-  const onUp = (e: RPointerEvent) => {
-    const d = drag.current;
-    if (!d || d.id !== e.pointerId) return;
-    drag.current = null;
-    stage.current?.classList.remove('dragging');
-    if (d.moved) {
-      // Swallow the click that ends a drag.
-      const stop = (ev: Event) => { ev.stopPropagation(); ev.preventDefault(); };
-      window.addEventListener('click', stop, { capture: true, once: true });
-      setTimeout(() => window.removeEventListener('click', stop, { capture: true }), 0);
-      glide();
-    }
-  };
+  // A new level: move the camera and fade the dots to suit it.
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) { first.current = false; return; }
+    const tg = target(level);
+    const now = cam.current.now;
+    cam.current = reduce() ? { from: tg, to: tg, t0: 0, now: tg } : { from: now, to: tg, t0: performance.now(), now };
+    world.shapes.forEach((s, i) => {
+      alpha.current[i].to = level.region ? (s.region.id === level.region ? 0.1 : 0) : level.island && s.island !== level.island ? 0.2 : 1;
+      if (reduce()) alpha.current[i].now = alpha.current[i].to;
+    });
+    run();
+  }, [level, target, world, run]);
 
-  // Keyboard: arrows pan the board; focusing a bubble brings it to the middle.
-  const onKey = (e: React.KeyboardEvent) => {
-    if (openId) return;
-    const k = { ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
-    if (!k || e.target !== stage.current) return;
-    e.preventDefault();
-    const p = pan.current;
-    glide({ x: Math.max(-bound, Math.min(bound, p.x + k[0] * GAP)), y: Math.max(-bound, Math.min(bound, p.y + k[1] * GAP)) });
-  };
-  const centreOn = (i: number) => glide({ x: -pos[i].x * zoom.current, y: -pos[i].y * zoom.current });
-
-  const openIndex = openId ? items.findIndex((it) => it.id === openId) : -1;
-  const open: BoardItem | null = openIndex >= 0 ? items[openIndex] : null;
-
-  // Dive in: the card grows out of the bubble (FLIP), then its content fades in.
+  // Keep keyboard focus with the level: forward onto the first new thing, back onto where you came from.
   useLayoutEffect(() => {
-    if (!open || closing) return;
-    const c = card.current, b = bubbles.current[openIndex];
-    if (!c || !b) return;
-    c.querySelector<HTMLElement>('.bd-close')?.focus({ preventScroll: true });
-    if (reduce()) return;
-    const from = b.getBoundingClientRect(), to = c.getBoundingClientRect();
-    c.animate(
-      [
-        { transform: `translate(${from.left + from.width / 2 - (to.left + to.width / 2)}px, ${from.top + from.height / 2 - (to.top + to.height / 2)}px) scale(${from.width / to.width}, ${from.height / to.height})`, borderRadius: `${to.width}px` },
-        { transform: 'none', borderRadius: '28px' },
-      ],
-      { duration: 480, easing: 'cubic-bezier(.2, .9, .25, 1.06)' },
-    );
-  }, [openId]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!moved.current) return;
+    moved.current = false;
+    const st = stage.current;
+    if (!st) return;
+    const el = back.current
+      ? pills.current.get(back.current)
+      : level.region
+        ? st.querySelector<HTMLElement>('.mb-card.on .mb-t')
+        : st.querySelector<HTMLElement>(level.island ? '.mb-pill.reg:not(.gone)' : '.mb-pill.isl');
+    back.current = null;
+    el?.focus({ preventScroll: true });
+  }, [level, focus]);
 
-  const close = useCallback(() => {
-    if (!open || closing) return;
-    const c = card.current, b = bubbles.current[openIndex];
-    const done = () => { returnTo.current = b; setOpenId(null); setClosing(false); };
-    if (!c || !b || reduce()) return done();
-    setClosing(true);
-    const from = b.getBoundingClientRect(), to = c.getBoundingClientRect();
-    c.animate(
-      [
-        { transform: 'none', borderRadius: '28px', opacity: 1 },
-        { transform: `translate(${from.left + from.width / 2 - (to.left + to.width / 2)}px, ${from.top + from.height / 2 - (to.top + to.height / 2)}px) scale(${from.width / to.width}, ${from.height / to.height})`, borderRadius: `${to.width}px`, opacity: 0.4 },
-      ],
-      { duration: 320, easing: 'cubic-bezier(.4, 0, .6, 1)', fill: 'forwards' },
-    ).onfinish = done;
-  }, [open, openIndex, closing]);
+  const go = (lv: Level, from?: string) => {
+    moved.current = true;
+    back.current = from ?? null;
+    if (lv.region) setFocus(BOARD.items.find((it) => it.region === lv.region)?.id ?? null);
+    setLevel(lv);
+  };
+  const up = () => {
+    if (level.region) go({ island: level.island, region: null }, `r:${level.region}`);
+    else if (level.island) go({ island: null, region: null }, `i:${level.island}`);
+  };
 
-  // Return focus to the bubble once it's visible again (after the re-render).
-  useEffect(() => {
-    if (openId || !returnTo.current) return;
-    returnTo.current.focus({ preventScroll: true });
-    returnTo.current = null;
-  }, [openId]);
+  // Depth: the floating cards drift against the pointer, far ones least.
+  const onMove = (e: React.PointerEvent) => {
+    const st = stage.current;
+    if (!st || !level.region || reduce()) return;
+    const b = st.getBoundingClientRect();
+    st.style.setProperty('--px', (((e.clientX - b.left) / b.width) * 2 - 1).toFixed(3));
+    st.style.setProperty('--py', (((e.clientY - b.top) / b.height) * 2 - 1).toFixed(3));
+  };
 
-  useEffect(() => {
-    if (!open) return;
-    const onEsc = (e: KeyboardEvent) => e.key === 'Escape' && close();
-    window.addEventListener('keydown', onEsc);
-    return () => window.removeEventListener('keydown', onEsc);
-  }, [open, close]);
+  const region = level.region ? BOARD.regions.find((r) => r.id === level.region)! : null;
+  const floating: BoardItem[] = region ? BOARD.items.filter((it) => it.region === region.id) : [];
+  const others = floating.filter((it) => it.id !== focus);
+  const crumbs: { label: string; lv?: Level; from?: string }[] = [
+    { label: 'All', lv: { island: null, region: null }, from: `i:${level.island}` },
+    ...(level.island ? [{ label: groupOf(level.island).title, lv: { island: level.island, region: null }, from: `r:${level.region}` }] : []),
+    ...(region ? [{ label: region.title }] : []),
+  ];
 
   return (
     <div className="bd">
-      <div className="bd-bar">
-        <div className="seg" role="group" aria-label="Show">
-          {([{ id: 'all', title: 'All' }, ...BOARD.groups] as { id: 'all' | BoardGroupId; title: string }[]).map((g) => (
-            <button key={g.id} type="button" aria-pressed={filter === g.id} onClick={() => setFilter(g.id)}>{g.title}</button>
-          ))}
-        </div>
-        <p className="bd-hint">{BOARD.hint}</p>
-      </div>
-
+      <p className="bd-hint">{BOARD.hint}</p>
       <div
-        className={`bd-stage${open ? ' deep' : ''}`}
+        className={`mb-stage${level.island ? ' lv1' : ''}${level.region ? ' lv2' : ''}`}
         ref={stage}
-        tabIndex={0}
-        aria-label="Mind board. Use the arrow keys to move around."
-        onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
-        onKeyDown={onKey}
-        onClick={(e) => { if (open && !card.current?.contains(e.target as Node)) close(); }}
+        onPointerMove={onMove}
+        onKeyDown={(e) => { if (e.key === 'Escape' && level.island) { e.preventDefault(); up(); } }}
       >
-        <div className="bd-lens">
-          <div className="bd-world" ref={world}>
-            {items.map((it, i) => {
+        <canvas className="mb-dots" ref={canvas} aria-hidden="true" />
+
+        <nav className="mb-crumbs" aria-label="Where you are on the board">
+          {crumbs.map((c, i) => {
+            const last = i === crumbs.length - 1;
+            return (
+              <span key={c.label} className="mb-crumb">
+                {i > 0 && <span className="mb-sep" aria-hidden="true">›</span>}
+                {last
+                  ? <span aria-current="location">{c.label}</span>
+                  : <button type="button" onClick={() => go(c.lv!, c.from)}>{c.label}</button>}
+              </span>
+            );
+          })}
+        </nav>
+
+        {world.islands.map((is) => {
+          const g = groupOf(is.id);
+          const cls = level.region || level.island === is.id ? ' gone' : level.island ? ' far' : '';
+          return (
+            <button
+              key={is.id}
+              ref={(el) => { pills.current.set(`i:${is.id}`, el); }}
+              type="button"
+              className={`mb-pill isl l-${g.line}${cls}`}
+              tabIndex={cls === ' gone' ? -1 : 0}
+              aria-hidden={cls === ' gone' || undefined}
+              onClick={() => go({ island: is.id, region: null })}
+            >
+              <span className="mb-dot" aria-hidden="true" />{g.title}
+            </button>
+          );
+        })}
+        {world.shapes.map((s) => {
+          const on = level.island === s.island && !level.region;
+          return (
+            <button
+              key={s.region.id}
+              ref={(el) => { pills.current.set(`r:${s.region.id}`, el); }}
+              type="button"
+              className={`mb-pill reg${s.region.placeholder ? ' ph' : ''}${on ? '' : ' gone'}`}
+              tabIndex={on ? 0 : -1}
+              aria-hidden={!on || undefined}
+              onClick={() => go({ island: s.island, region: s.region.id })}
+            >
+              {s.region.title}
+            </button>
+          );
+        })}
+
+        {region && (
+          <div className="mb-float" role="group" aria-label={region.title}>
+            {floating.map((it) => {
+              const on = it.id === focus;
+              const slot = on ? { x: 0, y: 0, z: 0 } : SLOTS[others.indexOf(it) % SLOTS.length];
               const g = groupOf(it.group);
-              const hidden = filter !== 'all' && filter !== it.group;
               return (
-                <button
+                <div
                   key={it.id}
-                  ref={(el) => { bubbles.current[i] = el; }}
-                  type="button"
-                  className={`bb l-${g.line}${it.placeholder ? ' ph' : ''}${hidden ? ' off' : ''}${it.id === openId ? ' src' : ''}`}
-                  style={{ left: `${pos[i].x}px`, top: `${pos[i].y}px` } as CSSProperties}
-                  aria-haspopup="dialog"
-                  tabIndex={hidden || open ? -1 : 0}
-                  onFocus={(e) => { if (e.target.matches(':focus-visible')) centreOn(i); }}
-                  onClick={() => setOpenId(it.id)}
+                  className={`mb-card l-${g.line}${on ? ' on' : ''}${it.placeholder ? ' ph' : ''}`}
+                  style={{ '--x': slot.x, '--y': slot.y, '--z': slot.z } as CSSProperties}
                 >
-                  <span className="bb-m" aria-hidden="true">{it.placeholder ? '+' : initials(it.title)}</span>
-                  <span className="bb-t">{it.title}</span>
-                </button>
+                  {on ? (
+                    <article className="mb-in" aria-labelledby={`mb-t-${it.id}`}>
+                      <p className="bd-k">{g.title}</p>
+                      <h2 className="mb-t bd-t" id={`mb-t-${it.id}`} tabIndex={-1}>{it.title}</h2>
+                      <p className="bd-n">{it.note}</p>
+                      {it.link && <a className="bd-l" href={it.link.href} target="_blank" rel="noopener">{it.link.text} <Icon id="arrow" /></a>}
+                    </article>
+                  ) : (
+                    <button type="button" className="mb-in mb-mini" onClick={() => { moved.current = true; setFocus(it.id); }}>
+                      <span className="mb-thumb" aria-hidden="true">{it.placeholder ? '+' : initials(it.title)}</span>
+                      <span className="mb-mt">{it.title}</span>
+                    </button>
+                  )}
+                </div>
               );
             })}
-          </div>
-        </div>
-
-        {open && (
-          <div className={`bd-card l-${groupOf(open.group).line}${open.placeholder ? ' ph' : ''}`} ref={card} role="dialog" aria-modal="false" aria-labelledby="bd-card-t">
-            <button type="button" className="round bd-close" aria-label="Close" onClick={close}><Icon id="close" /></button>
-            <p className="bd-k">{groupOf(open.group).title}</p>
-            <h2 className="bd-t" id="bd-card-t">{open.title}</h2>
-            <p className="bd-n">{open.note}</p>
-            {open.link && (
-              <a className="bd-l" href={open.link.href} target="_blank" rel="noopener">{open.link.text} <Icon id="arrow" /></a>
-            )}
           </div>
         )}
       </div>

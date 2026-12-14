@@ -1,23 +1,37 @@
 /**
  * Mind board: John's log of inspiration and favourite tools.
  *
- * To log something, add an item to BOARD.items. Each item becomes a bubble;
- * clicking a bubble opens its details.
+ * The board zooms in three levels: islands (BOARD.groups), then the regions
+ * inside an island (BOARD.regions), then the items in a region, floating as
+ * cards. To log something, add an item to BOARD.items with its region.
  *
  * ALL COPY IS PLACEHOLDER until John writes it. Tools are seeded from the
  * tools he has already written about on Design Thinker (HOW_I_AI.tools), each
  * linked to that essay. Inspiration is empty slots for him to fill.
- * TODO(john): confirm which tools are favourites, write the notes, add inspiration.
+ * Region names are placeholders, and which items sit in which region is only a
+ * starting split.
+ * TODO(john): confirm which tools are favourites, write the notes, add inspiration,
+ * name the regions and move items between them.
  */
 import { HOW_I_AI } from './home';
 import type { LineId } from './lines';
 
 export type BoardGroupId = 'tools' | 'inspiration';
 
+export interface BoardRegion {
+  id: string;
+  /** The island it sits in. */
+  group: BoardGroupId;
+  title: string;
+  /** A name John hasn't written yet. */
+  placeholder?: boolean;
+}
+
 export interface BoardItem {
   id: string;
   title: string;
   group: BoardGroupId;
+  region: string;
   /** Why it's on the board. In John's words. */
   note: string;
   link?: { text: string; href: string };
@@ -28,16 +42,22 @@ export interface BoardItem {
 export const BOARD = {
   // TODO(john): the intro under the page title.
   intro: '[Placeholder · John to write a line on what this board is]',
-  hint: 'Drag to explore. Select a bubble to open it.',
+  hint: 'Select an island to zoom in. Escape steps back out.',
   groups: [
     { id: 'tools', title: 'Tools', line: 'ppr' },
     { id: 'inspiration', title: 'Inspiration', line: 'labs' },
   ] as { id: BoardGroupId; title: string; line: LineId }[],
+  // TODO(john): name these.
+  regions: [
+    ...[1, 2, 3].map((n): BoardRegion => ({ id: `tools-${n}`, group: 'tools', title: `[Tools sub-group ${n} · to name]`, placeholder: true })),
+    ...[1, 2, 3].map((n): BoardRegion => ({ id: `inspiration-${n}`, group: 'inspiration', title: `[Inspiration sub-group ${n} · to name]`, placeholder: true })),
+  ],
   items: [
-    ...HOW_I_AI.tools.map((t): BoardItem => ({
+    ...HOW_I_AI.tools.map((t, i): BoardItem => ({
       id: t.text.toLowerCase().replace(/\W+/g, '-'),
       title: t.text,
       group: 'tools',
+      region: `tools-${(i % 3) + 1}`,
       note: '[Placeholder · John to write why this one stays in the stack]',
       link: { text: 'Where I wrote about it', href: t.href },
     })),
@@ -45,6 +65,7 @@ export const BOARD = {
       id: `inspiration-${i + 1}`,
       title: `Inspiration ${i + 1}`,
       group: 'inspiration',
+      region: `inspiration-${(i % 3) + 1}`,
       note: '[Placeholder · John to add: what it is, why it stays with you, and a link]',
       placeholder: true,
     })),
