@@ -7,7 +7,7 @@ import { SheenGlass } from './SheenPill';
 
 const EMAIL = SITE.contact.find((c) => c.href.startsWith('mailto:'))!;
 /** How long the pill takes to slide to the page you picked (matches layout.css). */
-const SLIDE_MS = 360;
+const SLIDE_MS = 500;
 
 /**
  * The site bar, on every page: John's photo and name, the pages, and an email
