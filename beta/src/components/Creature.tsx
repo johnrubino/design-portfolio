@@ -95,8 +95,10 @@ export function Creature({ mood }: { mood: Mood }) {
             <circle cx="344" cy="252" r="3.5" fill="#FFFFFF" opacity="0.45" />
           </g>
         </g>
-        <circle className="speck" cx="136" cy="328" r="11" fill="#FF6B4A" />
-        <circle cx="132" cy="324" r="3.5" fill="#FFFFFF" opacity="0.85" />
+        <g className="speck">
+          <circle cx="136" cy="328" r="11" fill="#FF6B4A" />
+          <circle cx="132" cy="324" r="3.5" fill="#FFFFFF" opacity="0.85" />
+        </g>
         <path className="mouth" d="M200 348c22 18 80 16 104 0" fill="none" stroke="#1A4A64" strokeWidth="5" strokeLinecap="round" />
       </g>
     </svg>
