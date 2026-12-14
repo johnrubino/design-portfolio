@@ -230,13 +230,22 @@ test.describe('Mind board', () => {
     const a = await at();
     await wheel(st.x + st.width / 2, st.y + st.height / 2, 80, 0);
     await expect.poll(async () => (await at()).x).toBeLessThan(a.x - 40);
-    // Pinch in over the Tools island until it opens.
+    // Pinch in over the Tools island: the camera follows, and past the line the island opens.
     const b = await at();
-    for (let i = 0; i < 20; i++) { await wheel(b.x + b.width / 2, b.y + b.height / 2 + 30, 0, -12, true); await page.waitForTimeout(16); }
+    const k0 = await page.locator('.mb-pill.isl', { hasText: 'Inspiration' }).boundingBox();
+    for (let i = 0; i < 6; i++) { await wheel(b.x + b.width / 2, b.y + b.height / 2 + 30, 0, -12, true); await page.waitForTimeout(16); }
     await expect(page.locator('.mb-crumbs [aria-current="location"]')).toHaveText('Tools');
-    await page.waitForTimeout(950);
-    // Pinch out to step back up.
-    for (let i = 0; i < 16; i++) { await wheel(st.x + st.width / 2, st.y + st.height / 2, 0, 12, true); await page.waitForTimeout(16); }
+    // No jump: right after crossing, the map is still where the fingers left it.
+    const k1 = await page.locator('.mb-pill.isl', { hasText: 'Inspiration' }).boundingBox();
+    expect(k1!.x).toBeGreaterThan(k0!.x);
+    // Keep pinching over a region and its cards grow out of it.
+    await page.waitForTimeout(1100);
+    const r = (await page.locator('.mb-pill.reg:not(.gone)').first().boundingBox())!;
+    for (let i = 0; i < 8; i++) { await wheel(r.x + r.width / 2, r.y + r.height / 2, 0, -12, true); await page.waitForTimeout(16); }
+    await expect(page.locator('.mb-card.on')).toHaveCount(1);
+    await page.waitForTimeout(1100);
+    // Pinch out all the way.
+    for (let i = 0; i < 30; i++) { await wheel(st.x + st.width / 2, st.y + st.height / 2, 0, 14, true); await page.waitForTimeout(16); }
     await expect(page.locator('.mb-crumbs [aria-current="location"]')).toHaveText('All');
   });
 });

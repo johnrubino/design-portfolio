@@ -16,7 +16,9 @@ import { Icon } from './Icon';
  *
  * The map also moves like a map: drag or two-finger scroll to move around,
  * pinch (or ctrl + scroll) to zoom about the pointer. Pinching far enough into
- * an island or region enters it; pinching out steps back up a level.
+ * an island or region enters it; pinching out steps back up a level. The camera
+ * follows the fingers the whole way (the cards grow out of their region as you
+ * pinch in) and only eases to the level's framing once the pinch ends.
  *
  * The breadcrumb at the top steps back out, and so does Escape. Stepping out
  * of a region pulls the cards back in to the dots as the camera pulls away.
@@ -35,8 +37,9 @@ const GAP = 13;               // the crack between regions
 const SEAM = 4.5;             // the finer crack between cells of one region
 const GATHER = 1700;          // ms for the scatter to gather into islands
 const ZOOM = 820;             // ms for a camera move
-const DIVE = 1.8;             // pinch to this many times the level's framing to go in a level
-const RISE = 0.72;            // ...or out to this share of it to go up one
+const DIVE = 0.82;            // pinching in to this share of the next level's framing goes in a level
+const RISE = 0.7;             // pinching out to this share of the current level's framing goes up one
+const SETTLE = 200;           // ms after a pinch ends before the camera eases to the level's framing
 
 /** A seeded random, so the islands are the same shape on every visit. */
 function rng(seed: number) {
@@ -188,6 +191,9 @@ export function Board() {
   const frame = useRef(0);
   const back = useRef<string | null>(null);
   const moved = useRef(false);
+  const quiet = useRef(false);           // the next level change came from a pinch: don't move the camera
+  const fieldRef = useRef<string | null>(null);
+  const flip = useRef<Map<string, DOMRect>>(new Map());
   const pan = useRef({ x: 0, y: 0, vx: 0, vy: 0, lim: { x: 0, y: 0 } });
   const panFrame = useRef(0);
   const drag = useRef<{ id: number; x: number; y: number; t: number; moved: boolean } | null>(null);
@@ -202,7 +208,8 @@ export function Board() {
     let minX: number, maxX: number, minY: number, maxY: number, pad: number;
     if (lv.region) {
       const s = world.shapes.find((sh) => sh.region.id === lv.region)!;
-      ({ minX, maxX, minY, maxY } = s); pad = 0.5;
+      // Framed close: the region fills the stage, so there's room to pinch between levels.
+      ({ minX, maxX, minY, maxY } = s); pad = 1.15;
     } else if (lv.island) {
       const is = world.islands.find((i) => i.id === lv.island)!;
       const r = is.R * 1.15;
@@ -266,8 +273,23 @@ export function Board() {
     };
     world.islands.forEach((is) => place(`i:${is.id}`, is.x, is.y));
     world.shapes.forEach((s) => place(`r:${s.region.id}`, s.cx, s.cy));
+
+    // The card field rides on the camera too: at the region's framing it sits
+    // centred at full size; zoomed out it shrinks into the region and fades.
+    const st = stage.current, fid = fieldRef.current;
+    if (st && fid) {
+      const sh = world.shapes.find((x) => x.region.id === fid);
+      if (sh) {
+        const f2 = target({ island: sh.island, region: fid });
+        const f = k / f2.k;
+        st.style.setProperty('--fox', ((f2.x - cx) * k).toFixed(1));
+        st.style.setProperty('--foy', ((f2.y - cy) * k).toFixed(1));
+        st.style.setProperty('--fs', f.toFixed(4));
+        st.style.setProperty('--fo', Math.min(1, Math.max(0, (f - 0.55) / 0.35)).toFixed(3));
+      }
+    }
     return moving;
-  }, [world]);
+  }, [world, target]);
 
   const run = useCallback(() => {
     cancelAnimationFrame(frame.current);
@@ -303,9 +325,10 @@ export function Board() {
     if (first.current) { first.current = false; return; }
     const tg = target(level);
     const now = cam.current.now;
-    cam.current = reduce() ? { from: tg, to: tg, t0: 0, now: tg } : { from: now, to: tg, t0: performance.now(), now };
+    if (quiet.current) quiet.current = false;
+    else cam.current = reduce() ? { from: tg, to: tg, t0: 0, now: tg } : { from: now, to: tg, t0: performance.now(), now };
     world.shapes.forEach((s, i) => {
-      alpha.current[i].to = level.region ? (s.region.id === level.region ? 0.1 : 0) : level.island && s.island !== level.island ? 0.2 : 1;
+      alpha.current[i].to = level.region ? 0 : level.island && s.island !== level.island ? 0.2 : 1;
       if (reduce()) alpha.current[i].now = alpha.current[i].to;
     });
     run();
@@ -443,65 +466,78 @@ export function Board() {
   };
 
   // The wheel handler is attached once; it reads the latest of these.
-  const live = useRef({ world, target, go, up, moveCam });
-  live.current = { world, target, go, up, moveCam };
-  const pinchOut = useRef({ sum: 0, t: 0 });
+  const live = useRef({ world, target, go, up, moveCam, run });
+  live.current = { world, target, go, up, moveCam, run };
+  const settleTimer = useRef(0);
+  const unsettled = useRef(false);
   // Trackpad and wheel. Scroll moves around; pinch (which arrives as ctrl + wheel) zooms.
   useEffect(() => {
     const st = stage.current;
     if (!st) return;
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
-      const { world: wd, target: tg, go: goTo, up: goUp, moveCam: move } = live.current;
+      const { world: wd, target: tg, go: goTo, moveCam: move } = live.current;
       const lv = levelRef.current;
       const m = e.deltaMode === 1 ? 16 : 1, dx = e.deltaX * m, dy = e.deltaY * m;
 
-      // Inside a region: scroll browses the cards; pinching out steps back up.
-      if (lv.region) {
-        if (!e.ctrlKey) {
-          cancelAnimationFrame(panFrame.current);
-          const p = pan.current;
-          p.x -= dx; p.y -= dy; clampPan(); applyPan();
-          return;
-        }
-        const po = pinchOut.current, now = performance.now();
-        if (now - po.t > 300) po.sum = 0;
-        po.t = now; po.sum += dy;
-        if (po.sum > 60) { po.sum = 0; goUp(); }
+      // Inside a region, scroll browses the cards.
+      if (lv.region && !e.ctrlKey) {
+        cancelAnimationFrame(panFrame.current);
+        const p = pan.current;
+        p.x -= dx; p.y -= dy; clampPan(); applyPan();
         return;
       }
 
-      // On the map. Hold still while the camera is moving between levels.
-      const c = cam.current;
-      if (c.t0 && performance.now() - c.t0 < ZOOM) return;
-      const { k, x, y } = c.now;
+      // The camera follows the input from wherever it is, even mid-move.
+      const c = cam.current.now;
+      const { k, x, y } = c;
       if (!e.ctrlKey) { move({ x: x + dx / k, y: y + dy / k, k }); return; }
 
       const { w, h } = size.current, b = st.getBoundingClientRect();
       const mx = e.clientX - b.left - w / 2, my = e.clientY - b.top - h / 2;
       const wx = x + mx / k, wy = y + my / k;             // the world point under the pointer
-      const fit = tg(lv).k;
-      const k2 = Math.max(fit * 0.5, Math.min(fit * DIVE * 1.05, k * Math.exp(-dy * 0.009)));
+      const top = tg({ island: null, region: null }).k;
+      const deepest = Math.max(...wd.shapes.map((sh) => tg({ island: sh.island, region: sh.region.id }).k));
+      const k2 = Math.max(top * 0.6, Math.min(deepest * 1.35, k * Math.exp(-dy * 0.01)));
       move({ x: wx - mx / k2, y: wy - my / k2, k: k2 });  // zoom about that point
 
-      if (k2 >= fit * DIVE) {
-        // Far enough in: enter what's under the pointer.
-        if (!lv.island) {
-          const is = wd.islands.find((i) => Math.hypot(wx - i.x, wy - i.y) < i.R * 1.15);
-          if (is) goTo({ island: is.id, region: null });
-        } else {
-          let best: Shape | null = null, bd = Infinity;
-          for (const sh of wd.shapes) {
-            if (sh.island !== lv.island) continue;
-            const d = Math.hypot(wx - sh.cx, wy - sh.cy);
-            if (d < bd) { bd = d; best = sh; }
-          }
-          const is = wd.islands.find((i) => i.id === lv.island)!;
-          if (best && Math.hypot(wx - is.x, wy - is.y) < is.R * 1.15) goTo({ island: lv.island, region: best.region.id });
+      // Crossing a level's line changes the level, but the camera stays with the fingers.
+      const shift = (next: Level) => {
+        quiet.current = true;
+        unsettled.current = true;
+        // Stepping up puts focus back on what you came out of.
+        const from = lv.region && !next.region ? `r:${lv.region}` : lv.island && !next.island ? `i:${lv.island}` : undefined;
+        goTo(next, from);
+        moved.current = false;             // a pinch isn't keyboard navigation: leave focus where it is
+      };
+      if (lv.region) {
+        if (k2 <= tg(lv).k * RISE) shift({ island: lv.island, region: null });
+      } else if (lv.island) {
+        const is = wd.islands.find((i) => i.id === lv.island)!;
+        let best: Shape | null = null, bd = Infinity;
+        for (const sh of wd.shapes) {
+          if (sh.island !== lv.island) continue;
+          const d = Math.hypot(wx - sh.cx, wy - sh.cy);
+          if (d < bd) { bd = d; best = sh; }
         }
-      } else if (lv.island && k2 <= fit * RISE) {
-        goUp();
+        if (dy < 0 && best && Math.hypot(wx - is.x, wy - is.y) < is.R * 1.2 && k2 >= tg({ island: lv.island, region: best.region.id }).k * DIVE) {
+          shift({ island: lv.island, region: best.region.id });
+        } else if (k2 <= tg(lv).k * RISE) shift({ island: null, region: null });
+      } else if (dy < 0) {
+        let near = wd.islands[0], nd = Infinity;
+        for (const i of wd.islands) { const d = Math.hypot(wx - i.x, wy - i.y) / i.R; if (d < nd) { nd = d; near = i; } }
+        if (nd < 1.3 && k2 >= tg({ island: near.id, region: null }).k * DIVE) shift({ island: near.id, region: null });
       }
+
+      // Once the pinch ends, ease into the framing of the level it landed on.
+      clearTimeout(settleTimer.current);
+      settleTimer.current = window.setTimeout(() => {
+        if (!unsettled.current) return;
+        unsettled.current = false;
+        const to = live.current.target(levelRef.current), from = cam.current.now;
+        cam.current = reduce() ? { from: to, to, t0: 0, now: to } : { from, to, t0: performance.now(), now: from };
+        live.current.run();
+      }, SETTLE);
     };
     st.addEventListener('wheel', onWheel, { passive: false });
     return () => st.removeEventListener('wheel', onWheel);
@@ -510,11 +546,58 @@ export function Board() {
   const region = level.region ? BOARD.regions.find((r) => r.id === level.region)! : null;
   // The region whose cards are on the stage: the current one, or the one folding away.
   const shownId = level.region ?? leaving;
+  fieldRef.current = shownId;
   const shown = shownId ? BOARD.regions.find((r) => r.id === shownId)! : null;
   const floating: BoardItem[] = useMemo(() => (shownId ? BOARD.items.filter((it) => it.region === shownId) : []), [shownId]);
   const spots = useMemo(() => scatter(floating.length, floating.length * 31 + (shownId?.length ?? 0) * 7 + BOARD.regions.findIndex((r) => r.id === shownId)), [floating, shownId]);
   pan.current.lim = { x: Math.max(0, ...spots.map((s) => Math.abs(s.x))), y: Math.max(0, ...spots.map((s) => Math.abs(s.y))) };
   const bringForward = (i: number) => glide({ x: -spots[i].x, y: -spots[i].y });
+
+  // Place a newly shown field on the camera before it paints.
+  useLayoutEffect(() => { draw(performance.now()); }, [shownId, draw]);
+
+  /**
+   * Bring a card into focus. The card you pick grows from its small size into
+   * the open card, and the one that was open shrinks back to a small card: each
+   * starts where it was and moves to where it now sits (FLIP), with its content
+   * fading in once it has nearly arrived.
+   */
+  const open = (id: string, i: number) => {
+    const st = stage.current;
+    flip.current.clear();
+    for (const fid of [focus, id]) {
+      const el = fid && st?.querySelector<HTMLElement>(`.mb-card[data-id="${fid}"] > .mb-in`);
+      if (el) flip.current.set(fid!, el.getBoundingClientRect());
+    }
+    moved.current = true;
+    setFocus(id);
+    bringForward(i);
+  };
+  useLayoutEffect(() => {
+    const st = stage.current, rects = flip.current;
+    if (!st || !rects.size) return;
+    if (!reduce()) {
+      rects.forEach((from, fid) => {
+        const card = st.querySelector<HTMLElement>(`.mb-card[data-id="${fid}"]`);
+        const el = card?.querySelector<HTMLElement>(':scope > .mb-in');
+        if (!card || !el) return;
+        const to = el.getBoundingClientRect();
+        const sc = parseFloat(getComputedStyle(card).scale) || 1;   // the card's own depth scale
+        const opening = fid === focus;
+        el.animate(
+          [
+            { transform: `translate(${((from.left + from.width / 2) - (to.left + to.width / 2)) / sc}px, ${((from.top + from.height / 2) - (to.top + to.height / 2)) / sc}px) scale(${from.width / to.width}, ${from.height / to.height})` },
+            { transform: 'none' },
+          ],
+          { duration: opening ? 620 : 500, easing: 'cubic-bezier(.32, .72, 0, 1)' },
+        );
+        for (const child of el.children) {
+          (child as HTMLElement).animate([{ opacity: 0 }, { opacity: 0, offset: 0.3 }, { opacity: 1 }], { duration: opening ? 560 : 440, easing: 'ease-out' });
+        }
+      });
+    }
+    rects.clear();
+  }, [focus]);
   const crumbs: { label: string; lv?: Level; from?: string }[] = [
     { label: 'All', lv: { island: null, region: null }, from: `i:${level.island}` },
     ...(level.island ? [{ label: groupOf(level.island).title, lv: { island: level.island, region: null }, from: `r:${level.region}` }] : []),
@@ -589,6 +672,7 @@ export function Board() {
               return (
                 <div
                   key={it.id}
+                  data-id={it.id}
                   className={`mb-card l-${g.line} k-${it.kind}${on ? ' on' : ''}${it.placeholder ? ' ph' : ''}${it.filler ? ' fill' : ''}`}
                   style={{ '--fx': sp.x.toFixed(1), '--fy': sp.y.toFixed(1), '--z': sp.z.toFixed(3), '--d': i, zIndex: on ? 40 : Math.round((1 - sp.z) * 20) } as CSSProperties}
                 >
@@ -604,7 +688,7 @@ export function Board() {
                       type="button"
                       className="mb-in mb-mini"
                       aria-label={it.filler ? `${it.title}, a stand-in card` : undefined}
-                      onClick={() => { moved.current = true; setFocus(it.id); bringForward(i); }}
+                      onClick={() => open(it.id, i)}
                       onFocus={(e) => { if (e.target.matches(':focus-visible')) bringForward(i); }}
                     >
                       <Mini it={it} />
