@@ -5,7 +5,7 @@ import { Icon } from './Icon';
 /**
  * The mind board, in three levels of zoom.
  *
- *   0. Islands: each group is an island drawn in stippled dots. On load, a
+ *   0. Islands: each group is an island of dots, one dot per item. On load, a
  *      scatter of dots gathers into them.
  *   1. Select an island: the camera zooms in, and the island's regions get their
  *      own labels. The other islands fade back.
@@ -28,13 +28,14 @@ import { Icon } from './Icon';
  */
 
 type Dot = { x: number; y: number; sx: number; sy: number; d: number; r: number };
-type Shape = { region: BoardRegion; island: BoardGroupId; cx: number; cy: number; minX: number; maxX: number; minY: number; maxY: number };
+type Shape = { region: BoardRegion; island: BoardGroupId; cx: number; cy: number; minX: number; maxX: number; minY: number; maxY: number; top: number; bottom: number; up: boolean };
 type Cam = { x: number; y: number; k: number };
 type Level = { island: BoardGroupId | null; region: string | null };
 
-const SPACING = 8.5;          // world units between dots
-const GAP = 13;               // the crack between regions
-const SEAM = 4.5;             // the finer crack between cells of one region
+const DOT = 6;                // a dot's radius, in world units
+const PITCH = 15;             // spacing of the dots in a region
+const RING = 50;              // how far a region sits from its island's middle
+const MIN_HALF = 58;          // a region is framed as at least this big, however few its items
 const GATHER = 1700;          // ms for the scatter to gather into islands
 const ZOOM = 820;             // ms for a camera move
 const DIVE = 0.82;            // pinching in to this share of the next level's framing goes in a level
@@ -57,23 +58,25 @@ const reduce = () => typeof window !== 'undefined' && window.matchMedia('(prefer
 const initials = (t: string) => t.replace(/[[\]]/g, '').split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
 
 /**
- * Lay the islands out in a row (a column on a portrait stage) and fill each with dots. An island is a wobbly
- * disc cut into Voronoi cells; each region is a cluster of a few cells. Dots
- * near a cell border are left out, more between regions than within one, so
- * the island reads as pieces of a map.
+ * Lay the islands out in a row (a column on a portrait stage). Every dot is one
+ * item on the board: each region is a small cluster with a dot per card in it,
+ * and an island is its regions, set around its middle. Add an item and its
+ * region gains a dot.
  */
 function build(vertical: boolean) {
   const rand = rng(7);
   const dots: Dot[] = [];
   const shapes: Shape[] = [];
-  const islands: { id: BoardGroupId; x: number; y: number; R: number }[] = [];
+  const islands: { id: BoardGroupId; x: number; y: number; R: number; bottom: number }[] = [];
+  const count = (r: BoardRegion) => BOARD.items.filter((it) => it.region === r.id).length;
+  const clusterR = (n: number) => PITCH * Math.sqrt(Math.max(1, n));
   let x = 0;
   BOARD.groups.forEach((g, gi) => {
-    const n = BOARD.items.filter((it) => it.group === g.id).length;
-    const R = 150 + Math.sqrt(n) * 14;
-    x += gi ? R + 90 : 0;
-    const side = gi % 2 ? 46 : -20;
-    islands.push(vertical ? { id: g.id, x: side * 1.6, y: x, R } : { id: g.id, x, y: side, R });
+    const biggest = Math.max(1, ...BOARD.regions.filter((r) => r.group === g.id).map(count));
+    const R = RING + clusterR(biggest) + DOT * 3;
+    x += gi ? R + 70 : 0;
+    const side = gi % 2 ? 30 : -14;
+    islands.push(vertical ? { id: g.id, x: side * 1.6, y: x, R, bottom: 0 } : { id: g.id, x, y: side, R, bottom: 0 });
     x += R;
   });
   const key = vertical ? 'y' : 'x';
@@ -84,55 +87,23 @@ function build(vertical: boolean) {
 
   for (const is of islands) {
     const regions = BOARD.regions.filter((r) => r.group === is.id);
-    const a = rand() * 6, b = rand() * 6, c = rand() * 6;
-    const edge = (th: number) => is.R * (1 + 0.11 * Math.sin(3 * th + a) + 0.08 * Math.sin(5 * th + b) + 0.05 * Math.sin(9 * th + c) + 0.03 * Math.sin(14 * th + a));
     const off = rand() * Math.PI * 2;
-    const seeds = regions.map((_, i) => {
-      const th = off + (i / regions.length) * Math.PI * 2 + (rand() - 0.5) * 0.5;
-      const rr = is.R * (0.38 + rand() * 0.12);
-      return { x: is.x + Math.cos(th) * rr, y: is.y + Math.sin(th) * rr };
-    });
-    // A few cells per region, clustered around its seed.
-    const cells: { x: number; y: number; reg: number }[] = [];
-    seeds.forEach((s, i) => {
-      cells.push({ ...s, reg: i });
-      for (let j = 0; j < 3; j++) {
-        const th = rand() * Math.PI * 2, rr = is.R * (0.18 + rand() * 0.2);
-        cells.push({ x: s.x + Math.cos(th) * rr, y: s.y + Math.sin(th) * rr, reg: i });
-      }
-    });
-    const first = shapes.length;
-    regions.forEach((region) => shapes.push({ region, island: is.id, cx: 0, cy: 0, minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity }));
-    const sums = regions.map(() => ({ x: 0, y: 0, n: 0 }));
-    const lim = is.R * 1.25;
-    for (let gy = -lim; gy <= lim; gy += SPACING) {
-      for (let gx = -lim; gx <= lim; gx += SPACING) {
-        const px = gx + (rand() - 0.5) * SPACING * 0.8, py = gy + (rand() - 0.5) * SPACING * 0.8;
-        if (Math.hypot(px, py) > edge(Math.atan2(py, px))) continue;
-        const wx = is.x + px, wy = is.y + py;
-        let d1 = Infinity, d2 = Infinity, c1 = 0, c2 = 0;
-        cells.forEach((s, i) => {
-          const d = Math.hypot(wx - s.x, wy - s.y);
-          if (d < d1) { d2 = d1; c2 = c1; d1 = d; c1 = i; } else if (d < d2) { d2 = d; c2 = i; }
-        });
-        const best = cells[c1].reg;
-        if (d2 - d1 < (cells[c2].reg === best ? SEAM : GAP)) continue;
-        const sh = shapes[first + best], sum = sums[best];
-        sum.x += wx; sum.y += wy; sum.n++;
-        sh.minX = Math.min(sh.minX, wx); sh.maxX = Math.max(sh.maxX, wx);
-        sh.minY = Math.min(sh.minY, wy); sh.maxY = Math.max(sh.maxY, wy);
+    regions.forEach((region, i) => {
+      const th = off + (i / regions.length) * Math.PI * 2 + (rand() - 0.5) * 0.3;
+      const cx = is.x + Math.cos(th) * RING, cy = is.y + Math.sin(th) * RING;
+      const n = count(region), spin = rand() * Math.PI * 2, idx = shapes.length;
+      const half = Math.max(MIN_HALF, clusterR(n) + DOT);
+      shapes.push({ region, island: is.id, cx, cy, minX: cx - half, maxX: cx + half, minY: cy - half, maxY: cy + half, top: cy - clusterR(n) - DOT, bottom: cy + clusterR(n) + DOT, up: cy < is.y });
+      // One dot per item, on a small sunflower spiral, the first in the middle.
+      for (let j = 0; j < n; j++) {
+        const rr = j ? PITCH * Math.sqrt(j + 0.4) : 0, a = j * 2.39996 + spin;
         // Each dot starts somewhere in a wide scatter, and sets off a little after the others.
-        const th = rand() * Math.PI * 2, sr = Math.sqrt(rand());
-        dots.push({ x: wx, y: wy, sx: Math.cos(th) * sr * spreadX, sy: Math.sin(th) * sr * spreadY, d: rand() * 0.4, r: first + best });
+        const st = rand() * Math.PI * 2, sr = Math.sqrt(rand());
+        dots.push({ x: cx + Math.cos(a) * rr, y: cy + Math.sin(a) * rr, sx: Math.cos(st) * sr * spreadX, sy: Math.sin(st) * sr * spreadY, d: rand() * 0.4, r: idx });
       }
-    }
-    regions.forEach((_, i) => {
-      const sh = shapes[first + i], s = sums[i];
-      sh.cx = s.n ? s.x / s.n : seeds[i].x; sh.cy = s.n ? s.y / s.n : seeds[i].y;
     });
+    is.bottom = Math.max(is.y, ...shapes.filter((sh) => sh.island === is.id).map((sh) => sh.bottom));
   }
-  // Draw region by region, so the alpha changes once per region, not per dot.
-  dots.sort((p, q) => p.r - q.r);
   return { dots, shapes, islands };
 }
 
@@ -282,8 +253,8 @@ export function Board() {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
     ctx.fillStyle = '#141413';
-    // Dots shrink a little when the camera is far out, so small islands don't clot.
-    const r = 1.2 * Math.min(1, Math.max(0.62, Math.sqrt(k)));
+    // Dots grow with the zoom, but stay findable far out and don't balloon close in.
+    const r = Math.min(10, Math.max(2.5, DOT * k));
     let last = -1;
     for (const d of world.dots) {
       const a = alpha.current[d.r].now * (d.r === fidIdx ? 1 - fo : 1);
@@ -294,9 +265,9 @@ export function Board() {
         px = d.sx + (d.x - d.sx) * q; py = d.sy + (d.y - d.sy) * q;
       }
       const sx = (px - cx) * k + w / 2, sy = (py - cy) * k + h / 2;
-      if (sx < -4 || sy < -4 || sx > w + 4 || sy > h + 4) continue;
+      if (sx < -r || sy < -r || sx > w + r || sy > h + r) continue;
       if (d.r !== last) { ctx.globalAlpha = Math.max(0, a) * 0.6; last = d.r; }
-      ctx.fillRect(sx - r, sy - r, r * 2, r * 2);
+      ctx.beginPath(); ctx.arc(sx, sy, r, 0, Math.PI * 2); ctx.fill();
     }
     ctx.globalAlpha = 1;
 
@@ -305,8 +276,10 @@ export function Board() {
       const el = pills.current.get(id);
       if (el) el.style.translate = `${((wx - cx) * k + w / 2).toFixed(1)}px ${((wy - cy) * k + h / 2).toFixed(1)}px`;
     };
-    world.islands.forEach((is) => place(`i:${is.id}`, is.x, is.y));
-    world.shapes.forEach((s) => place(`r:${s.region.id}`, s.cx, s.cy));
+    // Labels sit just under their dots, so they don't cover them.
+    world.islands.forEach((is) => place(`i:${is.id}`, is.x, is.bottom + 24 / k));
+    // A region's label goes on its outer side, above or below, clear of the other regions.
+    world.shapes.forEach((s) => place(`r:${s.region.id}`, s.cx, s.up ? s.top - 20 / k : s.bottom + 20 / k));
 
     return moving;
   }, [world, target]);
