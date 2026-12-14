@@ -295,4 +295,35 @@ test.describe('Mind board', () => {
     for (let i = 0; i < 30; i++) { await wheel(st.x + st.width / 2, st.y + st.height / 2, 0, 14, true); await page.waitForTimeout(16); }
     await expect(page.locator('.mb-crumbs [aria-current="location"]')).toHaveText('All');
   });
+  test('scroll and drag roam from island to island, and a pinch dives in, with no clicks', async ({ page }) => {
+    await open(page, '/board');
+    await page.locator('.mb-pill.isl', { hasText: 'Tools' }).click();
+    await page.waitForTimeout(1100);
+    const st = (await page.locator('.mb-stage').boundingBox())!;
+    const cx = st.x + st.width / 2, cy = st.y + st.height / 2;
+    const here = page.locator('.mb-crumbs [aria-current="location"]');
+    const wheel = (dx: number, dy: number, ctrl = false) => page.locator('.mb-stage').evaluate(
+      (el, a) => el.dispatchEvent(new WheelEvent('wheel', { clientX: a.x, clientY: a.y, deltaX: a.dx, deltaY: a.dy, ctrlKey: a.ctrl, bubbles: true, cancelable: true })),
+      { x: cx, y: cy, dx, dy, ctrl },
+    );
+    // Scroll sideways along the map: you arrive in the next island, then the one after.
+    const seen: string[] = [];
+    for (let i = 0; i < 60 && seen.at(-1) !== 'Portfolios'; i++) {
+      await wheel(40, 0); await page.waitForTimeout(16);
+      const t = (await here.textContent())!;
+      if (t !== seen.at(-1)) seen.push(t);
+    }
+    expect(seen).toEqual(['Tools', 'Inspiration', 'Portfolios']);
+    // Drag back the other way, and you're in Inspiration again.
+    await page.mouse.move(cx - 200, cy);
+    await page.mouse.down();
+    for (let i = 1; i <= 20 && (await here.textContent()) !== 'Inspiration'; i++) await page.mouse.move(cx - 200 + i * 30, cy, { steps: 2 });
+    await page.mouse.up();
+    await expect(here).toHaveText('Inspiration');
+    // Pinch in where you are: into one of its regions, and its cards.
+    await page.waitForTimeout(400);
+    for (let i = 0; i < 40 && (await page.locator('.mb-card.on').count()) === 0; i++) { await wheel(0, -12, true); await page.waitForTimeout(16); }
+    await expect(page.locator('.mb-card.on')).toHaveCount(1);
+    await expect(page.locator('.mb-card.on .bd-k')).toHaveText('Inspiration');
+  });
 });

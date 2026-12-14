@@ -156,7 +156,7 @@ export function Board() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const pills = useRef<Map<string, HTMLButtonElement | null>>(new Map());
   const size = useRef({ w: 0, h: 0, dpr: 1 });
-  const cam = useRef<{ from: Cam; to: Cam; t0: number; now: Cam; chase?: Cam | null }>({ from: { x: 0, y: 0, k: 1 }, to: { x: 0, y: 0, k: 1 }, t0: 0, now: { x: 0, y: 0, k: 1 } });
+  const cam = useRef<{ from: Cam; to: Cam; t0: number; now: Cam; chase?: Cam | null; tau?: number }>({ from: { x: 0, y: 0, k: 1 }, to: { x: 0, y: 0, k: 1 }, t0: 0, now: { x: 0, y: 0, k: 1 } });
   const lastT = useRef(0);
   const alpha = useRef(BOARD.regions.map(() => ({ now: 1, to: 1 })));
   const gather = useRef(0);
@@ -168,7 +168,7 @@ export function Board() {
   const flip = useRef<Map<string, DOMRect>>(new Map());
   const pan = useRef({ x: 0, y: 0, vx: 0, vy: 0, lim: { x: 0, y: 0 } });
   const panFrame = useRef(0);
-  const drag = useRef<{ id: number; x: number; y: number; t: number; moved: boolean } | null>(null);
+  const drag = useRef<{ id: number; x: number; y: number; t: number; moved: boolean; vx?: number; vy?: number } | null>(null);
   const levelRef = useRef(level);
   levelRef.current = level;
 
@@ -207,7 +207,7 @@ export function Board() {
     lastT.current = t;
     if (c.chase) {
       // Trail the pinch or scroll: close the gap a share each frame, scale in log space so zoom feels even.
-      const q = 1 - Math.exp(-dt / CHASE), to = c.chase, n = c.now;
+      const q = 1 - Math.exp(-dt / (c.tau ?? CHASE)), to = c.chase, n = c.now;
       const k = n.k * Math.pow(to.k / n.k, q);
       c.now = { x: n.x + (to.x - n.x) * q, y: n.y + (to.y - n.y) * q, k };
       if (Math.abs(to.k / k - 1) < 0.001 && Math.abs(to.x - c.now.x) * k < 0.3 && Math.abs(to.y - c.now.y) * k < 0.3) { c.now = to; c.chase = null; }
@@ -392,6 +392,24 @@ export function Board() {
     if (level.region) go({ island: level.island, region: null }, `r:${level.region}`);
     else if (level.island) go({ island: null, region: null }, `i:${level.island}`);
   };
+  /**
+   * Move around freely: inside an island, panning well into another one makes
+   * that the island you're in. The camera stays where you put it, and keyboard
+   * focus stays where it was.
+   */
+  const wander = () => {
+    const lv = levelRef.current;
+    if (!lv.island || lv.region) return;
+    const c = cam.current.chase ?? cam.current.now;
+    let near = world.islands[0], nd = Infinity;
+    for (const i of world.islands) { const d = Math.hypot(c.x - i.x, c.y - i.y) / i.R; if (d < nd) { nd = d; near = i; } }
+    if (near.id === lv.island || nd > 0.8) return;
+    const next = { island: near.id, region: null };
+    levelRef.current = next;            // ahead of the render, so the next move doesn't ask again
+    quiet.current = true;
+    go(next);
+    moved.current = false;
+  };
 
   // Browsing a region: the field of cards pans by drag, scroll and keyboard focus.
   function applyPan() {
@@ -447,10 +465,13 @@ export function Board() {
       const dx = e.clientX - d.x, dy = e.clientY - d.y;
       if (!d.moved && Math.hypot(dx, dy) < 6) return;
       if (!d.moved) { d.moved = true; st.setPointerCapture(e.pointerId); st.classList.add('dragging'); }
-      const c = cam.current.now;
+      const c = cam.current.now, now = performance.now(), dt = Math.max(1, now - d.t);
       aim.current = null;
       moveCam({ x: c.x - dx / c.k, y: c.y - dy / c.k, k: c.k });
-      d.x = e.clientX; d.y = e.clientY;
+      // Keep a smoothed speed, so letting go mid-drag throws the map on a little.
+      d.vx = (d.vx ?? 0) * 0.6 + (dx / dt) * 0.4; d.vy = (d.vy ?? 0) * 0.6 + (dy / dt) * 0.4;
+      d.x = e.clientX; d.y = e.clientY; d.t = now;
+      wander();
       return;
     }
     // Depth: the cards drift a little against the pointer, far ones least.
@@ -481,23 +502,29 @@ export function Board() {
       window.addEventListener('click', stop, { capture: true, once: true });
       setTimeout(() => window.removeEventListener('click', stop, { capture: true }), 0);
       if (level.region) glide();
+      else if (performance.now() - d.t < 80 && (d.vx || d.vy)) {
+        // A flick: the map coasts on in the same direction and eases to a stop.
+        const c = cam.current.now, cap = (v: number) => Math.max(-3, Math.min(3, v));
+        moveCam({ x: c.x - (cap(d.vx ?? 0) * 200) / c.k, y: c.y - (cap(d.vy ?? 0) * 200) / c.k, k: c.k }, true, 220);
+        wander();
+      }
     }
   };
 
   /** Put the camera somewhere, kept near the islands: directly (a drag), or trailing behind (a pinch or scroll). */
-  const moveCam = (c: Cam, smooth = false) => {
+  const moveCam = (c: Cam, smooth = false, tau = CHASE) => {
     const is = world.islands;
     const minX = Math.min(...is.map((i) => i.x - i.R)), maxX = Math.max(...is.map((i) => i.x + i.R));
     const minY = Math.min(...is.map((i) => i.y - i.R)), maxY = Math.max(...is.map((i) => i.y + i.R));
     c.x = Math.max(minX, Math.min(maxX, c.x)); c.y = Math.max(minY, Math.min(maxY, c.y));
-    if (smooth && !reduce()) cam.current = { from: c, to: c, t0: 0, now: cam.current.now, chase: c };
+    if (smooth && !reduce()) cam.current = { from: c, to: c, t0: 0, now: cam.current.now, chase: c, tau };
     else cam.current = { from: c, to: c, t0: 0, now: c };
     run();
   };
 
   // The wheel handler is attached once; it reads the latest of these.
-  const live = useRef({ world, target, go, up, moveCam, run });
-  live.current = { world, target, go, up, moveCam, run };
+  const live = useRef({ world, target, go, up, moveCam, run, wander });
+  live.current = { world, target, go, up, moveCam, run, wander };
   const settleTimer = useRef(0);
   const unsettled = useRef(false);
   // Trackpad and wheel. Scroll moves around; pinch (which arrives as ctrl + wheel) zooms.
@@ -522,7 +549,7 @@ export function Board() {
       // The camera follows the input from where it's headed, even mid-move, and trails a little behind it.
       const c = cam.current.chase ?? cam.current.now;
       const { k, x, y } = c;
-      if (!e.ctrlKey) { aim.current = null; move({ x: x + dx / k, y: y + dy / k, k }, true); return; }
+      if (!e.ctrlKey) { aim.current = null; move({ x: x + dx / k, y: y + dy / k, k }, true); live.current.wander(); return; }
 
       const { w, h } = size.current, b = st.getBoundingClientRect();
       const mx = e.clientX - b.left - w / 2, my = e.clientY - b.top - h / 2;
