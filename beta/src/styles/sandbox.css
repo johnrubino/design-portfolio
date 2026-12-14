@@ -4,12 +4,12 @@
   align-items: start; margin-top: 28px;
 }
 .stage {
-  position: sticky; top: 24px; padding: 20px 16px 16px; border-radius: 28px; background: var(--tray);
+  position: sticky; top: 24px; padding: 20px 16px 16px; border-radius: 28px; background: #E7EBEC;
 }
 .creature-rig { position: relative; width: min(100%, 260px); margin: 0 auto; }
 .creature-shadow {
   position: absolute; left: 16%; right: 16%; bottom: 6%; height: 16px; border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(90, 150, 176, .28), transparent 72%);
+  background: radial-gradient(closest-side, rgba(168, 196, 204, .34), transparent 74%);
   animation: creature-shadow 4.6s ease-in-out infinite;
 }
 .creature-bob { position: relative; --lx: 0; --ly: 0; }
@@ -23,25 +23,28 @@
 .creature .mouth { transform-box: fill-box; transform-origin: center; }
 .creature.is-talk .mouth { animation: creature-talk .22s ease-in-out infinite; }
 .creature-bob.mood-think .speck { animation: creature-speck .7s ease-in-out infinite; }
-.creature .gas { transform-box: fill-box; transform-origin: center; animation: creature-gas 7.2s ease-in-out infinite; }
-.creature .gel { transform-box: fill-box; transform-origin: center; animation: creature-jello 6.2s ease-in-out infinite; }
-.creature .shine { transform-box: fill-box; transform-origin: center; animation: creature-shine 8s ease-in-out infinite; }
+.creature .gas { transform-box: fill-box; transform-origin: center; animation: creature-gas 9s ease-in-out infinite; }
+.creature .gel { transform-box: fill-box; transform-origin: center; animation: creature-breathe 8s ease-in-out infinite; }
+.creature .shine { transform-box: fill-box; transform-origin: center; animation: creature-shine 11s ease-in-out infinite; }
+.creature .fire { transform-box: fill-box; transform-origin: center; animation: creature-fire 10s ease-in-out infinite; }
 @keyframes creature-talk { 50% { transform: scaleY(.35) translateY(2px); } }
 @keyframes creature-speck { 50% { opacity: .35; } }
 @keyframes creature-bob { 50% { transform: translateY(-10px); } }
-@keyframes creature-jello {
+@keyframes creature-breathe {
   0%, 100% { transform: scale(1, 1); }
-  28% { transform: scale(1.05, .95); }
-  54% { transform: scale(.96, 1.06); }
-  76% { transform: scale(1.025, .98); }
+  50% { transform: scale(1.018, .988); }
 }
 @keyframes creature-gas {
-  0%, 100% { transform: scale(1.04); opacity: .75; }
-  50% { transform: scale(1.16); opacity: .32; }
+  0%, 100% { transform: scale(1.08); opacity: .7; }
+  50% { transform: scale(1.16); opacity: .42; }
 }
 @keyframes creature-shine {
-  0%, 100% { transform: translate(0, 0); opacity: .7; }
-  50% { transform: translate(12px, 8px); opacity: .28; }
+  0%, 100% { transform: translate(0, 0); opacity: .45; }
+  50% { transform: translate(8px, 5px); opacity: .18; }
+}
+@keyframes creature-fire {
+  0%, 100% { transform: translate(0, 0); opacity: .55; }
+  50% { transform: translate(10px, -6px); opacity: .9; }
 }
 @keyframes creature-shadow {
   0%, 100% { transform: scaleX(1); opacity: .9; }
@@ -78,7 +81,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .creature-bob, .creature-shadow, .creature .gas, .creature .gel, .creature .shine,
+  .creature-bob, .creature-shadow, .creature .gas, .creature .gel, .creature .shine, .creature .fire,
   .creature.is-talk .mouth, .creature-bob.mood-think .speck { animation: none; }
   .creature .eye, .creature .lid { transition: none; }
 }

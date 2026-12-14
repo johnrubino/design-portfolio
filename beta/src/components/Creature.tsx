@@ -4,7 +4,9 @@ export type Mood = 'idle' | 'listen' | 'think' | 'talk';
 
 /**
  * The brand creature, drawn as vectors so the eyes, mouth and speck can move
- * on their own. Look direction comes from --lx and --ly on a parent.
+ * on their own. The body is a milky opal pebble: a pale cyan core, a frosted
+ * edge, and a little color that shifts inside the stone. Look direction comes
+ * from --lx and --ly on a parent.
  */
 export function Creature({ mood }: { mood: Mood }) {
   const [blink, setBlink] = useState(false);
@@ -27,27 +29,28 @@ export function Creature({ mood }: { mood: Mood }) {
   }, []);
 
   const talking = mood === 'talk';
-  const face = 'M96 250C96 150 150 108 256 108C362 108 416 150 416 250C416 352 360 404 256 404C152 404 96 352 96 250Z';
+  const stone = 'M118 262C118 168 168 112 256 112C344 112 394 168 394 262C394 356 348 408 256 408C164 408 118 356 118 262Z';
   return (
     <svg
       className={`creature${blink ? ' is-blink' : ''}${talking ? ' is-talk' : ''}`}
       viewBox="0 0 512 512"
+      overflow="visible"
       aria-hidden="true"
     >
       <defs>
-        <radialGradient id="creature-gel" cx="36%" cy="30%" r="78%">
-          <stop offset="0%" stopColor="#F7FCFF" />
-          <stop offset="28%" stopColor="#D2F0FB" />
-          <stop offset="62%" stopColor="#8FCBE6" stopOpacity="0.92" />
-          <stop offset="100%" stopColor="#2F6F90" stopOpacity="0.72" />
+        <radialGradient id="creature-opal" cx="46%" cy="42%" r="64%">
+          <stop offset="0%" stopColor="#F4FCFD" />
+          <stop offset="34%" stopColor="#D9F2F4" />
+          <stop offset="68%" stopColor="#C5E6EC" />
+          <stop offset="100%" stopColor="#D5E3E6" />
         </radialGradient>
-        <radialGradient id="creature-shade" cx="68%" cy="78%" r="62%">
-          <stop offset="0%" stopColor="#1A5270" stopOpacity="0.55" />
-          <stop offset="55%" stopColor="#1A5270" stopOpacity="0.16" />
-          <stop offset="100%" stopColor="#1A5270" stopOpacity="0" />
+        <radialGradient id="creature-rim" cx="50%" cy="48%" r="72%">
+          <stop offset="58%" stopColor="#FFFFFF" stopOpacity="0" />
+          <stop offset="84%" stopColor="#E7F1F2" stopOpacity="0.72" />
+          <stop offset="100%" stopColor="#D5E0E2" stopOpacity="0.95" />
         </radialGradient>
-        <radialGradient id="creature-core" cx="38%" cy="32%" r="48%">
-          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.85" />
+        <radialGradient id="creature-core" cx="42%" cy="36%" r="46%">
+          <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.7" />
           <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
         </radialGradient>
         <radialGradient id="creature-eye" cx="38%" cy="32%" r="70%">
@@ -55,51 +58,62 @@ export function Creature({ mood }: { mood: Mood }) {
           <stop offset="55%" stopColor="#0C141C" />
           <stop offset="100%" stopColor="#05080C" />
         </radialGradient>
-        <clipPath id="creature-clip"><path d={face} /></clipPath>
-        <filter id="creature-gas" x="-50%" y="-50%" width="200%" height="200%">
-          <feGaussianBlur stdDeviation="16" />
+        <clipPath id="creature-clip"><path d={stone} /></clipPath>
+        <filter id="creature-bloom" x="-70%" y="-70%" width="240%" height="240%">
+          <feGaussianBlur stdDeviation="22" />
         </filter>
-        <filter id="creature-soft" x="-40%" y="-40%" width="180%" height="180%">
-          <feGaussianBlur stdDeviation="5" />
+        <filter id="creature-mist" x="-40%" y="-40%" width="180%" height="180%">
+          <feGaussianBlur stdDeviation="9" />
+        </filter>
+        <filter id="creature-soft" x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation="6" />
         </filter>
         <filter id="creature-socket" x="-40%" y="-40%" width="180%" height="180%">
           <feGaussianBlur stdDeviation="3.5" />
         </filter>
       </defs>
-      <g className="gas" filter="url(#creature-gas)">
-        <path d={face} fill="#C9EEFB" />
+      <g className="gas" filter="url(#creature-bloom)">
+        <path d={stone} fill="#D7E8EA" />
+      </g>
+      <g filter="url(#creature-mist)" opacity="0.85">
+        <path d={stone} fill="#C9E8EE" />
       </g>
       <g className="gel">
-        <path className="face" d={face} fill="url(#creature-gel)" />
+        <path className="face" d={stone} fill="url(#creature-opal)" />
         <g clipPath="url(#creature-clip)">
-          <path d={face} fill="url(#creature-shade)" />
-          <ellipse className="core" cx="210" cy="200" rx="96" ry="78" fill="url(#creature-core)" />
-          <ellipse className="shine" cx="188" cy="164" rx="54" ry="22" fill="#FFFFFF" opacity="0.9" />
-          <ellipse cx="214" cy="188" rx="28" ry="10" fill="#FFFFFF" opacity="0.45" filter="url(#creature-soft)" />
+          <path d={stone} fill="url(#creature-rim)" />
+          <ellipse className="core" cx="230" cy="210" rx="88" ry="70" fill="url(#creature-core)" />
+          <g className="fire" filter="url(#creature-soft)">
+            <ellipse cx="196" cy="300" rx="70" ry="46" fill="#F6D5C8" opacity="0.45" />
+            <ellipse cx="318" cy="196" rx="64" ry="42" fill="#D7F6E4" opacity="0.4" />
+            <ellipse cx="286" cy="268" rx="48" ry="34" fill="#F8E7C4" opacity="0.32" />
+          </g>
+          <ellipse className="shine" cx="196" cy="176" rx="46" ry="18" fill="#FFFFFF" opacity="0.55" />
         </g>
         <g className="eye eye-l">
           <g className="lid">
-            <ellipse cx="186" cy="250" rx="56" ry="64" fill="#062433" opacity="0.45" filter="url(#creature-socket)" />
-            <ellipse cx="186" cy="246" rx="50" ry="58" fill="url(#creature-eye)" />
-            <ellipse cx="186" cy="268" rx="36" ry="22" fill="#000000" opacity="0.35" />
-            <ellipse cx="172" cy="226" rx="16" ry="10" fill="#FFFFFF" opacity="0.9" />
-            <circle cx="200" cy="258" r="4" fill="#FFFFFF" opacity="0.45" />
+            <ellipse cx="190" cy="252" rx="46" ry="52" fill="#062433" opacity="0.28" filter="url(#creature-socket)" />
+            <ellipse cx="190" cy="248" rx="40" ry="46" fill="url(#creature-eye)" />
+            <ellipse cx="190" cy="266" rx="28" ry="16" fill="#000000" opacity="0.28" />
+            <ellipse cx="178" cy="232" rx="12" ry="7" fill="#FFFFFF" opacity="0.75" />
+            <circle cx="202" cy="258" r="3" fill="#FFFFFF" opacity="0.4" />
           </g>
         </g>
         <g className="eye eye-r">
           <g className="lid">
-            <ellipse cx="332" cy="244" rx="52" ry="60" fill="#062433" opacity="0.45" filter="url(#creature-socket)" />
-            <ellipse cx="332" cy="240" rx="46" ry="54" fill="url(#creature-eye)" />
-            <ellipse cx="332" cy="260" rx="32" ry="20" fill="#000000" opacity="0.35" />
-            <ellipse cx="320" cy="222" rx="14" ry="9" fill="#FFFFFF" opacity="0.9" />
-            <circle cx="344" cy="252" r="3.5" fill="#FFFFFF" opacity="0.45" />
+            <ellipse cx="326" cy="246" rx="42" ry="48" fill="#062433" opacity="0.28" filter="url(#creature-socket)" />
+            <ellipse cx="326" cy="242" rx="36" ry="42" fill="url(#creature-eye)" />
+            <ellipse cx="326" cy="258" rx="24" ry="14" fill="#000000" opacity="0.28" />
+            <ellipse cx="316" cy="228" rx="11" ry="6.5" fill="#FFFFFF" opacity="0.75" />
+            <circle cx="336" cy="252" r="2.5" fill="#FFFFFF" opacity="0.4" />
           </g>
         </g>
-        <g className="speck">
-          <circle cx="136" cy="328" r="11" fill="#FF6B4A" />
-          <circle cx="132" cy="324" r="3.5" fill="#FFFFFF" opacity="0.85" />
+        <g className="speck" filter="url(#creature-soft)">
+          <circle cx="156" cy="328" r="16" fill="#F0C2B0" opacity="0.7" />
+          <circle cx="152" cy="324" r="5" fill="#FFF8F4" opacity="0.8" />
         </g>
-        <path className="mouth" d="M200 348c22 18 80 16 104 0" fill="none" stroke="#1A4A64" strokeWidth="5" strokeLinecap="round" />
+        <path className="mouth" d="M214 342c18 12 62 12 84 0" fill="none" stroke="#8AA8B0" strokeWidth="3.5" strokeLinecap="round" opacity="0.55" />
+        <path d={stone} fill="#F4FBFC" opacity="0.22" />
       </g>
     </svg>
   );
