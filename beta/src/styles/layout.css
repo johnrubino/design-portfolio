@@ -39,36 +39,13 @@
 .bar-nav a {
   padding: 7px 16px; border-radius: 999px; white-space: nowrap;
   font-size: var(--t-16); color: var(--body); text-decoration: none;
-  transition: color .2s, background-color .2s, box-shadow .2s;
 }
-.bar-nav a:hover { color: var(--ink); background: rgba(255, 255, 255, .7); }
-/* The current page: a sheen pill. A glossy raised capsule (bright top edge, soft
-   lower shade), and a band of light that sweeps across it once on arrival and
-   again on hover. */
-.bar-nav a[aria-current="page"] {
-  position: relative; overflow: hidden; isolation: isolate;
-  color: var(--ink); font-weight: 500;
-  background: linear-gradient(180deg, #FFFFFF 0%, #F8F6F2 50%, #ECE8E1 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 1),
-    inset 0 -1px 0 rgba(20, 20, 19, .05),
-    0 0 0 1px rgba(20, 20, 19, .07),
-    0 1px 2px rgba(20, 20, 19, .08),
-    0 3px 8px -2px rgba(20, 20, 19, .1);
-}
-.bar-nav a[aria-current="page"]::after {
-  content: ""; position: absolute; inset: 0 auto 0 0; z-index: -1; width: 60%;
-  pointer-events: none;
-  background: linear-gradient(100deg, rgba(255, 255, 255, 0) 15%, rgba(255, 255, 255, .9) 45%, #FFFFFF 50%, rgba(255, 255, 255, .9) 55%, rgba(255, 255, 255, 0) 85%);
-  transform: translateX(-120%) skewX(-12deg);
-  animation: sheen 1.1s cubic-bezier(.4, 0, .2, 1) .35s 1 both;
-}
-.bar-nav a[aria-current="page"]:hover::after { animation: sheen-hover .9s cubic-bezier(.4, 0, .2, 1) both; }
-@keyframes sheen       { from { transform: translateX(-120%) skewX(-12deg); } to { transform: translateX(260%) skewX(-12deg); } }
-@keyframes sheen-hover { from { transform: translateX(-120%) skewX(-12deg); } to { transform: translateX(260%) skewX(-12deg); } }
-@media (prefers-reduced-motion: reduce) {
-  .bar-nav a[aria-current="page"]::after { animation: none; display: none; }
-}
+.bar-nav a:not(.sheen-pill) { transition: color .2s, background-color .2s, box-shadow .2s; }
+.bar-nav a:not(.sheen-pill):hover { color: var(--ink); background: rgba(255, 255, 255, .7); }
+/* The current page: the Sheen Pill (src/components/SheenPill.tsx), sized to the
+   other segments so the track doesn't shift between pages. */
+.bar-nav a.sheen-pill { padding: 6px 15px; font-size: var(--t-16); font-weight: 500; text-decoration: none; }
+.bar-nav a.sheen-pill .sheen-label { line-height: inherit; }
 .bar-nav a:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 .bar-mail { justify-self: end; width: 36px; height: 36px; }
 .bar-mail .ic { width: 16px; height: 16px; }
@@ -83,4 +60,5 @@
   .bar-nav { overflow-x: auto; scrollbar-width: none; }
   .bar-nav::-webkit-scrollbar { display: none; }
   .bar-nav a { padding: 6px 10px; }
+  .bar-nav a.sheen-pill { padding: 5px 9px; }
 }
