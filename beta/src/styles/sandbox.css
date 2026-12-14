@@ -10,48 +10,48 @@
 .creature-shadow {
   position: absolute; left: 16%; right: 16%; bottom: 6%; height: 16px; border-radius: 50%;
   background: radial-gradient(closest-side, rgba(168, 196, 204, .34), transparent 74%);
-  animation: creature-shadow 4.6s ease-in-out infinite;
 }
 .creature-bob { position: relative; --lx: 0; --ly: 0; }
 .creature { display: block; width: 100%; height: auto; overflow: visible; }
 .stage-note { margin-top: 8px; font-size: var(--t-12); letter-spacing: .04em; text-transform: uppercase; color: var(--muted); text-align: center; }
 
-/* Eyes follow --lx/--ly. Blink and talk move only the lid and the mouth. */
+/* Still while idle, listening, or following the pointer. The eyes track --lx/--ly.
+   The body, the frost, and the color inside the stone move only while he talks. */
 .creature .eye { transform: translate(calc(var(--lx) * 8px), calc(var(--ly) * 6px)); transition: transform .16s var(--ease-out); }
 .creature .lid { transform-box: fill-box; transform-origin: center; transition: transform .08s linear; }
 .creature.is-blink .lid { transform: scaleY(.08); }
 .creature .mouth { transform-box: fill-box; transform-origin: center; }
-.creature.is-talk .mouth { animation: creature-talk .22s ease-in-out infinite; }
-.creature-bob.mood-think .speck { animation: creature-speck .7s ease-in-out infinite; }
-.creature .gas { transform-box: fill-box; transform-origin: center; animation: creature-gas 9s ease-in-out infinite; }
-.creature .gel { transform-box: fill-box; transform-origin: center; animation: creature-breathe 8s ease-in-out infinite; }
-.creature .shine { transform-box: fill-box; transform-origin: center; animation: creature-shine 11s ease-in-out infinite; }
-.creature .fire { transform-box: fill-box; transform-origin: center; animation: creature-fire 10s ease-in-out infinite; }
-@keyframes creature-talk { 50% { transform: scaleY(.35) translateY(2px); } }
-@keyframes creature-speck { 50% { opacity: .35; } }
-@keyframes creature-bob { 50% { transform: translateY(-10px); } }
-@keyframes creature-breathe {
-  0%, 100% { transform: scale(1, 1); }
-  50% { transform: scale(1.018, .988); }
-}
-@keyframes creature-gas {
-  0%, 100% { transform: scale(1.08); opacity: .7; }
-  50% { transform: scale(1.16); opacity: .42; }
-}
-@keyframes creature-shine {
-  0%, 100% { transform: translate(0, 0); opacity: .45; }
-  50% { transform: translate(8px, 5px); opacity: .18; }
-}
-@keyframes creature-fire {
-  0%, 100% { transform: translate(0, 0); opacity: .55; }
-  50% { transform: translate(10px, -6px); opacity: .9; }
-}
-@keyframes creature-shadow {
-  0%, 100% { transform: scaleX(1); opacity: .9; }
-  50% { transform: scaleX(.72); opacity: .4; }
-}
-.creature-bob { animation: creature-bob 4.6s ease-in-out infinite; }
 .creature-bob.mood-think { --lx: 0; --ly: -0.85; }
+.creature-bob.mood-talk { animation: creature-nod .46s ease-in-out infinite; }
+.creature-rig.mood-talk .creature-shadow { animation: creature-speak-shadow .46s ease-in-out infinite; }
+.creature.is-talk .mouth { animation: creature-talk .16s ease-in-out infinite; opacity: .9; stroke: #5E8490; }
+.creature.is-talk .gel { transform-box: fill-box; transform-origin: center; animation: creature-speak .46s ease-in-out infinite; }
+.creature.is-talk .fire { transform-box: fill-box; transform-origin: center; animation: creature-speak-fire .46s ease-in-out infinite; }
+.creature.is-talk .gas { transform-box: fill-box; transform-origin: center; animation: creature-speak-glow .46s ease-in-out infinite; }
+@keyframes creature-talk { 50% { transform: scaleY(.2) translateY(2px); } }
+@keyframes creature-nod {
+  0%, 100% { transform: translateY(0) rotate(-1deg); }
+  40% { transform: translateY(4px) rotate(1.6deg); }
+  72% { transform: translateY(-3px) rotate(-.4deg); }
+}
+@keyframes creature-speak {
+  0%, 100% { transform: scale(1, 1); }
+  40% { transform: scale(1.04, .96); }
+  72% { transform: scale(.98, 1.025); }
+}
+@keyframes creature-speak-fire {
+  0%, 100% { opacity: .4; transform: translate(0, 0); }
+  50% { opacity: 1; transform: translate(8px, -5px); }
+}
+@keyframes creature-speak-glow {
+  0%, 100% { opacity: .5; transform: scale(1.02); }
+  50% { opacity: .95; transform: scale(1.12); }
+}
+@keyframes creature-speak-shadow {
+  0%, 100% { transform: scaleX(1); opacity: .8; }
+  40% { transform: scaleX(1.12); opacity: 1; }
+  72% { transform: scaleX(.9); opacity: .55; }
+}
 
 .thread {
   display: flex; flex-direction: column; gap: 14px; min-height: 420px; padding: 16px;
@@ -81,7 +81,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .creature-bob, .creature-shadow, .creature .gas, .creature .gel, .creature .shine, .creature .fire,
-  .creature.is-talk .mouth, .creature-bob.mood-think .speck { animation: none; }
+  .creature-bob.mood-talk, .creature-rig.mood-talk .creature-shadow,
+  .creature.is-talk .mouth, .creature.is-talk .gel, .creature.is-talk .fire, .creature.is-talk .gas { animation: none; }
   .creature .eye, .creature .lid { transition: none; }
 }

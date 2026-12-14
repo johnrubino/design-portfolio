@@ -21,6 +21,11 @@ function clamp(n: number) {
   return Math.max(-1, Math.min(1, n));
 }
 
+/** Long enough to finish the sentence, and short enough that he settles again. */
+function talkFor(text: string) {
+  return Math.min(5200, Math.max(1600, 700 + text.length * 28));
+}
+
 /** A sandbox: the creature moves, and answers from the public pages. */
 export function Sandbox() {
   const askId = useId();
@@ -35,11 +40,16 @@ export function Sandbox() {
     for (const t of timers.current) window.clearTimeout(t);
   }, []);
 
-  const look = (x: number, y: number) => {
+  const face = (x: number, y: number) => {
     const el = lookRef.current;
-    if (!el || mood === 'think') return;
+    if (!el) return;
     el.style.setProperty('--lx', x.toFixed(3));
     el.style.setProperty('--ly', y.toFixed(3));
+  };
+
+  const look = (x: number, y: number) => {
+    if (mood === 'think' || mood === 'talk') return;
+    face(x, y);
   };
 
   const onPointerMove = (e: React.PointerEvent) => {
@@ -55,14 +65,18 @@ export function Sandbox() {
     setDraft('');
     setLines((prev) => [...prev, { role: 'you', text }]);
     setMood('think');
-    look(0, -0.8);
+    face(0, -0.75);
     for (const t of timers.current) window.clearTimeout(t);
     timers.current = [];
     const think = window.setTimeout(() => {
       const reply = answer(text);
       setLines((prev) => [...prev, { role: 'creature', text: reply.say, links: reply.links }]);
       setMood('talk');
-      const done = window.setTimeout(() => setMood('idle'), 1600);
+      face(0.7, 0.15);
+      const done = window.setTimeout(() => {
+        setMood('idle');
+        face(0, 0);
+      }, talkFor(reply.say));
       timers.current.push(done);
     }, 480);
     timers.current.push(think);
@@ -73,13 +87,13 @@ export function Sandbox() {
       <p className="lede">A creature you can talk to. It answers from the public pages on this site.</p>
       <div className="sandbox" onPointerMove={onPointerMove}>
         <div className="stage" ref={stageRef}>
-          <div className="creature-rig">
+          <div className={`creature-rig mood-${mood}`}>
             <span className="creature-shadow" aria-hidden="true" />
             <div ref={lookRef} className={`creature-bob mood-${mood}`} data-mood={mood}>
               <Creature mood={mood} />
             </div>
           </div>
-          <p className="stage-note">The eyes follow the pointer.</p>
+          <p className="stage-note">He stays still until he answers. The eyes follow the pointer.</p>
         </div>
 
         <div className="thread">
