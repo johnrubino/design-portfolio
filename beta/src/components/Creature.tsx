@@ -3,10 +3,9 @@ import { useEffect, useState } from 'react';
 export type Mood = 'idle' | 'listen' | 'think' | 'talk';
 
 /**
- * The brand creature, drawn as vectors so the eyes, mouth and speck can move
- * on their own. The body is a milky opal pebble: a pale cyan core, a frosted
- * edge, and a little color that shifts inside the stone. Look direction comes
- * from --lx and --ly on a parent.
+ * The brand creature, drawn as vectors so the eyes and the warm light inside
+ * can move on their own. The body is a milky opal pebble. Look direction comes
+ * from --lx and --ly on a parent. The warm light is his responding mode.
  */
 export function Creature({ mood }: { mood: Mood }) {
   const [blink, setBlink] = useState(false);
@@ -29,10 +28,11 @@ export function Creature({ mood }: { mood: Mood }) {
   }, []);
 
   const talking = mood === 'talk';
+  const thinking = mood === 'think';
   const stone = 'M118 262C118 168 168 112 256 112C344 112 394 168 394 262C394 356 348 408 256 408C164 408 118 356 118 262Z';
   return (
     <svg
-      className={`creature${blink ? ' is-blink' : ''}${talking ? ' is-talk' : ''}`}
+      className={`creature${blink ? ' is-blink' : ''}${thinking ? ' is-think' : ''}${talking ? ' is-talk' : ''}`}
       viewBox="0 0 512 512"
       overflow="visible"
       aria-hidden="true"
@@ -112,7 +112,6 @@ export function Creature({ mood }: { mood: Mood }) {
           <circle cx="156" cy="328" r="16" fill="#F0C2B0" opacity="0.7" />
           <circle cx="152" cy="324" r="5" fill="#FFF8F4" opacity="0.8" />
         </g>
-        <path className="mouth" d="M214 342c18 12 62 12 84 0" fill="none" stroke="#8AA8B0" strokeWidth="3.5" strokeLinecap="round" opacity="0.55" />
         <path d={stone} fill="#F4FBFC" opacity="0.22" />
       </g>
     </svg>

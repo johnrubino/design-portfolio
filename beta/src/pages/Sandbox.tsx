@@ -17,16 +17,15 @@ const OPENING: Line = {
   text: 'Hello. Ask what John is working on, what he has written, or how he uses AI.',
 };
 
+/** Long enough to see him think, then long enough for the glow to arrive. */
+const THINK_MS = 1200;
+const GLOW_MS = 3200;
+
 function clamp(n: number) {
   return Math.max(-1, Math.min(1, n));
 }
 
-/** Long enough to finish the sentence, and short enough that he settles again. */
-function talkFor(text: string) {
-  return Math.min(5200, Math.max(1600, 700 + text.length * 28));
-}
-
-/** A sandbox: the creature moves, and answers from the public pages. */
+/** A sandbox: the creature thinks, then the light inside him answers. */
 export function Sandbox() {
   const askId = useId();
   const stageRef = useRef<HTMLDivElement>(null);
@@ -34,11 +33,21 @@ export function Sandbox() {
   const [mood, setMood] = useState<Mood>('idle');
   const [draft, setDraft] = useState('');
   const [lines, setLines] = useState<Line[]>([OPENING]);
-  const timers = useRef<number[]>([]);
+  const stops = useRef<Array<() => void>>([]);
 
   useEffect(() => () => {
-    for (const t of timers.current) window.clearTimeout(t);
+    for (const stop of stops.current) stop();
   }, []);
+
+  const stopAll = () => {
+    for (const stop of stops.current) stop();
+    stops.current = [];
+  };
+
+  const later = (fn: () => void, ms: number) => {
+    const id = window.setTimeout(fn, ms);
+    stops.current.push(() => window.clearTimeout(id));
+  };
 
   const face = (x: number, y: number) => {
     const el = lookRef.current;
@@ -63,24 +72,30 @@ export function Sandbox() {
     const text = raw.trim();
     if (!text || mood === 'think') return;
     setDraft('');
+    stopAll();
+    const reply = answer(text);
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce) {
+      setLines((prev) => [...prev, { role: 'you', text }, { role: 'creature', text: reply.say, links: reply.links }]);
+      setMood('idle');
+      face(0, 0);
+      return;
+    }
     setLines((prev) => [...prev, { role: 'you', text }]);
     setMood('think');
-    face(0, -0.75);
-    for (const t of timers.current) window.clearTimeout(t);
-    timers.current = [];
-    const think = window.setTimeout(() => {
-      const reply = answer(text);
+    face(0, -0.9);
+    later(() => {
       setLines((prev) => [...prev, { role: 'creature', text: reply.say, links: reply.links }]);
       setMood('talk');
-      face(0.7, 0.15);
-      const done = window.setTimeout(() => {
+      face(0.55, 0.1);
+      later(() => {
         setMood('idle');
         face(0, 0);
-      }, talkFor(reply.say));
-      timers.current.push(done);
-    }, 480);
-    timers.current.push(think);
+      }, GLOW_MS);
+    }, THINK_MS);
   };
+
+  const note = mood === 'think' ? 'Thinking.' : mood === 'talk' ? 'Answering.' : 'The eyes follow the pointer.';
 
   return (
     <Page id="sandbox">
@@ -93,7 +108,7 @@ export function Sandbox() {
               <Creature mood={mood} />
             </div>
           </div>
-          <p className="stage-note">He stays still until he answers. The eyes follow the pointer.</p>
+          <p className="stage-note">{note}</p>
         </div>
 
         <div className="thread">
