@@ -203,6 +203,32 @@ test.describe('Mind board', () => {
     await expect(on.locator('a.bd-l')).toHaveAttribute('href', 'https://www.zui.ooo/');
     await expect(on.locator('a.bd-l')).toHaveText(/Visit zui\.ooo/);
     await expect(on.locator('.bd-s')).toHaveText('UX Design Weekly #583 · Apr 13, 2026');
+    // Its preview image is the site's own share image, saved with the site and loaded.
+    await expect(on.locator('img.bd-img')).toHaveAttribute('src', /portfolios-zui-chen.*\.webp/);
+    expect(await on.locator('img.bd-img').evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth)).toBeGreaterThan(0);
+    await expect(page.locator('.mb-card:not(.on) img.mb-img').first()).toBeAttached();
+  });
+
+  test('cards in a region never overlap, whichever one is open', async ({ page }) => {
+    await open(page, '/board');
+    await page.locator('.mb-pill.isl', { hasText: 'Tools' }).click();
+    await page.locator('.mb-pill.reg:not(.gone)').first().click();
+    const n = await page.locator('.mb-card').count();
+    for (let i = 0; i < n; i++) {
+      const card = page.locator('.mb-card').nth(i);
+      if (!(await card.evaluate((e) => e.classList.contains('on')))) await card.locator('button').evaluate((b: HTMLButtonElement) => b.click());
+      await expect(card).toHaveClass(/\bon\b/);
+      await page.waitForTimeout(1200);
+      const worst = await page.$$eval('.mb-card > .mb-in', (els) => {
+        const r = els.map((e) => e.getBoundingClientRect());
+        let w = 0;
+        for (let a = 0; a < r.length; a++) for (let b = a + 1; b < r.length; b++) {
+          w = Math.max(w, Math.max(0, Math.min(r[a].right, r[b].right) - Math.max(r[a].left, r[b].left)) * Math.max(0, Math.min(r[a].bottom, r[b].bottom) - Math.max(r[a].top, r[b].top)));
+        }
+        return w;
+      });
+      expect(worst).toBe(0);
+    }
   });
 
   test('each region is a field of real cards, with no stand-ins, to browse by drag and scroll', async ({ page }) => {

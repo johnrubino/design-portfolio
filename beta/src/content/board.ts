@@ -44,6 +44,8 @@ export interface BoardItem {
   about?: string;
   /** Where it was found. */
   source?: string;
+  /** A preview image: the site's own share image, saved at build time (src/assets/board/<id>.webp). */
+  image?: string;
   /** An empty slot John hasn't filled yet. */
   placeholder?: boolean;
 }
@@ -87,6 +89,18 @@ const REAL: BoardItem[] = [
   ...RESOURCE_INSPIRATION.map(fromResource('inspiration')),
   ...RESOURCE_PORTFOLIOS.map(fromResource('portfolios')),
 ];
+
+/**
+ * Preview images, by item id: each site's own share (Open Graph) image,
+ * fetched once and saved as a small WebP in src/assets/board. An item with no
+ * file there shows its initials instead. TODO(john): add or swap any image by
+ * dropping <id>.webp in that folder.
+ */
+const IMAGES = import.meta.glob<string>('../assets/board/*.webp', { eager: true, import: 'default' });
+for (const it of REAL) {
+  const src = IMAGES[`../assets/board/${it.id}.webp`];
+  if (src) it.image = src;
+}
 
 export const BOARD = {
   // TODO(john): the intro under the page title.

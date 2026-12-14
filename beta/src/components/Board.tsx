@@ -112,18 +112,32 @@ function build(vertical: boolean) {
 type Spot = { x: number; y: number; z: number };
 
 /** Scatter a region's cards on a sunflower spiral, the first in the middle. x and y are px at full size; z is depth (0 near, 1 far). */
-function scatter(n: number, seed: number): Spot[] {
+function scatter(n: number, seed: number, narrow = false): Spot[] {
   const rand = rng(seed);
-  return Array.from({ length: n }, (_, i) => {
-    if (!i) return { x: 0, y: 0, z: 0 };
-    const r = 120 * Math.sqrt(i + 1.8), th = i * 2.39996 + rand() * 0.4;
-    let x = Math.cos(th) * r * 1.45 + (rand() - 0.5) * 40, y = Math.sin(th) * r * 0.9 + (rand() - 0.5) * 30;
-    const z = 0.15 + rand() * 0.7;
-    // Keep clear of the card in focus: as seen on screen (scaled by depth), nothing starts underneath it.
-    const s = 1 - z * 0.42, e = Math.hypot((x * s) / 290, (y * s) / 190);
-    if (e < 1) { x /= e; y /= e; }
-    return { x, y, z };
+  // Card sizes on screen at full scale: the open card, and a small one.
+  const u = narrow ? 0.8 : 1, OW = narrow ? 304 : 380, OH = narrow ? 500 : 460, MW = 156 * u, MH = 150 * u, G = 28 * u;
+  const spots: Spot[] = [{ x: 0, y: 0, z: 0 }];
+  /**
+   * Two cards may never overlap, whichever of the two is open. When one is open it sits in the middle
+   * at full size, and the other is seen at its own depth's scale, so its distance shrinks by that scale.
+   */
+  const clear = (a: Spot, b: Spot) => [[a, b], [b, a]].every(([open, other]) => {
+    const so = 1 - other.z * 0.42;
+    const sx = (OW + MW * so) / 2 + G, sy = (OH + MH * so) / 2 + G;
+    return Math.abs(open.x - other.x) * so > sx || Math.abs(open.y - other.y) * so > sy;
   });
+  for (let i = 1; i < n; i++) {
+    const z = 0.12 + rand() * 0.5;
+    let spot: Spot | null = null;
+    // Walk outward on a spiral from this card's own angle until it fits.
+    for (let t = 0; !spot && t < 400; t++) {
+      const r = 230 * u + t * 9 * u, th = i * 2.39996 + t * 0.61 + rand() * 0.2;
+      const c = { x: Math.cos(th) * r * 1.35, y: Math.sin(th) * r * 0.9, z };
+      if (spots.every((o) => clear(o, c))) spot = c;
+    }
+    spots.push(spot ?? { x: i * 400 * u, y: 0, z });
+  }
+  return spots;
 }
 
 const OUT = 820;              // ms the cards stay on the stage while they shrink away
@@ -132,7 +146,9 @@ const OUT = 820;              // ms the cards stay on the stage while they shrin
 function Mini({ it }: { it: BoardItem }) {
   return (
     <>
-      <span className="mb-thumb">{it.placeholder ? '+' : initials(it.title)}</span>
+      {it.image
+        ? <img className="mb-img" src={it.image} alt="" loading="lazy" decoding="async" draggable={false} />
+        : <span className="mb-thumb">{it.placeholder ? '+' : initials(it.title)}</span>}
       <span className="mb-mt">{it.title}</span>
       {it.kind === 'link' && it.link && <span className="mb-md">{new URL(it.link.href).hostname.replace(/^www\./, '')}</span>}
     </>
@@ -609,7 +625,7 @@ export function Board() {
   fieldRef.current = shownId;
   const shown = shownId ? BOARD.regions.find((r) => r.id === shownId)! : null;
   const floating: BoardItem[] = useMemo(() => (shownId ? BOARD.items.filter((it) => it.region === shownId) : []), [shownId]);
-  const spots = useMemo(() => scatter(floating.length, floating.length * 31 + (shownId?.length ?? 0) * 7 + BOARD.regions.findIndex((r) => r.id === shownId)), [floating, shownId]);
+  const spots = useMemo(() => scatter(floating.length, floating.length * 31 + (shownId?.length ?? 0) * 7 + BOARD.regions.findIndex((r) => r.id === shownId), vertical), [floating, shownId, vertical]);
   pan.current.lim = { x: Math.max(0, ...spots.map((s) => Math.abs(s.x))), y: Math.max(0, ...spots.map((s) => Math.abs(s.y))) };
   const bringForward = (i: number) => glide({ x: -spots[i].x, y: -spots[i].y });
   // The open card: the one you chose, or the region's first.
@@ -770,6 +786,7 @@ export function Board() {
                 >
                   {on ? (
                     <article className="mb-in" aria-labelledby={`mb-t-${it.id}`}>
+                      {it.image && <img className="bd-img" src={it.image} alt="" decoding="async" draggable={false} />}
                       <p className="bd-k">{g.title}</p>
                       <h2 className="mb-t bd-t" id={`mb-t-${it.id}`} tabIndex={-1}>{it.title}</h2>
                       {it.about && <p className="bd-a">{it.about}</p>}
