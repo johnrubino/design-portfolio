@@ -37,7 +37,8 @@ const PITCH = 15;             // spacing of the dots in a region
 const RING = 50;              // how far a region sits from its island's middle
 const MIN_HALF = 58;          // a region is framed as at least this big, however few its items
 const GATHER = 1700;          // ms for the scatter to gather into islands
-const ZOOM = 820;             // ms for a camera move
+const ZOOM = 950;             // ms for a camera move
+const CHASE = 70;             // ms: how closely the camera trails a pinch or scroll (smooths out the wheel's steps)
 const DIVE = 0.82;            // pinching in to this share of the next level's framing goes in a level
 const RISE = 0.7;             // pinching out to this share of the current level's framing goes up one
 const SETTLE = 200;           // ms after a pinch ends before the camera eases to the level's framing
@@ -53,7 +54,8 @@ function rng(seed: number) {
 }
 
 const ease = (t: number) => 1 - Math.pow(1 - t, 3);
-const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+/** Soft at both ends, for a camera move: no jolt as it leaves or lands. */
+const easeCam = (t: number) => t * t * t * (t * (t * 6 - 15) + 10);
 const reduce = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const initials = (t: string) => t.replace(/[[\]]/g, '').split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
 
@@ -154,7 +156,8 @@ export function Board() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const pills = useRef<Map<string, HTMLButtonElement | null>>(new Map());
   const size = useRef({ w: 0, h: 0, dpr: 1 });
-  const cam = useRef<{ from: Cam; to: Cam; t0: number; now: Cam }>({ from: { x: 0, y: 0, k: 1 }, to: { x: 0, y: 0, k: 1 }, t0: 0, now: { x: 0, y: 0, k: 1 } });
+  const cam = useRef<{ from: Cam; to: Cam; t0: number; now: Cam; chase?: Cam | null }>({ from: { x: 0, y: 0, k: 1 }, to: { x: 0, y: 0, k: 1 }, t0: 0, now: { x: 0, y: 0, k: 1 } });
+  const lastT = useRef(0);
   const alpha = useRef(BOARD.regions.map(() => ({ now: 1, to: 1 })));
   const gather = useRef(0);
   const frame = useRef(0);
@@ -200,10 +203,26 @@ export function Board() {
     let moving = false;
 
     const c = cam.current;
-    const ct = c.t0 ? Math.min(1, (t - c.t0) / ZOOM) : 1;
-    const e = easeInOut(ct);
-    c.now = { x: c.from.x + (c.to.x - c.from.x) * e, y: c.from.y + (c.to.y - c.from.y) * e, k: c.from.k * Math.pow(c.to.k / c.from.k, e) };
-    if (ct < 1) moving = true;
+    const dt = Math.min(64, Math.max(0, t - (lastT.current || t)));
+    lastT.current = t;
+    if (c.chase) {
+      // Trail the pinch or scroll: close the gap a share each frame, scale in log space so zoom feels even.
+      const q = 1 - Math.exp(-dt / CHASE), to = c.chase, n = c.now;
+      const k = n.k * Math.pow(to.k / n.k, q);
+      c.now = { x: n.x + (to.x - n.x) * q, y: n.y + (to.y - n.y) * q, k };
+      if (Math.abs(to.k / k - 1) < 0.001 && Math.abs(to.x - c.now.x) * k < 0.3 && Math.abs(to.y - c.now.y) * k < 0.3) { c.now = to; c.chase = null; }
+      else moving = true;
+    } else {
+      const ct = c.t0 ? Math.min(1, (t - c.t0) / ZOOM) : 1;
+      const e = easeCam(ct);
+      const k = c.from.k * Math.pow(c.to.k / c.from.k, e);
+      // Move in step with the zoom, not the clock: zooming in, most of the travel happens while still far out,
+      // so the place you're heading to glides steadily to the middle instead of swinging past.
+      const a = 1 / c.from.k, b = 1 / c.to.k;
+      const u = Math.abs(a - b) > 1e-6 * a ? (a - 1 / k) / (a - b) : e;
+      c.now = { x: c.from.x + (c.to.x - c.from.x) * u, y: c.from.y + (c.to.y - c.from.y) * u, k };
+      if (ct < 1) moving = true;
+    }
 
     for (const a of alpha.current) {
       a.now += (a.to - a.now) * 0.14;
@@ -286,6 +305,7 @@ export function Board() {
 
   const run = useCallback(() => {
     cancelAnimationFrame(frame.current);
+    lastT.current = 0;                 // a fresh start: no catching up on time spent idle
     const step = (t: number) => { if (draw(t)) frame.current = requestAnimationFrame(step); };
     frame.current = requestAnimationFrame(step);
   }, [draw]);
@@ -464,13 +484,14 @@ export function Board() {
     }
   };
 
-  /** Put the camera somewhere directly (no tween), kept near the islands. */
-  const moveCam = (c: Cam) => {
+  /** Put the camera somewhere, kept near the islands: directly (a drag), or trailing behind (a pinch or scroll). */
+  const moveCam = (c: Cam, smooth = false) => {
     const is = world.islands;
     const minX = Math.min(...is.map((i) => i.x - i.R)), maxX = Math.max(...is.map((i) => i.x + i.R));
     const minY = Math.min(...is.map((i) => i.y - i.R)), maxY = Math.max(...is.map((i) => i.y + i.R));
     c.x = Math.max(minX, Math.min(maxX, c.x)); c.y = Math.max(minY, Math.min(maxY, c.y));
-    cam.current = { from: c, to: c, t0: 0, now: c };
+    if (smooth && !reduce()) cam.current = { from: c, to: c, t0: 0, now: cam.current.now, chase: c };
+    else cam.current = { from: c, to: c, t0: 0, now: c };
     run();
   };
 
@@ -498,10 +519,10 @@ export function Board() {
         return;
       }
 
-      // The camera follows the input from wherever it is, even mid-move.
-      const c = cam.current.now;
+      // The camera follows the input from where it's headed, even mid-move, and trails a little behind it.
+      const c = cam.current.chase ?? cam.current.now;
       const { k, x, y } = c;
-      if (!e.ctrlKey) { aim.current = null; move({ x: x + dx / k, y: y + dy / k, k }); return; }
+      if (!e.ctrlKey) { aim.current = null; move({ x: x + dx / k, y: y + dy / k, k }, true); return; }
 
       const { w, h } = size.current, b = st.getBoundingClientRect();
       const mx = e.clientX - b.left - w / 2, my = e.clientY - b.top - h / 2;
@@ -510,7 +531,7 @@ export function Board() {
       const top = tg({ island: null, region: null }).k;
       const deepest = Math.max(...wd.shapes.map((sh) => tg({ island: sh.island, region: sh.region.id }).k));
       const k2 = Math.max(top * 0.6, Math.min(deepest * 1.35, k * Math.exp(-dy * 0.01)));
-      move({ x: wx - mx / k2, y: wy - my / k2, k: k2 });  // zoom about that point
+      move({ x: wx - mx / k2, y: wy - my / k2, k: k2 }, true);  // zoom about that point
 
       // Crossing a level's line changes the level, but the camera stays with the fingers.
       const shift = (next: Level) => {

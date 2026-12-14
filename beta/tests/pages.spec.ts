@@ -228,6 +228,8 @@ test.describe('Mind board', () => {
       return Math.hypot(c.x + c.width / 2 - (st.x + st.width / 2), c.y + c.height / 2 - (st.y + st.height / 2));
     };
     await expect.poll(centred, { timeout: 4000 }).toBeLessThan(18); // the pointer parallax nudges it a few px
+    // Nothing scrolls the stage itself, even a click that lands mid-zoom.
+    expect(await page.locator('.mb-stage').evaluate((e) => e.scrollLeft + e.scrollTop)).toBe(0);
     // A drag browses the same way.
     const before = await page.locator('.mb-card.on .mb-t').textContent();
     // Grab another card and pull it to the middle.

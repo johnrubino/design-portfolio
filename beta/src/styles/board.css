@@ -8,7 +8,7 @@
 /* The stage: a recessed tray with a soft mist. */
 .mb-stage {
   --px: 0; --py: 0;
-  position: relative; height: 600px; overflow: hidden; border-radius: 28px;
+  position: relative; height: 600px; overflow: hidden; overflow: clip; /* clip, not hidden: focusing a label outside the stage must not scroll it */ border-radius: 28px;
   background:
     radial-gradient(ellipse 60% 50% at 28% 22%, rgba(255, 255, 255, .75), transparent 70%),
     radial-gradient(ellipse 50% 45% at 82% 88%, rgba(255, 255, 255, .55), transparent 70%),
