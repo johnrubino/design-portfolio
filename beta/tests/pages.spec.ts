@@ -138,7 +138,7 @@ test.describe('Mind board', () => {
     const regions = page.locator('.mb-pill.reg:not(.gone)');
     await expect(regions).toHaveCount(3);
     await expect(regions.first()).toBeFocused();
-    await expect(regions.first()).toHaveText(/Placeholder|to name/);
+    await expect(regions).toHaveText(['Design to code', 'AI agents', 'Craft references']);
     await expect(page.locator('.mb-pill.isl', { hasText: 'Tools' })).toHaveClass(/gone/);
     await page.keyboard.press('Escape');
     await expect(page.locator('.mb-crumbs [aria-current="location"]')).toHaveText('All');
@@ -156,9 +156,10 @@ test.describe('Mind board', () => {
     await expect(on.locator('.bd-k')).toHaveText('Tools');
     await expect(on.locator('a.bd-l')).toHaveAttribute('href', /substack\.com/);
     const mini = page.locator('.mb-card:not(.on) button.mb-mini');
-    await expect(mini.locator('.mb-mt')).toContainText(['Devin', 'Gemini Gems']);
-    await mini.filter({ hasText: 'Devin' }).click();
-    await expect(page.locator('.mb-card.on .mb-t')).toHaveText('Devin');
+    await expect(mini.locator('.mb-mt')).toContainText(['Figma Make', 'Claude Design', 'Lovable']);
+    // Cards are spread wider than the stage, so a far one may sit outside it: select it as a pointer would once it's in view.
+    await mini.filter({ hasText: 'Lovable' }).evaluate((b: HTMLButtonElement) => b.click());
+    await expect(page.locator('.mb-card.on .mb-t')).toHaveText('Lovable');
     await expect(page.locator('.mb-card.on .mb-t')).toBeFocused();
     // The breadcrumb steps back to the island, and focus lands on the region you came from.
     await page.locator('.mb-crumbs button', { hasText: 'Tools' }).click();
@@ -199,7 +200,7 @@ test.describe('Mind board', () => {
     const on = page.locator('.mb-card.on');
     await expect(on.locator('.mb-t')).toHaveText('Zui Chen');
     await expect(on.locator('.bd-a')).toContainText('NYC product designer');
-    await expect(on.locator('.bd-n')).toHaveText(/Placeholder/);
+    await expect(on.locator('.bd-n')).toHaveText(/^Builds what he designs/);
     await expect(on.locator('a.bd-l')).toHaveAttribute('href', 'https://www.zui.ooo/');
     await expect(on.locator('a.bd-l')).toHaveText(/Visit zui\.ooo/);
     await expect(on.locator('.bd-s')).toHaveText('UX Design Weekly #583 · Apr 13, 2026');
@@ -207,6 +208,26 @@ test.describe('Mind board', () => {
     await expect(on.locator('img.bd-img')).toHaveAttribute('src', /portfolios-zui-chen.*\.webp/);
     expect(await on.locator('img.bd-img').evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth)).toBeGreaterThan(0);
     await expect(page.locator('.mb-card:not(.on) img.mb-img').first()).toBeAttached();
+  });
+
+  test('the board has no placeholder text left: intro, region names and every note are written', async ({ page }) => {
+    await open(page, '/board');
+    await expect(page.locator('.lede')).not.toContainText(/Placeholder|\[/);
+    for (const island of ['Tools', 'Inspiration', 'Portfolios']) {
+      if (island !== 'Tools') await page.locator('.mb-crumbs button', { hasText: 'All' }).click();
+      await page.locator('.mb-pill.isl', { hasText: island }).click();
+      for (let r = 0; r < 3; r++) {
+        await expect(page.locator('.mb-pill.reg:not(.gone)').nth(r)).not.toHaveText(/Placeholder|to name|\[/);
+        await page.locator('.mb-pill.reg:not(.gone)').nth(r).click();
+        const n = await page.locator('.mb-card').count();
+        for (let i = 0; i < n; i++) {
+          const card = page.locator('.mb-card').nth(i);
+          if (i) await card.locator('button').evaluate((b: HTMLButtonElement) => b.click());
+          await expect(page.locator('.mb-card.on .bd-n')).not.toHaveText(/Placeholder|^\s*$|\[/);
+        }
+        await page.keyboard.press('Escape');
+      }
+    }
   });
 
   test('cards in a region never overlap, whichever one is open', async ({ page }) => {

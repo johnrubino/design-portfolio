@@ -692,16 +692,27 @@ export function Board() {
         const to = el.getBoundingClientRect();
         const sc = parseFloat(getComputedStyle(card).scale) || 1;   // the card's own depth scale
         const opening = fid === focusRef.current;
+        // Grow evenly from the small card's corner (no squashing the image or text), and reveal the
+        // extra height with a clip, so the open card unfolds downward out of the small one.
+        const k = from.width / to.width;
+        const cut = Math.max(0, to.height - from.height / k);
+        const dur = opening ? 820 : 560;
         el.animate(
           [
-            { transform: `translate(${((from.left + from.width / 2) - (to.left + to.width / 2)) / sc}px, ${((from.top + from.height / 2) - (to.top + to.height / 2)) / sc}px) scale(${from.width / to.width}, ${from.height / to.height})` },
-            { transform: 'none' },
+            { transformOrigin: '0 0', transform: `translate(${(from.left - to.left) / sc}px, ${(from.top - to.top) / sc}px) scale(${k})`, clipPath: `inset(0 0 ${cut}px 0 round ${18 / k}px)` },
+            { transformOrigin: '0 0', transform: 'none', clipPath: 'inset(0 0 0 0 round 18px)' },
           ],
-          { duration: opening ? 620 : 500, easing: 'cubic-bezier(.32, .72, 0, 1)' },
+          // Opening eases in gently, then settles; closing just settles.
+          { duration: dur, easing: opening ? 'cubic-bezier(.4, 0, .12, 1)' : 'cubic-bezier(.22, .9, .24, 1)' },
         );
-        for (const child of el.children) {
-          (child as HTMLElement).animate([{ opacity: 0 }, { opacity: 0, offset: 0.3 }, { opacity: 1 }], { duration: opening ? 560 : 440, easing: 'ease-out' });
-        }
+        // The content settles in after the card, top to bottom.
+        [...el.children].forEach((child, n) => {
+          (child as HTMLElement).animate(
+            // Hold hidden, then ease in: the easing sits on the fade-in step, so the hold isn't squeezed.
+            [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 0, transform: 'translateY(6px)', offset: opening ? 0.4 : 0.25, easing: 'cubic-bezier(.22, .9, .24, 1)' }, { opacity: 1, transform: 'none' }],
+            { duration: (opening ? 760 : 420) + n * 50 },
+          );
+        });
       });
     }
     rects.clear();

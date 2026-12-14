@@ -108,7 +108,7 @@
 .bd-k { font-family: var(--mono); font-size: var(--t-12); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
 .bd-t { font-family: var(--display); font-size: var(--t-22); font-weight: 600; letter-spacing: -.015em; line-height: 1.2; margin-top: 8px; color: var(--ink); }
 .bd-a { font-size: var(--t-16); line-height: 1.5; color: var(--ink); margin-top: 10px; }
-.bd-a + .bd-n { margin-top: 8px; color: var(--name); }
+.bd-a + .bd-n { margin-top: 12px; padding-left: 12px; border-left: 2px solid color-mix(in srgb, var(--c) 70%, transparent); color: var(--ink); }
 .bd-s { font-size: var(--t-12); color: var(--muted); margin-top: 14px; }
 .mb-md { display: block; margin: -2px 4px 4px; font-size: var(--t-12); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bd-n { font-size: var(--t-16); line-height: 1.5; color: var(--body); margin-top: 10px; }

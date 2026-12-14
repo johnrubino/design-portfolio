@@ -6,7 +6,7 @@ import { BOARD } from '../content/board';
 export function MindBoard() {
   return (
     <Page id="board">
-      <p className="lede"><span className="ph-inline">{BOARD.intro}</span></p>
+      <p className="lede">{BOARD.intro}</p>
       <Board />
     </Page>
   );
