@@ -79,8 +79,8 @@ test.describe('word expansions', () => {
   test('every word is a button wired to a closed, inert paragraph', async ({ page }) => {
     await open(page);
     const words = page.locator('button.hl');
-    // Eight in the intro, plus Wove waiting inside the closed "product designer" paragraph.
-    expect(await words.count()).toBe(9);
+    // Five in the two-sentence intro, plus Wove waiting inside the closed "product designer" paragraph.
+    expect(await words.count()).toBe(6);
     for (const w of await words.all()) {
       await expect(w).toHaveAttribute('type', 'button');
       await expect(w).toHaveAttribute('aria-expanded', 'false');
@@ -94,7 +94,7 @@ test.describe('word expansions', () => {
     await word(page, 'fowa').click();
     // The pill is gone: the words are plain text in the sentence, with no underline.
     await expect(word(page, 'fowa')).toHaveCount(0);
-    await expect(page.locator('p.stand')).toContainText('working on wealth advisory,');
+    await expect(page.locator('p.stand')).toContainText('working on wealth advisory for wealth');
     expect(await page.locator('p.stand').evaluate((p) => [...p.querySelectorAll('*')].some((e) => e.textContent === 'wealth advisory'))).toBe(false);
 
     expect(await isInert(page, 'fowa')).toBe(false);
