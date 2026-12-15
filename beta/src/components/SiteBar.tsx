@@ -22,6 +22,16 @@ const LAND_MS = 380;
  */
 export function SiteBar({ route }: { route: RouteId }) {
   const nav = useRef<HTMLElement>(null);
+  const bar = useRef<HTMLElement>(null);
+
+  // Once the page scrolls, the bar frosts and redraws the sheet's top edge under it.
+  useEffect(() => {
+    const el = bar.current!;
+    const onScroll = () => el.classList.toggle('is-stuck', window.scrollY > 0);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   useEffect(() => {
     const el = nav.current!;
@@ -63,7 +73,7 @@ export function SiteBar({ route }: { route: RouteId }) {
   }, []);
 
   return (
-    <header className="bar">
+    <header className="bar" ref={bar}>
       <div className="bar-in">
         <a className="bar-me" href={href('home')} aria-label={`${SITE.name}, home`}>
           <span className="bar-pic"><img src={headshot} alt="" width={36} height={36} /></span>
@@ -78,6 +88,7 @@ export function SiteBar({ route }: { route: RouteId }) {
           ))}
         </nav>
         <a className="round bar-mail" href={EMAIL.href} aria-label={EMAIL.text}><Icon id="mail" /></a>
+        <span className="bar-rim" aria-hidden="true" />
       </div>
     </header>
   );
