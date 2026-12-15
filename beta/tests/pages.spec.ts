@@ -34,6 +34,18 @@ test('pages enter in order from the top, and hold still for reduced motion', asy
   await expect(page.locator('.page-in > .lede, .page-in > .about-hero').first()).toHaveCSS('animation-name', 'none');
 });
 
+test('the page fades out while the pill slides, and the next page opens as it lands', async ({ page }) => {
+  await open(page, '/about');
+  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
+  await page.locator('.bar-nav a', { hasText: 'Writing' }).click();
+  // Before the next page opens, the old one is already on its way out with the pill mid-slide.
+  await expect(page.locator('html')).toHaveClass(/is-leaving/);
+  await expect(page.locator('.bar-nav')).toHaveClass(/is-moving/);
+  expect(await page.evaluate(() => document.head.querySelector('link[rel="prefetch"][href*="writing"]') !== null)).toBe(true);
+  await page.waitForURL(/\/writing/);
+  await expect(page.locator('html')).not.toHaveClass(/is-leaving/);
+});
+
 for (const p of PAGES) {
   test.describe(p.label, () => {
     test('is its own prerendered page, marked current in the site bar', async ({ page }) => {

@@ -10,9 +10,10 @@
  * --en is a block's place in the order; --sub an item's place in its list.
  * A list item inherits its block's --en, so it starts after the block does.
  *
- * Between pages, the site bar holds still (the current-page pill has already
- * slid over by the time the page changes), the old page fades out quickly and
- * the new one enters as above.
+ * Between pages it's one movement: as the pill slides to the page you picked,
+ * the page under the bar fades and lifts away (html.is-leaving, set by
+ * SiteBar.tsx); as the pill lands, the next page opens with the bar exactly as
+ * it was and enters as above.
  */
 @keyframes enter {
   from { opacity: 0; transform: translateY(14px); filter: blur(5px); }
@@ -32,7 +33,7 @@
 .feed-list > li,
 .now-list > li {
   animation: enter .8s var(--ease-expand) backwards;
-  animation-delay: calc(80ms + var(--en, 0) * 90ms + var(--sub, 0) * 55ms);
+  animation-delay: calc(40ms + var(--en, 0) * 90ms + var(--sub, 0) * 55ms);
 }
 
 /* The order of blocks on a content page: the title first, then down the page. */
@@ -59,17 +60,25 @@
 :is(.posts, .labs, .stats, .roles, .feed-list, .now-list) > :nth-child(5) { --sub: 5; }
 :is(.posts, .labs, .stats, .roles, .feed-list, .now-list) > :nth-child(n + 6) { --sub: 6; }
 
-/* Between pages: the bar stays; the old page fades out under it. */
+/* Leaving: the page fades out under the bar while the pill slides. */
+.is-leaving .main {
+  opacity: 0; transform: translateY(-8px); filter: blur(4px);
+  transition: opacity .3s ease-in, transform .3s ease-in, filter .3s ease-in;
+  pointer-events: none;
+}
+
+/* Between pages: the bar stays; whatever is left of the old page goes quickly. */
 .bar { view-transition-name: site-bar; }
 ::view-transition-group(site-bar),
 ::view-transition-old(site-bar),
 ::view-transition-new(site-bar) { animation: none; }
 ::view-transition-old(site-bar) { display: none; }
-::view-transition-old(root) { animation: page-out .2s ease-in both; }
+::view-transition-old(root) { animation: page-out .12s ease-in both; }
 ::view-transition-new(root) { animation: none; }
 @keyframes page-out { to { opacity: 0; transform: translateY(-6px); } }
 
 @media (prefers-reduced-motion: reduce) {
   .page-in > *, .page-foot, .screen > .prof, .hero-top > *, .hero > section,
   :is(.posts, .labs, .stats, .roles, .feed-list, .now-list) > * { animation: none; }
+  .is-leaving .main { opacity: 1; transform: none; filter: none; transition: none; }
 }
