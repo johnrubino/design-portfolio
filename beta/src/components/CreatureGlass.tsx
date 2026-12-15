@@ -2,16 +2,15 @@ import { useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from 'rea
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import {
   ACESFilmicToneMapping,
-  BackSide,
   CanvasTexture,
   Color,
+  EquirectangularReflectionMapping,
   Group,
   Mesh,
   MeshBasicMaterial,
   MeshPhysicalMaterial,
   PMREMGenerator,
   PointLight,
-  Scene,
   SphereGeometry,
   Sprite,
   SpriteMaterial,
@@ -34,11 +33,12 @@ function makeBeam() {
   const img = g.createImageData(256, 512);
   for (let y = 0; y < 512; y += 1) {
     const down = y / 511;
-    const half = 16 + down * 108;
-    const fade = 1 - down * 0.25;
+    const half = 104 + down * 20;
+    const fade = 1 - down * 0.08;
     for (let x = 0; x < 256; x += 1) {
       const t = Math.min(1, Math.abs(x - 128) / half);
-      const edge = t >= 1 ? 0 : 1 - t * t * (3 - 2 * t);
+      const u = t <= 0.78 ? 0 : (t - 0.78) / 0.22;
+      const edge = u <= 0 ? 1 : 1 - u * u * (3 - 2 * u);
       const a = Math.round(edge * fade * 255);
       const i = (y * 256 + x) * 4;
       img.data[i] = 255;
@@ -127,6 +127,7 @@ function Visit({
   const beam = useRef<Group>(null);
   const beamMat = useRef<MeshBasicMaterial>(null);
   const beamCore = useRef<MeshBasicMaterial>(null);
+  const beamFront = useRef<MeshBasicMaterial>(null);
   const pool = useRef<MeshBasicMaterial>(null);
   const shadow = useRef<MeshBasicMaterial>(null);
   const lights = useRef<Group>(null);
@@ -163,17 +164,20 @@ function Visit({
     lift.current = inside * (1 - emerge) + under * emerge * (1 - lower);
 
     if (ship.current) ship.current.position.y = shipY;
-    if (hull.current) hull.current.rotation.y = clock.current * 7;
-    if (beamMat.current) beamMat.current.opacity = beamAmt * 0.92;
-    if (beamCore.current) beamCore.current.opacity = beamAmt;
+    if (hull.current) hull.current.rotation.y = clock.current * 3.2;
+    if (beamMat.current) beamMat.current.opacity = beamAmt * 0.78;
+    if (beamCore.current) beamCore.current.opacity = beamAmt * 0.55;
+    if (beamFront.current) beamFront.current.opacity = beamAmt * 0.26;
     if (pool.current) pool.current.opacity = beamAmt * 0.8;
     if (shadow.current) shadow.current.opacity = 0.55 * (1 - Math.min(1, Math.max(0, lift.current) / 0.4));
     const bulbs = lights.current;
     if (bulbs) {
       bulbs.children.forEach((child, i) => {
-        const mat = (child as Mesh).material as MeshBasicMaterial;
-        const phase = (((clock.current * 0.9) - i / 8) % 1 + 1) % 1;
-        mat.opacity = phase < 0.34 ? 1 : 0.12;
+        const bulb = child.children[1] as Mesh | undefined;
+        if (!bulb) return;
+        const mat = bulb.material as MeshBasicMaterial;
+        const phase = (((clock.current * 0.42) - i / 8) % 1 + 1) % 1;
+        mat.opacity = phase < 0.5 ? 1 : 0.28;
       });
     }
     const ended = dir > 0 ? p >= 0.999 : dir < 0 ? p <= 0.001 : false;
@@ -195,38 +199,97 @@ function Visit({
       </mesh>
       <group ref={ship} position={[0, visit === 'arrive' ? AWAY : AWAY, 0]}>
         <group ref={hull} scale={0.92}>
-          <mesh scale={[1.18, 0.24, 1.18]}>
-            <sphereGeometry args={[1, 64, 32, 0, Math.PI * 2, 0, Math.PI / 2]} />
-            <meshPhysicalMaterial color="#f7f8f9" metalness={1} roughness={0.08} clearcoat={1} clearcoatRoughness={0.06} envMapIntensity={1.8} />
+          <mesh scale={[1.32, 0.34, 1.32]}>
+            <sphereGeometry args={[1, 80, 40, 0, Math.PI * 2, 0, Math.PI / 2]} />
+            <meshPhysicalMaterial color="#d5dee6" metalness={1} roughness={0.012} clearcoat={1} clearcoatRoughness={0.02} envMapIntensity={4} />
           </mesh>
-          <mesh position={[0, -0.012, 0]} rotation={[Math.PI, 0, 0]} scale={[1.16, 0.1, 1.16]}>
-            <sphereGeometry args={[1, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2]} />
-            <meshBasicMaterial color="#d5dce1" />
+          <mesh position={[0, -0.01, 0]} rotation={[Math.PI, 0, 0]} scale={[1.26, 0.24, 1.26]}>
+            <sphereGeometry args={[1, 80, 36, 0, Math.PI * 2, 0, Math.PI / 2]} />
+            <meshPhysicalMaterial color="#c9d3dc" metalness={1} roughness={0.02} clearcoat={1} clearcoatRoughness={0.03} envMapIntensity={3.8} />
           </mesh>
-          <mesh position={[0, 0.16, 0]}>
-            <sphereGeometry args={[0.32, 32, 20, 0, Math.PI * 2, 0, Math.PI / 2]} />
-            <meshPhysicalMaterial color="#e7f4f7" metalness={0.15} roughness={0.06} transmission={0.55} thickness={0.3} transparent opacity={0.9} />
+          <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, -0.012, 0]}>
+            <torusGeometry args={[1.3, 0.042, 16, 96]} />
+            <meshPhysicalMaterial color="#f7f8f9" metalness={1} roughness={0.015} envMapIntensity={3.6} />
           </mesh>
+          <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0.27, 0]}>
+            <torusGeometry args={[0.72, 0.016, 8, 64]} />
+            <meshPhysicalMaterial color="#8d9ba6" metalness={1} roughness={0.3} envMapIntensity={1.6} />
+          </mesh>
+          <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, -0.11, 0]}>
+            <torusGeometry args={[1.05, 0.038, 12, 80]} />
+            <meshPhysicalMaterial color="#3c4850" metalness={1} roughness={0.5} envMapIntensity={0.9} />
+          </mesh>
+          <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, -0.16, 0]}>
+            <torusGeometry args={[0.78, 0.03, 12, 72]} />
+            <meshPhysicalMaterial color="#f4f7f8" metalness={1} roughness={0.01} envMapIntensity={3.4} />
+          </mesh>
+          <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, -0.2, 0]}>
+            <torusGeometry args={[0.5, 0.026, 10, 56]} />
+            <meshPhysicalMaterial color="#46525a" metalness={1} roughness={0.46} envMapIntensity={1} />
+          </mesh>
+          <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, -0.22, 0]}>
+            <torusGeometry args={[0.36, 0.022, 10, 40]} />
+            <meshPhysicalMaterial color="#eef1f3" metalness={1} roughness={0.02} envMapIntensity={3} />
+          </mesh>
+          {Array.from({ length: 8 }, (_, i) => {
+            const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
+            return (
+              <mesh key={`top-${i}`} position={[Math.cos(a) * 0.78, 0.26, Math.sin(a) * 0.78]} rotation={[0, -a, 0]}>
+                <boxGeometry args={[0.42, 0.016, 0.028]} />
+                <meshPhysicalMaterial color="#7f8d98" metalness={1} roughness={0.36} envMapIntensity={1.4} />
+              </mesh>
+            );
+          })}
+          {Array.from({ length: 8 }, (_, i) => {
+            const a = (i / 8) * Math.PI * 2;
+            return (
+              <mesh key={`belly-${i}`} position={[Math.cos(a) * 0.78, -0.16, Math.sin(a) * 0.78]} rotation={[0, -a, 0]}>
+                <boxGeometry args={[0.5, 0.02, 0.04]} />
+                <meshPhysicalMaterial color="#3e4a52" metalness={1} roughness={0.48} envMapIntensity={0.9} />
+              </mesh>
+            );
+          })}
+          <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0.3, 0]}>
+            <torusGeometry args={[0.34, 0.03, 12, 40]} />
+            <meshPhysicalMaterial color="#f4f6f7" metalness={1} roughness={0.02} envMapIntensity={3.2} />
+          </mesh>
+          <mesh position={[0, 0.32, 0]}>
+            <sphereGeometry args={[0.3, 40, 24, 0, Math.PI * 2, 0, Math.PI / 2]} />
+            <meshPhysicalMaterial color="#d5eef6" metalness={0.55} roughness={0.015} transmission={0.62} thickness={0.35} transparent opacity={0.96} envMapIntensity={2.8} clearcoat={1} clearcoatRoughness={0.02} />
+          </mesh>
+          <pointLight position={[0.2, -0.28, 1.05]} intensity={6} color="#ffffff" distance={1.15} decay={2} />
           <group ref={lights}>
             {Array.from({ length: 8 }, (_, i) => {
               const a = (i / 8) * Math.PI * 2;
+              const x = Math.cos(a);
+              const z = Math.sin(a);
               return (
-                <mesh key={i} position={[Math.cos(a) * 1.2, 0.02, Math.sin(a) * 1.2]}>
-                  <sphereGeometry args={[0.042, 12, 12]} />
-                  <meshBasicMaterial color="#39f25a" transparent opacity={1} toneMapped={false} />
-                </mesh>
+                <group key={i} position={[x * 1.34, -0.02, z * 1.34]}>
+                  <mesh>
+                    <sphereGeometry args={[0.05, 14, 14]} />
+                    <meshPhysicalMaterial color="#8e99a2" metalness={1} roughness={0.2} envMapIntensity={2.2} />
+                  </mesh>
+                  <mesh position={[x * 0.03, -0.01, z * 0.03]}>
+                    <sphereGeometry args={[0.042, 12, 12]} />
+                    <meshBasicMaterial color="#3dff62" transparent opacity={1} toneMapped={false} />
+                  </mesh>
+                </group>
               );
             })}
           </group>
         </group>
-        <group ref={beam} position={[0, -1.55, 0.2]}>
-          <mesh renderOrder={4}>
-            <planeGeometry args={[2.7, 2.9]} />
+        <group ref={beam} position={[0, -1.62, 0]}>
+          <mesh position={[0, 0, -1.05]} renderOrder={0}>
+            <planeGeometry args={[3.6, 2.9]} />
             <meshBasicMaterial ref={beamMat} map={beamMap} transparent opacity={0} depthWrite={false} toneMapped={false} />
           </mesh>
-          <mesh renderOrder={4} scale={[0.42, 0.96, 1]}>
-            <planeGeometry args={[2.7, 2.9]} />
+          <mesh position={[0, 0, -1]} renderOrder={0} scale={[0.42, 0.96, 1]}>
+            <planeGeometry args={[3.6, 2.9]} />
             <meshBasicMaterial ref={beamCore} map={beamMap} color="#ffffff" transparent opacity={0} depthWrite={false} toneMapped={false} />
+          </mesh>
+          <mesh position={[0, 0.28, 1.25]} renderOrder={4}>
+            <planeGeometry args={[3.6, 2.45]} />
+            <meshBasicMaterial ref={beamFront} map={beamMap} transparent opacity={0} depthWrite={false} depthTest={false} toneMapped={false} />
           </mesh>
         </group>
       </group>
@@ -239,23 +302,30 @@ function Studio() {
   const { gl, scene } = useThree();
   useEffect(() => {
     const pmrem = new PMREMGenerator(gl);
-    const envScene = new Scene();
-    const shell = new Mesh(
-      new SphereGeometry(8, 24, 24),
-      new MeshBasicMaterial({ color: '#c7eef8', side: BackSide }),
-    );
-    const key = new Mesh(new SphereGeometry(1.3, 16, 16), new MeshBasicMaterial({ color: '#ffffff' }));
-    key.position.set(2.4, 3.6, 3.2);
-    const spark = new Mesh(new SphereGeometry(0.45, 12, 12), new MeshBasicMaterial({ color: '#ffffff' }));
-    spark.position.set(-1.6, 2.2, 3.4);
-    const warm = new Mesh(new SphereGeometry(0.7, 16, 16), new MeshBasicMaterial({ color: '#ffe7da' }));
-    warm.position.set(-3.2, 0.2, 2.2);
-    const shade = new Mesh(new SphereGeometry(1.4, 16, 16), new MeshBasicMaterial({ color: '#7f9098' }));
-    shade.position.set(0.4, -3.2, -1.5);
-    envScene.add(shell, key, spark, warm, shade);
-    const env = pmrem.fromScene(envScene, 0).texture;
+    const room = document.createElement('canvas');
+    room.width = 512;
+    room.height = 256;
+    const paint = room.getContext('2d');
+    if (!paint) return undefined;
+    const sky = paint.createLinearGradient(0, 0, 0, 256);
+    sky.addColorStop(0, '#8ecfe2');
+    sky.addColorStop(0.42, '#e8eef1');
+    sky.addColorStop(0.5, '#fbfbfb');
+    sky.addColorStop(0.66, '#7d888f');
+    sky.addColorStop(1, '#3a4348');
+    paint.fillStyle = sky;
+    paint.fillRect(0, 0, 512, 256);
+    paint.fillStyle = '#ffffff';
+    paint.fillRect(0, 112, 512, 14);
+    paint.fillRect(300, 28, 78, 96);
+    paint.fillRect(64, 48, 34, 120);
+    const equirect = new CanvasTexture(room);
+    equirect.mapping = EquirectangularReflectionMapping;
+    equirect.colorSpace = SRGBColorSpace;
+    const env = pmrem.fromEquirectangular(equirect).texture;
     scene.environment = env;
-    scene.environmentIntensity = 0.72;
+    scene.environmentIntensity = 1.05;
+    equirect.dispose();
     scene.background = new Color('#E7EBEC');
     return () => {
       scene.environment = null;
@@ -362,6 +432,9 @@ function Pebble({ mood, lift }: { mood: Mood; lift: RefObject<number> }) {
 
   return (
     <group ref={body} scale={0.9}>
+      <mesh geometry={geometry} renderOrder={0}>
+        <meshBasicMaterial colorWrite={false} depthWrite />
+      </mesh>
       <mesh geometry={geometry} renderOrder={1}>
         <meshPhysicalMaterial
           ref={shell}
@@ -377,7 +450,7 @@ function Pebble({ mood, lift }: { mood: Mood; lift: RefObject<number> }) {
           attenuationDistance={2.2}
           clearcoat={0.35}
           clearcoatRoughness={0.25}
-          envMapIntensity={0.2}
+          envMapIntensity={0.1}
         />
       </mesh>
       <sprite ref={emberMesh} position={[0, -0.2, 1.05]} renderOrder={1}>
@@ -459,13 +532,13 @@ function Eye({
   });
 
   return (
-    <group ref={group} position={position} renderOrder={2}>
+    <group ref={group} position={position}>
       <group ref={lid}>
-        <mesh scale={[1, 1, 0.28]}>
+        <mesh scale={[1, 1, 0.28]} renderOrder={8}>
           <sphereGeometry args={[radius, 32, 32]} />
           <meshStandardMaterial color="#0c141c" roughness={0.28} metalness={0.02} transparent opacity={1} />
         </mesh>
-        <mesh ref={dot} position={[-radius * 0.02, radius * 0.1, radius * 0.72]}>
+        <mesh ref={dot} position={[-radius * 0.02, radius * 0.1, radius * 0.72]} renderOrder={9}>
           <sphereGeometry args={[radius * 0.2, 16, 16]} />
           <meshBasicMaterial color="#ffffff" toneMapped={false} transparent opacity={1} />
         </mesh>
