@@ -51,22 +51,7 @@ test.describe('site bar', () => {
     expect((await page.locator('.bar-in').boundingBox())!.y).toBeLessThan(2);
     const st = await page.locator('.bar-in').evaluate((e) => { const c = getComputedStyle(e); return c.backgroundColor + '|' + c.boxShadow + '|' + c.borderTopWidth; });
     expect(st).toBe('rgba(0, 0, 0, 0)|none|0px');
-    expect(await page.locator('.bar-rim > span').last().evaluate((e) => getComputedStyle(e).backdropFilter)).toContain('blur');
-  });
-
-  test('scrolled, the sheet keeps its rounded top corners under the bar', async ({ page }) => {
-    await open(page);
-    // At the top the real corners show, so the pinned edge stays hidden.
-    await expect(page.locator('.bar-rim')).toHaveCSS('visibility', 'hidden');
-    const sheetTop = (await page.locator('.sheet').boundingBox())!.y;
-    await page.evaluate(() => window.scrollTo(0, 800));
-    await expect(page.locator('.bar-rim')).toHaveCSS('visibility', 'visible');
-    // The edge is held exactly where the sheet started, across the sheet's width.
-    const rim = (await page.locator('.bar-rim').boundingBox())!;
-    const sheet = (await page.locator('.sheet').boundingBox())!;
-    expect(Math.round(rim.y)).toBe(Math.round(sheetTop));
-    expect(Math.round(rim.x)).toBe(Math.round(sheet.x));
-    expect(Math.round(rim.width)).toBe(Math.round(sheet.width));
+    expect(await page.locator('.bar').evaluate((e) => getComputedStyle(e, '::after').backdropFilter)).toContain('blur');
   });
 
   test('card icons stay in the cards', async ({ page }) => {

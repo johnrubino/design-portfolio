@@ -68,9 +68,7 @@
 }
 
 /* Between pages: the bar stays; whatever is left of the old page goes quickly. */
-/* Named only while a transition runs: a named element is a backdrop root, which
-   would stop the bar's frosted blur from seeing the page under it. */
-:root:active-view-transition .bar { view-transition-name: site-bar; }
+.bar { view-transition-name: site-bar; }
 ::view-transition-group(site-bar),
 ::view-transition-old(site-bar),
 ::view-transition-new(site-bar) { animation: none; }
