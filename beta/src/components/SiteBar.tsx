@@ -24,7 +24,7 @@ export function SiteBar({ route }: { route: RouteId }) {
   const nav = useRef<HTMLElement>(null);
   const bar = useRef<HTMLElement>(null);
 
-  // Once the page scrolls, the bar frosts and redraws the sheet's top edge under it.
+  // Once the page scrolls, the bar keeps the sheet's top corners in place (layout.css, .bar-rim).
   useEffect(() => {
     const el = bar.current!;
     const onScroll = () => el.classList.toggle('is-stuck', window.scrollY > 0);
