@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { Creature, type Mood } from '../components/Creature';
+import { Creature, type Mood, type Visit } from '../components/Creature';
 import { Page } from '../components/Page';
 import { answer, type AgentLink } from '../sandbox/reply';
 import '../styles/sandbox.css';
@@ -33,12 +33,17 @@ export function Sandbox() {
   const stageRef = useRef<HTMLDivElement>(null);
   const lookRef = useRef<HTMLDivElement>(null);
   const [mood, setMood] = useState<Mood>('idle');
+  const [visit, setVisit] = useState<Visit>('arrive');
   const [draft, setDraft] = useState('');
   const [lines, setLines] = useState<Line[]>([OPENING]);
   const stops = useRef<Array<() => void>>([]);
 
   useEffect(() => () => {
     for (const stop of stops.current) stop();
+  }, []);
+
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) setVisit('here');
   }, []);
 
   const stopAll = () => {
@@ -76,7 +81,7 @@ export function Sandbox() {
 
   const ask = (raw: string) => {
     const text = raw.trim();
-    if (!text || mood === 'think') return;
+    if (!text || mood === 'think' || visit !== 'here') return;
     setDraft('');
     stopAll();
     const reply = answer(text);
@@ -117,20 +122,37 @@ export function Sandbox() {
     }, THINK_MS);
   };
 
-  const note = mood === 'think' ? 'Thinking.' : mood === 'talk' ? 'Answering.' : 'The eyes follow the pointer.';
+  const note = visit === 'arrive'
+    ? 'The ship is bringing him in.'
+    : visit === 'leave'
+      ? 'The ship is taking him home.'
+      : visit === 'gone'
+        ? 'He left with the ship.'
+        : mood === 'think' ? 'Thinking.' : mood === 'talk' ? 'Answering.' : 'The eyes follow the pointer.';
+
+  const fly = () => {
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (visit === 'gone') setVisit(reduce ? 'here' : 'arrive');
+    else setVisit(reduce ? 'gone' : 'leave');
+  };
 
   return (
     <Page id="sandbox">
       <p className="lede">A creature you can talk to. It answers from the public pages on this site.</p>
       <div className="sandbox" onPointerMove={onPointerMove}>
         <div className="stage" ref={stageRef}>
-          <div className={`creature-rig mood-${mood}`}>
+          <div className={`creature-rig mood-${mood}`} data-visit={visit}>
             <span className="creature-shadow" aria-hidden="true" />
             <div ref={lookRef} className={`creature-bob mood-${mood}`} data-mood={mood}>
-              <Creature mood={mood} />
+              <Creature mood={mood} visit={visit} onVisitDone={setVisit} />
             </div>
           </div>
           <p className="stage-note">{note}</p>
+          <div className="stage-actions">
+            <button type="button" className="btn" disabled={visit === 'arrive' || visit === 'leave'} onClick={fly}>
+              {visit === 'gone' ? 'Bring him back' : 'Send him off'}
+            </button>
+          </div>
         </div>
 
         <div className="thread">

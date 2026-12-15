@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import {
   ACESFilmicToneMapping,
   BackSide,
   CanvasTexture,
   Color,
+  DoubleSide,
   Group,
   Mesh,
   MeshBasicMaterial,
@@ -18,37 +19,195 @@ import {
   SRGBColorSpace,
   Vector3,
 } from 'three';
-import type { Mood } from './Creature';
+import type { Mood, Visit } from './Creature';
+
+/** How long the ship takes to bring him in, or to take him home. */
+const PASS = 5.6;
+const HOVER = 2.55;
+const AWAY = 3.85;
+
+function ramp(p: number, from: number, to: number) {
+  const t = Math.min(1, Math.max(0, (p - from) / (to - from)));
+  return t * t * (3 - 2 * t);
+}
 
 /**
  * A solid pebble drawn live. The shell is a smooth mesh with a milky glass
  * material, so the rim stays smooth. The eyes and the warm light inside are
  * driven by the page: where he looks, and when a reply is being written.
+ * A metal saucer brings him in and takes him home.
  */
-export function CreatureGlass({ mood }: { mood: Mood }) {
+export function CreatureGlass({
+  mood,
+  visit,
+  onVisitDone,
+}: {
+  mood: Mood;
+  visit: Visit;
+  onVisitDone?: (next: 'here' | 'gone') => void;
+}) {
   return (
     <div className="creature-live" aria-hidden="true">
       <Canvas
         dpr={[1.5, 2]}
         gl={{ antialias: true, alpha: true }}
-        camera={{ position: [0, 0.02, 4.15], fov: 30 }}
+        camera={{ position: [0, 1.1, 9], fov: 30 }}
         onCreated={({ gl }) => {
           gl.setClearColor('#E7EBEC', 1);
           gl.toneMapping = ACESFilmicToneMapping;
           gl.toneMappingExposure = 1.22;
         }}
       >
+        <Frame visit={visit} />
         <Studio />
         <hemisphereLight args={['#c5f1f8', '#d7f3f6', 0.95]} />
-        <directionalLight position={[2.4, 3.2, 4]} intensity={0.9} color="#f7fdff" />
+        <directionalLight position={[2.4, 3.2, 4]} intensity={1.15} color="#ffffff" />
+        <directionalLight position={[-2.2, 1.4, 3.2]} intensity={0.55} color="#f4fbff" />
         <directionalLight position={[-2.6, -0.4, 1.5]} intensity={0.4} color="#9adff0" />
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.02, 0]}>
-          <circleGeometry args={[0.62, 40]} />
-          <meshBasicMaterial color="#c5d6da" transparent opacity={0.55} />
-        </mesh>
-        <Pebble mood={mood} />
+        <Visit mood={mood} visit={visit} onVisitDone={onVisitDone} />
       </Canvas>
     </div>
+  );
+}
+
+function Frame({ visit }: { visit: Visit }) {
+  const { camera } = useThree();
+  const visitRef = useRef(visit);
+  const zoom = useRef(visit === 'here' ? 1 : 0);
+  visitRef.current = visit;
+
+  useFrame((_, dt) => {
+    const want = visitRef.current === 'here' ? 1 : 0;
+    zoom.current += (want - zoom.current) * (1 - Math.exp(-2.4 * Math.min(dt, 0.05)));
+    const y = 1.1 * (1 - zoom.current);
+    camera.position.set(0, y, 9 - zoom.current * 3.15);
+    camera.lookAt(0, y, 0);
+  });
+  return null;
+}
+
+function Visit({
+  mood,
+  visit,
+  onVisitDone,
+}: {
+  mood: Mood;
+  visit: Visit;
+  onVisitDone?: (next: 'here' | 'gone') => void;
+}) {
+  const ship = useRef<Group>(null);
+  const hull = useRef<Group>(null);
+  const beam = useRef<Group>(null);
+  const beamMat = useRef<MeshBasicMaterial>(null);
+  const beamCore = useRef<MeshBasicMaterial>(null);
+  const pool = useRef<MeshBasicMaterial>(null);
+  const shadow = useRef<MeshBasicMaterial>(null);
+  const lights = useRef<Group>(null);
+  const lift = useRef(visit === 'arrive' ? AWAY : 0);
+  const progress = useRef(visit === 'arrive' ? 0 : 1);
+  const clock = useRef(0);
+  const finished = useRef(false);
+  const visitRef = useRef(visit);
+  const doneRef = useRef(onVisitDone);
+  visitRef.current = visit;
+  doneRef.current = onVisitDone;
+
+  useFrame((_, dt) => {
+    const stepDt = Math.min(dt, 0.1);
+    const mode = visitRef.current;
+    const dir = mode === 'arrive' ? 1 : mode === 'leave' ? -1 : 0;
+    if (dir === 0) finished.current = false;
+    else {
+      progress.current = Math.min(1, Math.max(0, progress.current + (dir * stepDt) / PASS));
+      clock.current += stepDt * dir;
+    }
+    const p = progress.current;
+    const enter = ramp(p, 0, 0.26);
+    const emerge = ramp(p, 0.34, 0.46);
+    const lower = ramp(p, 0.42, 0.8);
+    const beamOut = ramp(p, 0.78, 0.88);
+    const exit = ramp(p, 0.86, 1);
+    const beamIn = ramp(p, 0.28, 0.4);
+    const beamAmt = beamIn * (1 - beamOut);
+    const shipY = AWAY + (HOVER - AWAY) * enter + (AWAY - HOVER) * exit;
+    const inside = shipY - 0.06;
+    const under = HOVER - 1.15;
+    lift.current = inside * (1 - emerge) + under * emerge * (1 - lower);
+
+    if (ship.current) ship.current.position.y = shipY;
+    if (hull.current) hull.current.rotation.y = clock.current * 7;
+    if (beam.current) {
+      beam.current.scale.y = Math.max(beamAmt, 0.001);
+      beam.current.position.y = -0.2 - (2.4 * beam.current.scale.y) / 2;
+    }
+    if (beamMat.current) beamMat.current.opacity = beamAmt * 0.58;
+    if (beamCore.current) beamCore.current.opacity = beamAmt * 0.9;
+    if (pool.current) pool.current.opacity = beamAmt * 0.45;
+    if (shadow.current) shadow.current.opacity = 0.55 * (1 - Math.min(1, Math.max(0, lift.current) / 0.4));
+    const bulbs = lights.current;
+    if (bulbs) {
+      bulbs.children.forEach((child, i) => {
+        const mat = (child as Mesh).material as MeshBasicMaterial;
+        const phase = (((clock.current * 0.9) - i / 8) % 1 + 1) % 1;
+        mat.opacity = phase < 0.34 ? 1 : 0.12;
+      });
+    }
+    const ended = dir > 0 ? p >= 0.999 : dir < 0 ? p <= 0.001 : false;
+    if (ended && !finished.current) {
+      finished.current = true;
+      doneRef.current?.(dir > 0 ? 'here' : 'gone');
+    }
+  });
+
+  return (
+    <group>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.02, 0]}>
+        <circleGeometry args={[0.62, 40]} />
+        <meshBasicMaterial ref={shadow} color="#c5d6da" transparent opacity={visit === 'arrive' ? 0 : 0.55} />
+      </mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.01, 0]}>
+        <circleGeometry args={[0.72, 40]} />
+        <meshBasicMaterial ref={pool} color="#e7fff2" transparent opacity={0} depthWrite={false} />
+      </mesh>
+      <group ref={ship} position={[0, visit === 'arrive' ? AWAY : AWAY, 0]}>
+        <group ref={hull} scale={1.05}>
+          <mesh scale={[1.15, 0.16, 1.15]}>
+            <sphereGeometry args={[1, 48, 32]} />
+            <meshPhysicalMaterial color="#f4f7f8" metalness={1} roughness={0.05} clearcoat={1} clearcoatRoughness={0.04} envMapIntensity={2.4} />
+          </mesh>
+          <mesh rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[1.08, 0.045, 12, 56]} />
+            <meshPhysicalMaterial color="#ffffff" metalness={1} roughness={0.04} clearcoat={1} clearcoatRoughness={0.03} envMapIntensity={2.6} />
+          </mesh>
+          <mesh position={[0, 0.14, 0]}>
+            <sphereGeometry args={[0.34, 32, 20, 0, Math.PI * 2, 0, Math.PI / 2]} />
+            <meshPhysicalMaterial color="#d7f1f6" metalness={0.2} roughness={0.04} transmission={0.65} thickness={0.35} transparent opacity={0.92} />
+          </mesh>
+          <group ref={lights}>
+            {Array.from({ length: 8 }, (_, i) => {
+              const a = (i / 8) * Math.PI * 2;
+              return (
+                <mesh key={i} position={[Math.cos(a) * 1.05, -0.01, Math.sin(a) * 1.05]}>
+                  <sphereGeometry args={[0.085, 14, 14]} />
+                  <meshBasicMaterial color="#49ff62" transparent opacity={1} toneMapped={false} />
+                </mesh>
+              );
+            })}
+          </group>
+        </group>
+        <group ref={beam} position={[0, -0.9, 0]}>
+          <mesh>
+            <coneGeometry args={[0.7, 2.4, 28, 1, true]} />
+            <meshBasicMaterial ref={beamMat} color="#e9fff3" transparent opacity={0} depthWrite={false} side={DoubleSide} />
+          </mesh>
+          <mesh scale={[0.35, 1, 0.35]}>
+            <coneGeometry args={[0.7, 2.4, 16, 1, true]} />
+            <meshBasicMaterial ref={beamCore} color="#ffffff" transparent opacity={0} depthWrite={false} side={DoubleSide} />
+          </mesh>
+        </group>
+      </group>
+      <Pebble mood={mood} lift={lift} />
+    </group>
   );
 }
 
@@ -61,14 +220,18 @@ function Studio() {
       new SphereGeometry(8, 24, 24),
       new MeshBasicMaterial({ color: '#c7eef8', side: BackSide }),
     );
-    const key = new Mesh(new SphereGeometry(1.1, 16, 16), new MeshBasicMaterial({ color: '#ffffff' }));
-    key.position.set(2.2, 3.4, 4);
+    const key = new Mesh(new SphereGeometry(1.3, 16, 16), new MeshBasicMaterial({ color: '#ffffff' }));
+    key.position.set(2.4, 3.6, 3.2);
+    const spark = new Mesh(new SphereGeometry(0.45, 12, 12), new MeshBasicMaterial({ color: '#ffffff' }));
+    spark.position.set(-1.6, 2.2, 3.4);
     const warm = new Mesh(new SphereGeometry(0.7, 16, 16), new MeshBasicMaterial({ color: '#ffe7da' }));
-    warm.position.set(-3.2, 0.4, 2.4);
-    envScene.add(shell, key, warm);
+    warm.position.set(-3.2, 0.2, 2.2);
+    const shade = new Mesh(new SphereGeometry(1.4, 16, 16), new MeshBasicMaterial({ color: '#7f9098' }));
+    shade.position.set(0.4, -3.2, -1.5);
+    envScene.add(shell, key, spark, warm, shade);
     const env = pmrem.fromScene(envScene, 0).texture;
     scene.environment = env;
-    scene.environmentIntensity = 0.22;
+    scene.environmentIntensity = 0.72;
     scene.background = new Color('#E7EBEC');
     return () => {
       scene.environment = null;
@@ -126,7 +289,7 @@ function makePebble() {
   return geo;
 }
 
-function Pebble({ mood }: { mood: Mood }) {
+function Pebble({ mood, lift }: { mood: Mood; lift: RefObject<number> }) {
   const body = useRef<Group>(null);
   const shell = useRef<MeshPhysicalMaterial>(null);
   const glow = useRef<PointLight>(null);
@@ -141,6 +304,13 @@ function Pebble({ mood }: { mood: Mood }) {
   const look = useRef({ x: 0, y: 0 });
   const { gl } = useThree();
 
+  useLayoutEffect(() => {
+    if (body.current) {
+      body.current.position.y = lift.current;
+      body.current.visible = lift.current < HOVER - 0.7;
+    }
+  }, [lift]);
+
   useFrame((state, dt) => {
     const bob = gl.domElement.closest('.creature-bob');
     if (bob instanceof HTMLElement) {
@@ -149,7 +319,9 @@ function Pebble({ mood }: { mood: Mood }) {
     }
     if (body.current) {
       const reduce = state.clock.elapsedTime;
-      body.current.position.y = Math.sin(reduce * 1.5) * 0.045;
+      const bob = lift.current < 0.05 ? Math.sin(reduce * 1.5) * 0.045 : 0;
+      body.current.position.y = lift.current + bob;
+      body.current.visible = lift.current < HOVER - 0.7;
     }
     const talking = moodRef.current === 'talk';
     const wave = talking ? 0.4 + (Math.sin(state.clock.elapsedTime * (Math.PI * 2) / 2.2) * 0.5 + 0.5) * 0.6 : 0;

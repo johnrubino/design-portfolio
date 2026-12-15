@@ -1,14 +1,28 @@
 import { useEffect, useState, type ComponentType } from 'react';
 
 export type Mood = 'idle' | 'listen' | 'think' | 'talk';
+export type Visit = 'arrive' | 'here' | 'leave' | 'gone';
 
 /**
  * The creature on the sandbox stage. In the browser he is a live glass pebble.
  * The vector drawing stays for the first paint, for reduced motion, and when
  * WebGL is missing. Look direction comes from --lx and --ly on a parent.
+ * A visit plays the ship that brings him in and takes him away.
  */
-export function Creature({ mood }: { mood: Mood }) {
-  const [Glass, setGlass] = useState<ComponentType<{ mood: Mood }> | null>(null);
+export function Creature({
+  mood,
+  visit = 'here',
+  onVisitDone,
+}: {
+  mood: Mood;
+  visit?: Visit;
+  onVisitDone?: (next: 'here' | 'gone') => void;
+}) {
+  const [Glass, setGlass] = useState<ComponentType<{
+    mood: Mood;
+    visit: Visit;
+    onVisitDone?: (next: 'here' | 'gone') => void;
+  }> | null>(null);
 
   useEffect(() => {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -22,7 +36,8 @@ export function Creature({ mood }: { mood: Mood }) {
     return () => { gone = true; };
   }, []);
 
-  if (Glass) return <Glass mood={mood} />;
+  if (Glass) return <Glass mood={mood} visit={visit} onVisitDone={onVisitDone} />;
+  if (visit !== 'here') return <div className="creature-live" aria-hidden="true" />;
   return <CreatureStill mood={mood} />;
 }
 

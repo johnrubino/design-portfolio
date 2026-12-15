@@ -6,7 +6,7 @@
 .stage {
   position: sticky; top: 24px; padding: 20px 16px 16px; border-radius: 28px; background: #E7EBEC;
 }
-.creature-rig { position: relative; width: min(100%, 260px); margin: 0 auto; }
+.creature-rig { position: relative; width: min(100%, 300px); margin: 0 auto; }
 .creature-shadow {
   position: absolute; left: 16%; right: 16%; bottom: 6%; height: 16px; border-radius: 50%;
   background: radial-gradient(closest-side, rgba(168, 196, 204, .34), transparent 74%);
@@ -14,9 +14,11 @@
 }
 .creature-bob { position: relative; --lx: 0; --ly: 0; }
 .creature { display: block; width: 100%; height: auto; overflow: visible; }
-.creature-live { display: block; width: 100%; aspect-ratio: 1; }
+.creature-live { display: block; width: 100%; aspect-ratio: 2 / 3; }
 .creature-live canvas { display: block; width: 100% !important; height: 100% !important; }
 .stage-note { margin-top: 8px; font-size: var(--t-12); letter-spacing: .04em; text-transform: uppercase; color: var(--muted); text-align: center; }
+.stage-actions { display: flex; justify-content: center; margin-top: 10px; }
+.creature-rig:not([data-visit="here"]) .creature-shadow { animation: none; opacity: 0; }
 
 /* Waiting and answering share a quiet float. The reply is the light inside him. */
 .creature .eye { transform: translate(calc(var(--lx) * 8px), calc(var(--ly) * 6px)); transition: transform .16s var(--ease-out); }
