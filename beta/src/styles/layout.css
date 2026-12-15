@@ -68,9 +68,8 @@
 .bar-mail { justify-self: end; width: 36px; height: 36px; }
 .bar-mail .ic { width: 16px; height: 16px; }
 
-/* Between pages, where the browser can: a short cross-fade instead of a cut. */
+/* Between pages, where the browser can: a view transition (see motion.css). */
 @view-transition { navigation: auto; }
-::view-transition-old(root), ::view-transition-new(root) { animation-duration: .22s; }
 @media (prefers-reduced-motion: reduce) {
   @view-transition { navigation: none; }
   .bar-nav .bar-thumb { transition: none; }

@@ -287,7 +287,7 @@ test.describe('content', () => {
     expect(Math.abs((sheet.x - content.x) - (content.x + content.width - sheet.x - sheet.width))).toBeLessThan(2);
     await expect(page.locator('.prof h1')).toHaveText('John Rubino');
     const pic = (await page.locator('.prof-pic img').boundingBox())!;
-    expect([pic.width, pic.height]).toEqual([110, 110]);
+    expect([pic.width, pic.height].map(Math.round)).toEqual([110, 110]);   // rounded: it may still be rising in on load
     // Email lives in the site bar only (John's request).
     await expect(page.locator('.prof a')).toHaveCount(0);
     // The carousel scrolls sideways inside the sheet, not the page.

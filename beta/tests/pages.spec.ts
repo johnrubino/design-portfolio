@@ -21,6 +21,19 @@ async function open(page: Page, path: string, viewport = { width: 1440, height: 
   });
 }
 
+test('pages enter in order from the top, and hold still for reduced motion', async ({ page }) => {
+  await page.goto('/about');
+  const delays = await page.evaluate(() => [...document.querySelectorAll('.page-in > *')].map((el) => parseFloat(getComputedStyle(el).animationDelay) * 1000));
+  expect(delays.length).toBeGreaterThan(3);
+  for (let i = 1; i < delays.length; i++) expect(delays[i]).toBeGreaterThanOrEqual(delays[i - 1]);
+  // Every block has settled by about a second and a half.
+  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
+  await expect(page.locator('.page-t')).toHaveCSS('opacity', '1');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/about');
+  await expect(page.locator('.page-in > .lede, .page-in > .about-hero').first()).toHaveCSS('animation-name', 'none');
+});
+
 for (const p of PAGES) {
   test.describe(p.label, () => {
     test('is its own prerendered page, marked current in the site bar', async ({ page }) => {
@@ -40,6 +53,8 @@ for (const p of PAGES) {
       await open(page, p.path);
       if (p.path === '/labs') await page.locator('.lab-story').click();
       await page.waitForTimeout(600);
+      // Measure the page as it rests: let the page-load entrance finish first.
+      await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => (a as CSSAnimation).animationName === 'enter').map((a) => a.finished)));
       const results = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze();
       expect(results.violations.flatMap((v) => v.nodes.map((n) => n.target.join(' ')))).toEqual([]);
     });

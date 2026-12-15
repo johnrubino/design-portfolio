@@ -1,0 +1,75 @@
+/*
+ * Page-load motion.
+ *
+ * Every page enters the same way: its blocks rise a little, sharpen out of a
+ * soft blur and fade in, one after another from the top. Items inside a list
+ * (posts, labs, stats, roles, the feed) follow their block a beat later. It's
+ * CSS only, so it plays from the first paint of the prerendered page, before
+ * any script runs, and nothing waits on JavaScript to become visible.
+ *
+ * --en is a block's place in the order; --sub an item's place in its list.
+ * A list item inherits its block's --en, so it starts after the block does.
+ *
+ * Between pages, the site bar holds still (the current-page pill has already
+ * slid over by the time the page changes), the old page fades out quickly and
+ * the new one enters as above.
+ */
+@keyframes enter {
+  from { opacity: 0; transform: translateY(14px); filter: blur(5px); }
+}
+
+.page-in > *,
+.page-foot,
+.screen > .prof,
+.hero-top > .hello,
+.hero-top > .stand,
+.hero-top > .body,
+.hero > section,
+.posts > li,
+.labs > li,
+.stats > li,
+.roles > *,
+.feed-list > li,
+.now-list > li {
+  animation: enter .8s var(--ease-expand) backwards;
+  animation-delay: calc(80ms + var(--en, 0) * 90ms + var(--sub, 0) * 55ms);
+}
+
+/* The order of blocks on a content page: the title first, then down the page. */
+.page-in > :nth-child(2) { --en: 1; }
+.page-in > :nth-child(3) { --en: 2; }
+.page-in > :nth-child(4) { --en: 3; }
+.page-in > :nth-child(5) { --en: 4; }
+.page-in > :nth-child(6) { --en: 5; }
+.page-in > :nth-child(n + 7) { --en: 6; }
+.page-foot { --en: 7; }
+
+/* Home: profile, then the three lines of the intro, then each section. */
+.hero-top > .hello { --en: 1; }
+.hero-top > .stand { --en: 2; }
+.hero-top > .body { --en: 3; }
+.hero > section:nth-of-type(1) { --en: 4; }
+.hero > section:nth-of-type(n + 2) { --en: 5; }
+
+/* Items in a list, after their block. */
+:is(.posts, .labs, .stats, .roles, .feed-list, .now-list) > :nth-child(1) { --sub: 1; }
+:is(.posts, .labs, .stats, .roles, .feed-list, .now-list) > :nth-child(2) { --sub: 2; }
+:is(.posts, .labs, .stats, .roles, .feed-list, .now-list) > :nth-child(3) { --sub: 3; }
+:is(.posts, .labs, .stats, .roles, .feed-list, .now-list) > :nth-child(4) { --sub: 4; }
+:is(.posts, .labs, .stats, .roles, .feed-list, .now-list) > :nth-child(5) { --sub: 5; }
+:is(.posts, .labs, .stats, .roles, .feed-list, .now-list) > :nth-child(n + 6) { --sub: 6; }
+
+/* Between pages: the bar stays; the old page fades out under it. */
+.bar { view-transition-name: site-bar; }
+::view-transition-group(site-bar),
+::view-transition-old(site-bar),
+::view-transition-new(site-bar) { animation: none; }
+::view-transition-old(site-bar) { display: none; }
+::view-transition-old(root) { animation: page-out .2s ease-in both; }
+::view-transition-new(root) { animation: none; }
+@keyframes page-out { to { opacity: 0; transform: translateY(-6px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .page-in > *, .page-foot, .screen > .prof, .hero-top > *, .hero > section,
+  :is(.posts, .labs, .stats, .roles, .feed-list, .now-list) > * { animation: none; }
+}
