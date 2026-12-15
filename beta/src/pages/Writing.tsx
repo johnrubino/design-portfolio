@@ -7,8 +7,7 @@ import { SITE } from '../content/site';
 /**
  * The collage: two staggered columns of prints, newest at the top left, then
  * alternating right and left down the page. Each print is tipped a little, some
- * are narrower than their column, and each tucks under the one above it, so
- * only the top edge of a picture is ever covered, never a caption.
+ * are narrower than their column, with room between so none overlap.
  */
 const TILTS = [-1.8, 1.4, 2.2, -1.2, 0.8, -2.4];
 const WIDTHS = ['100%', '90%', '96%', '86%'];
