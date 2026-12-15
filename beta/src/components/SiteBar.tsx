@@ -88,7 +88,7 @@ export function SiteBar({ route }: { route: RouteId }) {
           ))}
         </nav>
         <a className="round bar-mail" href={EMAIL.href} aria-label={EMAIL.text}><Icon id="mail" /></a>
-        <span className="bar-rim" aria-hidden="true" />
+        <span className="bar-rim" aria-hidden="true"><span /><span /></span>
       </div>
     </header>
   );
