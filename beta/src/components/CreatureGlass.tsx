@@ -100,7 +100,7 @@ function Pebble({ mood }: { mood: Mood }) {
   const body = useRef<Group>(null);
   const shell = useRef<MeshPhysicalMaterial>(null);
   const glow = useRef<PointLight>(null);
-  const cool = useMemo(() => new Color('#c5e4ea'), []);
+  const cool = useMemo(() => new Color('#7ec8d6'), []);
   const hot = useMemo(() => new Color('#f2cbb8'), []);
   const moodRef = useRef(mood);
   moodRef.current = mood;
@@ -134,16 +134,16 @@ function Pebble({ mood }: { mood: Mood }) {
       <mesh geometry={geometry} renderOrder={1}>
         <meshPhysicalMaterial
           ref={shell}
-          color="#f4fbfc"
+          color="#d7f1f5"
           emissive="#ffd4be"
           emissiveIntensity={0}
-          roughness={0.1}
+          roughness={0.16}
           metalness={0}
-          transmission={0.92}
+          transmission={0.64}
           thickness={0.55}
-          ior={1.15}
-          attenuationColor="#c5e4ea"
-          attenuationDistance={1.5}
+          ior={1.1}
+          attenuationColor="#7ec8d6"
+          attenuationDistance={0.7}
           clearcoat={0.5}
           clearcoatRoughness={0.2}
           envMapIntensity={0.5}
