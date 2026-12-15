@@ -89,17 +89,18 @@ function surfaceZ(x: number, y: number) {
 
 function makeGlow() {
   const canvas = document.createElement('canvas');
-  canvas.width = 128;
-  canvas.height = 128;
+  canvas.width = 256;
+  canvas.height = 256;
   const g = canvas.getContext('2d');
   if (!g) return null;
-  const grd = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-  grd.addColorStop(0, 'rgba(255, 214, 180, 1)');
-  grd.addColorStop(0.16, 'rgba(255, 176, 140, 0.72)');
-  grd.addColorStop(0.42, 'rgba(255, 170, 140, 0.18)');
+  const grd = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+  grd.addColorStop(0, 'rgba(255, 206, 168, 0.95)');
+  grd.addColorStop(0.22, 'rgba(255, 186, 145, 0.5)');
+  grd.addColorStop(0.5, 'rgba(255, 176, 140, 0.2)');
+  grd.addColorStop(0.78, 'rgba(255, 170, 140, 0.05)');
   grd.addColorStop(1, 'rgba(255, 170, 140, 0)');
   g.fillStyle = grd;
-  g.fillRect(0, 0, 128, 128);
+  g.fillRect(0, 0, 256, 256);
   const tex = new CanvasTexture(canvas);
   tex.colorSpace = SRGBColorSpace;
   return tex;
@@ -158,9 +159,9 @@ function Pebble({ mood }: { mood: Mood }) {
       shell.current.emissiveIntensity += ((wave * 0.04) - shell.current.emissiveIntensity) * step;
       shell.current.attenuationColor.lerpColors(cool, hot, wave * 0.1);
     }
-    if (glow.current) glow.current.intensity += ((wave * 0.55) - glow.current.intensity) * step;
-    if (ember.current) ember.current.opacity += ((wave * 0.82) - ember.current.opacity) * step;
-    if (emberMesh.current) emberMesh.current.scale.setScalar(0.36 + wave * 0.1);
+    if (glow.current) glow.current.intensity += ((wave * 0.4) - glow.current.intensity) * step;
+    if (ember.current) ember.current.opacity += ((wave * 0.95) - ember.current.opacity) * step;
+    if (emberMesh.current) emberMesh.current.scale.setScalar(1.05 + wave * 0.32);
   });
 
   return (
@@ -183,10 +184,10 @@ function Pebble({ mood }: { mood: Mood }) {
           envMapIntensity={0.2}
         />
       </mesh>
-      <sprite ref={emberMesh} position={[0, -0.28, 1.05]} renderOrder={3}>
+      <sprite ref={emberMesh} position={[0, -0.2, 1.05]} renderOrder={1}>
         <spriteMaterial ref={ember} map={glowMap} transparent depthWrite={false} opacity={0} toneMapped={false} />
       </sprite>
-      <pointLight ref={glow} position={[0, -0.2, 0.4]} color="#ffc8a4" intensity={0} distance={1.2} decay={2} />
+      <pointLight ref={glow} position={[0, -0.2, 0.45]} color="#ffc8a4" intensity={0} distance={1.8} decay={2} />
       <Eye look={look} position={[-0.3, -0.02, 0]} radius={0.2} />
       <Eye look={look} position={[0.32, 0.04, 0]} radius={0.175} />
       <mesh position={[-0.46, -0.4, 0.48]}>
