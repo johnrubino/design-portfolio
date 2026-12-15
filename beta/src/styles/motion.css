@@ -36,6 +36,16 @@
   animation-delay: calc(40ms + var(--en, 0) * 90ms + var(--sub, 0) * 55ms);
 }
 
+/* Writing's collage: each print drops onto the stack in turn and settles into
+   its tilt (--i is its place, set by Writing.tsx). */
+@keyframes drop-in {
+  from { opacity: 0; transform: translateY(-28px) rotate(calc(var(--tilt) * 3)) scale(1.04); filter: blur(4px); }
+}
+.collage > li {
+  animation: drop-in .75s var(--ease-out) backwards;
+  animation-delay: calc(40ms + var(--en, 0) * 90ms + var(--i, 0) * 70ms);
+}
+
 /* The order of blocks on a content page: the title first, then down the page. */
 .page-in > :nth-child(2) { --en: 1; }
 .page-in > :nth-child(3) { --en: 2; }
@@ -81,6 +91,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .page-in > *, .page-foot, .screen > .prof, .hero-top > *, .hero > section,
-  :is(.posts, .labs, .stats, .roles, .feed-list, .now-list) > * { animation: none; }
+  :is(.posts, .labs, .stats, .roles, .feed-list, .now-list, .collage) > * { animation: none; }
   .is-leaving .main { opacity: 1; transform: none; filter: none; transition: none; }
 }

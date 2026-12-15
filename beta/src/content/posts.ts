@@ -31,3 +31,19 @@ const generated = import.meta.glob<{ default: Post[] }>('./posts.generated.json'
 const fetched = Object.values(generated)[0]?.default ?? [];
 
 export const POSTS: Post[] = fetched.length ? fetched.slice(0, 12) : FALLBACK;
+
+export interface Cover { src: string; w: number; h: number }
+
+// Covers saved by scripts/fetch-posts.mjs as src/assets/posts/<slug>.<w>x<h>.webp.
+const coverFiles = import.meta.glob<string>('../assets/posts/*.webp', { eager: true, import: 'default', query: '?url' });
+const COVERS: Record<string, Cover> = {};
+for (const [path, src] of Object.entries(coverFiles)) {
+  const m = path.match(/([^/]+)\.(\d+)x(\d+)\.webp$/);
+  if (m) COVERS[m[1]] = { src, w: Number(m[2]), h: Number(m[3]) };
+}
+
+/** A post's cover image, if one was saved for it. */
+export function coverFor(url: string): Cover | undefined {
+  const slug = url.match(/\/p\/([^/?#]+)/)?.[1];
+  return slug ? COVERS[slug] : undefined;
+}
