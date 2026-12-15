@@ -9,9 +9,11 @@ import {
   Mesh,
   MeshBasicMaterial,
   MeshPhysicalMaterial,
+  Object3D,
   PMREMGenerator,
   PointLight,
   SphereGeometry,
+  SpotLight,
   Sprite,
   SpriteMaterial,
   SRGBColorSpace,
@@ -33,21 +35,38 @@ function makeBeam() {
   const img = g.createImageData(256, 512);
   for (let y = 0; y < 512; y += 1) {
     const down = y / 511;
-    const half = 104 + down * 20;
-    const fade = 1 - down * 0.08;
+    const half = 22 + down * 100;
+    const fade = 1 - down * 0.12;
     for (let x = 0; x < 256; x += 1) {
       const t = Math.min(1, Math.abs(x - 128) / half);
-      const u = t <= 0.78 ? 0 : (t - 0.78) / 0.22;
-      const edge = u <= 0 ? 1 : 1 - u * u * (3 - 2 * u);
+      const u = t <= 0.58 ? 0 : (t - 0.58) / 0.42;
+      const edge = t >= 1 ? 0 : u <= 0 ? 1 : 1 - u * u * (3 - 2 * u);
       const a = Math.round(edge * fade * 255);
       const i = (y * 256 + x) * 4;
       img.data[i] = 255;
-      img.data[i + 1] = 255;
-      img.data[i + 2] = 252;
+      img.data[i + 1] = 250;
+      img.data[i + 2] = 236;
       img.data[i + 3] = a;
     }
   }
   g.putImageData(img, 0, 0);
+  const tex = new CanvasTexture(canvas);
+  tex.colorSpace = SRGBColorSpace;
+  return tex;
+}
+
+function makePool() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const g = canvas.getContext('2d');
+  if (!g) return null;
+  const rad = g.createRadialGradient(128, 128, 8, 128, 128, 120);
+  rad.addColorStop(0, 'rgba(255,255,255,0.95)');
+  rad.addColorStop(0.4, 'rgba(255,252,246,0.4)');
+  rad.addColorStop(1, 'rgba(255,252,246,0)');
+  g.fillStyle = rad;
+  g.fillRect(0, 0, 256, 256);
   const tex = new CanvasTexture(canvas);
   tex.colorSpace = SRGBColorSpace;
   return tex;
@@ -124,14 +143,16 @@ function Visit({
 }) {
   const ship = useRef<Group>(null);
   const hull = useRef<Group>(null);
-  const beam = useRef<Group>(null);
+  const beamMap = useMemo(makeBeam, []);
   const beamMat = useRef<MeshBasicMaterial>(null);
   const beamCore = useRef<MeshBasicMaterial>(null);
   const beamFront = useRef<MeshBasicMaterial>(null);
+  const poolMap = useMemo(makePool, []);
   const pool = useRef<MeshBasicMaterial>(null);
   const shadow = useRef<MeshBasicMaterial>(null);
   const lights = useRef<Group>(null);
-  const beamMap = useMemo(makeBeam, []);
+  const spot = useRef<SpotLight>(null);
+  const spotTarget = useRef<Object3D>(null);
   const lift = useRef(visit === 'arrive' ? AWAY : 0);
   const progress = useRef(visit === 'arrive' ? 0 : 1);
   const clock = useRef(0);
@@ -165,10 +186,14 @@ function Visit({
 
     if (ship.current) ship.current.position.y = shipY;
     if (hull.current) hull.current.rotation.y = clock.current * 3.2;
-    if (beamMat.current) beamMat.current.opacity = beamAmt * 0.78;
-    if (beamCore.current) beamCore.current.opacity = beamAmt * 0.55;
-    if (beamFront.current) beamFront.current.opacity = beamAmt * 0.26;
-    if (pool.current) pool.current.opacity = beamAmt * 0.8;
+    if (beamMat.current) beamMat.current.opacity = beamAmt * 0.9;
+    if (beamCore.current) beamCore.current.opacity = beamAmt * 0.4;
+    if (beamFront.current) beamFront.current.opacity = beamAmt * 0.34;
+    if (spot.current && spotTarget.current) {
+      spot.current.target = spotTarget.current;
+      spot.current.intensity = beamAmt * 11;
+    }
+    if (pool.current) pool.current.opacity = beamAmt * 0.7;
     if (shadow.current) shadow.current.opacity = 0.55 * (1 - Math.min(1, Math.max(0, lift.current) / 0.4));
     const bulbs = lights.current;
     if (bulbs) {
@@ -194,8 +219,8 @@ function Visit({
         <meshBasicMaterial ref={shadow} color="#c5d6da" transparent opacity={visit === 'arrive' ? 0 : 0.55} />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.01, 0]}>
-        <circleGeometry args={[0.72, 40]} />
-        <meshBasicMaterial ref={pool} color="#e7fff2" transparent opacity={0} depthWrite={false} />
+        <circleGeometry args={[0.95, 40]} />
+        <meshBasicMaterial ref={pool} map={poolMap} transparent opacity={0} depthWrite={false} toneMapped={false} />
       </mesh>
       <group ref={ship} position={[0, visit === 'arrive' ? AWAY : AWAY, 0]}>
         <group ref={hull} scale={0.92}>
@@ -278,19 +303,21 @@ function Visit({
             })}
           </group>
         </group>
-        <group ref={beam} position={[0, -1.62, 0]}>
-          <mesh position={[0, 0, -1.05]} renderOrder={0}>
-            <planeGeometry args={[3.6, 2.9]} />
+        <group position={[0, -1.48, 0]}>
+          <mesh position={[0, 0, -0.85]} renderOrder={0}>
+            <planeGeometry args={[2.7, 2.6]} />
             <meshBasicMaterial ref={beamMat} map={beamMap} transparent opacity={0} depthWrite={false} toneMapped={false} />
           </mesh>
-          <mesh position={[0, 0, -1]} renderOrder={0} scale={[0.42, 0.96, 1]}>
-            <planeGeometry args={[3.6, 2.9]} />
-            <meshBasicMaterial ref={beamCore} map={beamMap} color="#ffffff" transparent opacity={0} depthWrite={false} toneMapped={false} />
+          <mesh position={[0, 0, -0.8]} renderOrder={0} scale={[0.5, 0.98, 1]}>
+            <planeGeometry args={[2.7, 2.6]} />
+            <meshBasicMaterial ref={beamCore} map={beamMap} transparent opacity={0} depthWrite={false} toneMapped={false} />
           </mesh>
-          <mesh position={[0, 0.28, 1.25]} renderOrder={4}>
-            <planeGeometry args={[3.6, 2.45]} />
-            <meshBasicMaterial ref={beamFront} map={beamMap} transparent opacity={0} depthWrite={false} depthTest={false} toneMapped={false} />
+          <mesh position={[0, 0, 0.95]} renderOrder={4}>
+            <planeGeometry args={[2.7, 2.6]} />
+            <meshBasicMaterial ref={beamFront} map={beamMap} transparent opacity={0} depthWrite={false} toneMapped={false} />
           </mesh>
+          <spotLight ref={spot} position={[0, 1.22, 0.2]} angle={0.58} penumbra={0.8} decay={2} distance={3.6} color="#fff6ea" intensity={0} />
+          <object3D ref={spotTarget} position={[0, -1.5, 0.2]} />
         </group>
       </group>
       <Pebble mood={mood} lift={lift} />
