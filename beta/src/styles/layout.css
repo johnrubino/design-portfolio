@@ -20,12 +20,12 @@
 }
 .bar::before, .bar::after { content: ""; position: absolute; inset: 0 0 auto; height: 96px; z-index: -1; pointer-events: none; }
 .bar::before {
-  backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
   background: linear-gradient(rgba(255, 255, 255, .75) 40%, rgba(255, 255, 255, 0));
   -webkit-mask-image: linear-gradient(#000 55%, transparent); mask-image: linear-gradient(#000 55%, transparent);
 }
 .bar::after {
-  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
   -webkit-mask-image: linear-gradient(#000 35%, transparent 80%); mask-image: linear-gradient(#000 35%, transparent 80%);
 }
 .bar-me { display: flex; align-items: center; gap: 10px; min-width: 0; color: var(--ink); text-decoration: none; border-radius: 12px; }
