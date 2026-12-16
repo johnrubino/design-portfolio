@@ -21,18 +21,35 @@ export function safeHref(href: string): string | null {
 
 const LINK = /\[([^\]\n]{1,80})\]\(([^)\s]{1,300})\)/g;
 
+const EMAIL = 'johnrubinodesign@gmail.com';
+/** A bare mention of John's email, with or without "mailto:". */
+const BARE_EMAIL = /(?:mailto:)?johnrubinodesign@gmail\.com/gi;
+
+/** Plain text, with any bare mention of John's email made into a link. */
+function plain(text: string, out: Piece[]) {
+  let at = 0;
+  for (const m of text.matchAll(BARE_EMAIL)) {
+    const i = m.index ?? 0;
+    if (i > at) out.push({ text: text.slice(at, i) });
+    out.push({ text: EMAIL, href: `mailto:${EMAIL}` });
+    at = i + m[0].length;
+  }
+  if (at < text.length) out.push({ text: text.slice(at) });
+}
+
 /** Text and links in order. Unsafe links keep their label as plain text. */
 export function pieces(text: string): Piece[] {
   const out: Piece[] = [];
   let at = 0;
   for (const m of text.matchAll(LINK)) {
     const i = m.index ?? 0;
-    if (i > at) out.push({ text: text.slice(at, i) });
+    if (i > at) plain(text.slice(at, i), out);
     const href = safeHref(m[2]);
-    out.push(href ? { text: m[1], href } : { text: m[1] });
+    const label = m[1].trim().replace(/^mailto:/i, '');
+    out.push(href ? { text: label, href } : { text: label });
     at = i + m[0].length;
   }
-  if (at < text.length) out.push({ text: text.slice(at) });
+  if (at < text.length) plain(text.slice(at), out);
   return out;
 }
 

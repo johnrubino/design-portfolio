@@ -27,6 +27,19 @@ describe('pieces', () => {
   });
 });
 
+describe('email mentions', () => {
+  it('links a bare email or mailto, and drops mailto from labels', () => {
+    expect(pieces('Email him at mailto:johnrubinodesign@gmail.com.')).toEqual([
+      { text: 'Email him at ' },
+      { text: 'johnrubinodesign@gmail.com', href: 'mailto:johnrubinodesign@gmail.com' },
+      { text: '.' },
+    ]);
+    expect(pieces('[mailto:johnrubinodesign@gmail.com](mailto:johnrubinodesign@gmail.com)')).toEqual([
+      { text: 'johnrubinodesign@gmail.com', href: 'mailto:johnrubinodesign@gmail.com' },
+    ]);
+  });
+});
+
 describe('withoutOpenLink', () => {
   it('hides a half-written link and keeps finished ones', () => {
     expect(withoutOpenLink('Read it here: [The es')).toBe('Read it here:');
