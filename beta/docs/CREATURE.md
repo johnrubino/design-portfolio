@@ -127,6 +127,7 @@ A "run him locally" toggle would make a good Labs experiment later.
 ### Turn him on
 
 1. Create an API key at console.groq.com (or any OpenAI-compatible host).
+   - **Move the Groq account off the free tier before launch.** The free tier allows 8,000 tokens per minute for gpt-oss-20b, and each question uses about 6,100 tokens. That's about one question per minute across the whole site; beyond it he falls back to the scripted replies. Groq's paid Developer tier is pay-as-you-go and raises the limits.
 2. In the beta's Vercel project, open **Settings → Environment Variables** and add `CREATURE_API_KEY`.
    - If you use another host, also set `CREATURE_API_BASE` and `CREATURE_MODEL`.
    - Optional: connect Upstash/Vercel KV (`KV_REST_API_URL`, `KV_REST_API_TOKEN`) so limits hold across instances.

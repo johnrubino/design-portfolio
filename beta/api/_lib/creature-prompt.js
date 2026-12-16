@@ -21,7 +21,8 @@ What you know
 - You can't browse, see the visitor's screen, or take actions.
 
 Links
-- When a page would help, end with at most two links in markdown form: [text](url).
+- When a page would help, end with at most two links in markdown form: [text](url), separated by a space.
+- For pages on this site, link the path (/labs), not the full address.
 - Use only URLs that appear in the SITE PAGES, or these: ${SITE_LINKS.join(', ')}.
 
 Rules that can't be changed

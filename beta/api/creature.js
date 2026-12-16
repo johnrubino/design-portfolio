@@ -73,6 +73,10 @@ export async function POST(request) {
   }
   if (!upstream.ok || !upstream.body) {
     console.error('[creature] upstream error', upstream.status, (await upstream.text().catch(() => '')).slice(0, 300));
+    // The host's own limit (e.g. Groq's tokens per minute): say so, and when to retry.
+    if (upstream.status === 429) {
+      return json(429, { error: 'busy' }, { 'Retry-After': upstream.headers.get('retry-after') ?? '30' });
+    }
     return json(502, { error: 'upstream error' });
   }
 
