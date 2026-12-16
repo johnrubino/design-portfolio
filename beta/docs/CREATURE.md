@@ -141,7 +141,8 @@ Locally, put the same variables in `beta/.env.local` (git-ignored) and run `npm 
 
 ### Phase 2: chat interface
 
-- **Stop and retry.** A Stop button while he answers, and Retry on a dropped reply.
+- **Stop** (done). While he thinks or answers, Send becomes Stop, and Escape in the input does the same. The partial answer stays, ending in "…", with a quiet "Stopped" label, and the model call is cancelled. He settles with a glance down and back.
+- **Retry** on a dropped reply.
 - **Rate-limit state.** On a 429 he gets sleepy: eyes half-closed and a line like "Give me a minute".
 - **Memory across pages.** Keep the conversation in `sessionStorage`, so it survives navigation.
 - **Context-aware starters.**

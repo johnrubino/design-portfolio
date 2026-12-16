@@ -1,5 +1,5 @@
 /// <reference types="vitest/config" />
-import { Readable } from 'node:stream';
+import { Readable, pipeline } from 'node:stream';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 
@@ -26,12 +26,15 @@ function creatureApi(mode: string): Plugin {
           for await (const chunk of req) chunks.push(chunk as Buffer);
           const headers = new Headers();
           for (const [k, v] of Object.entries(req.headers)) if (typeof v === 'string') headers.set(k, v);
+          // Cancel the model call when the visitor stops (the browser closes the request).
+          const gone = new AbortController();
+          res.on('close', () => gone.abort());
           const response: Response = await mod.POST(new Request('http://localhost/api/creature', {
-            method: 'POST', headers, body: Buffer.concat(chunks),
+            method: 'POST', headers, body: Buffer.concat(chunks), signal: gone.signal,
           }));
           res.statusCode = response.status;
           response.headers.forEach((v, k) => res.setHeader(k, v));
-          if (response.body) Readable.fromWeb(response.body as import('node:stream/web').ReadableStream).pipe(res);
+          if (response.body) pipeline(Readable.fromWeb(response.body as import('node:stream/web').ReadableStream), res, () => {});
           else res.end();
         } catch (err) {
           server.config.logger.error(`[creature] ${String(err)}`);

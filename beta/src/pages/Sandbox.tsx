@@ -17,6 +17,8 @@ interface Line {
   done?: boolean;
   /** Links from the scripted replies. Live replies carry theirs inline. */
   links?: AgentLink[];
+  /** The visitor stopped this reply partway. */
+  stopped?: boolean;
 }
 
 const STARTERS = ['What is he working on?', 'How does he use AI?', 'What has he written?', 'How do I reach him?'];
@@ -83,6 +85,22 @@ export function Sandbox() {
     for (const stop of stops.current) stop();
     stops.current = [];
     setLines(finish);
+  };
+
+  /** The visitor cut him off: keep what's on screen, cancel the rest, and let him settle. */
+  const stop = () => {
+    for (const s of stops.current) s();
+    stops.current = [];
+    setLines((prev) => prev
+      .map((line) => (line.done === false
+        ? { ...line, text: `${(line.shown ?? line.text).trimEnd()}…`, shown: undefined, done: true, stopped: true }
+        : line))
+      .filter((line) => line.role !== 'creature' || line.text || line.id === OPENING.id));
+    setHeard('Stopped.');
+    setMood('idle');
+    // A small glance down and back: he heard you.
+    face(0, 0.35);
+    later(() => face(0, 0), 260);
   };
 
   const later = (fn: () => void, ms: number) => {
@@ -246,6 +264,7 @@ export function Sandbox() {
                 <li key={line.id} className={`bubble bubble-${line.role}`}>
                   {/* Screen readers hear a reply once, when it's complete, from the live line above. */}
                   <p><Rich text={line.shown ?? line.text} /></p>
+                  {line.stopped ? <p className="bubble-note">Stopped</p> : null}
                   {!typing && line.links && line.links.length > 0 ? (
                     <p className="bubble-links">
                       {line.links.map((l) => (
@@ -274,8 +293,31 @@ export function Sandbox() {
                 onChange={(e) => setDraft(e.target.value)}
                 onFocus={() => { if (mood === 'idle') setMood('listen'); }}
                 onBlur={() => { if (mood === 'listen') setMood('idle'); }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape' && busy) {
+                    e.preventDefault();
+                    stop();
+                  }
+                }}
               />
-              <button className="btn btn-dark" type="submit" disabled={mood === 'think'}>Send</button>
+              {/* One button that swaps, so focus stays on it. preventDefault keeps a
+                  Stop click from submitting once it has turned back into Send. */}
+              {busy ? (
+                <button
+                  key="send"
+                  className="btn btn-dark"
+                  type="button"
+                  aria-label="Stop answering"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    stop();
+                  }}
+                >
+                  <span className="stop-glyph" aria-hidden="true" />Stop
+                </button>
+              ) : (
+                <button key="send" className="btn btn-dark" type="submit">Send</button>
+              )}
             </div>
           </form>
           <ul className="starters">
