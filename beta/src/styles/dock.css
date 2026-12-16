@@ -16,7 +16,7 @@
 
 .cdock-panel {
   position: absolute; right: 0; bottom: 80px; display: flex; flex-direction: column;
-  width: min(392px, calc(100vw - 48px)); height: min(640px, calc(100vh - 128px));
+  width: min(392px, calc(100vw - 48px)); height: min(640px, calc(100dvh - 192px)); /* clear of the site bar */
   border-radius: 24px; background: var(--sheet); box-shadow: var(--raise-3), 0 24px 64px rgba(20, 20, 19, .16);
   overflow: hidden; transform-origin: bottom right; animation: cdock-in .22s var(--ease-out);
 }
