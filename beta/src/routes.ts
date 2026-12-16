@@ -2,7 +2,7 @@
  * The site's pages. Each is prerendered to its own HTML file
  * (scripts/prerender.mjs) and the sidebar links them in this order.
  */
-export type RouteId = 'home' | 'labs' | 'about' | 'writing' | 'resume' | 'sandbox';
+export type RouteId = 'home' | 'labs' | 'about' | 'writing' | 'board' | 'resume' | 'sandbox';
 
 export interface Route {
   id: RouteId;
@@ -11,7 +11,7 @@ export interface Route {
   path: string;
   /** File written to dist/. */
   file: string;
-  /** False keeps a page off the sidebar. The sandbox is one of those. */
+  /** False keeps a page out of the site bar. The sandbox is one of those. */
   nav?: boolean;
 }
 
@@ -20,6 +20,7 @@ export const ROUTES: Route[] = [
   { id: 'labs', label: 'Labs', path: '/labs', file: 'labs.html' },
   { id: 'about', label: 'About', path: '/about', file: 'about.html' },
   { id: 'writing', label: 'Writing', path: '/writing', file: 'writing.html' },
+  { id: 'board', label: 'Mind board', path: '/board', file: 'board.html' },
   { id: 'resume', label: 'Resume', path: '/resume', file: 'resume.html' },
   { id: 'sandbox', label: 'Sandbox', path: '/sandbox', file: 'sandbox.html', nav: false },
 ];

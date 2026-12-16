@@ -1,5 +1,5 @@
 /* The creature's dock: a launcher in the corner of every page and the chat panel
-   it opens. (.dock is the Home page's contact pill; this is .cdock.) */
+   it opens. Named .cdock so it stays apart from any page's own .dock class. */
 .cdock { position: fixed; right: 24px; bottom: 24px; z-index: 40; }
 
 .cdock-launch {
@@ -50,16 +50,12 @@
 .thread-scroll .thread-log:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 8px; }
 .cdock-panel .bubble { max-width: 100%; }
 
-/* Phones: a bottom sheet, clear of the sticky top bar; the sheet's own close button replaces the launcher. */
 /* Leave room under the footer so the launcher never sits on its text. */
-@media (min-width: 761px) {
-  body:has(.cdock) .foot { padding-bottom: 72px; }
-}
+body:has(.cdock) .foot { padding-bottom: 72px; }
 
+/* Phones: a smaller launcher, and the panel becomes a bottom sheet whose own close button replaces it. */
 @media (max-width: 760px) {
-  .cdock { right: 12px; bottom: 84px; }
-  /* Home's contact pill rises to about 125px at the end of the page; sit above it. */
-  body:has(.dock) .cdock:not(.is-open) { bottom: 140px; }
+  .cdock { right: 12px; bottom: 12px; }
   .cdock-launch { width: 56px; height: 56px; }
   .cdock-eyes { width: 66px; }
   .cdock.is-open { left: 8px; right: 8px; bottom: 8px; }

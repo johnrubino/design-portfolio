@@ -3,10 +3,10 @@ import { ROUTES } from '../routes';
 import { answer } from './reply';
 
 describe('sandbox agent', () => {
-  it('stays off the sidebar', () => {
+  it('stays out of the site bar', () => {
     expect(ROUTES.find((r) => r.id === 'sandbox')?.nav).toBe(false);
     expect(ROUTES.filter((r) => r.nav !== false).map((r) => r.id)).toEqual([
-      'home', 'labs', 'about', 'writing', 'resume',
+      'home', 'labs', 'about', 'writing', 'board', 'resume',
     ]);
   });
 

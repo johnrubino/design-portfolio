@@ -37,8 +37,9 @@ export interface IntroPara {
  * photo inline, then a second paragraph. Clicking a
  * highlighted word turns it into plain text and opens a paragraph below it.
  *
- * TODO(john): the greeting and the "I’m … , a" glue words were added only to
- * fit that structure. Everything here is still placeholder for John to rewrite.
+ * Two sentences at John's request (Dec 2026, artifact comment): where he works,
+ * then his focus as a design engineer, builder and systems thinker. The second
+ * sentence's wording is Claude's draft from his words. TODO(john): rewrite.
  */
 /**
  * Clicking the greeting cycles through these. The first one shows on load.
@@ -56,10 +57,6 @@ export const INTRO: IntroPara[] = [
       { word: 'designer', text: 'product designer' },
       ' at the Bank of New York, working on ',
       { word: 'fowa', text: 'wealth advisory', line: 'fowa' },
-      ', ',
-      { word: 'fpl', text: 'lending', line: 'fpl' },
-      ' and ',
-      { word: 'assets', text: 'asset movement' },
       ' for wealth and clearing firms.',
     ],
     expansions: [
@@ -84,40 +81,20 @@ export const INTRO: IntroPara[] = [
           'On Future of Wealth Advisory I reimagined account opening and asset movement workflows for a platform consolidation, designing a To-Do List pattern and a collapsing stepper. It’s under NDA, so I walk through it on request.',
         ],
       },
-      {
-        id: 'fpl',
-        body: [
-          'On Fully Paid Lending I streamlined the program experience so advisors can unlock liquidity for clients while staying compliant. Also under NDA; walkthrough on request.',
-        ],
-      },
-      {
-        id: 'assets',
-        body: [
-          'Asset movement sits next to account opening in my Clearing & Servicing work, and on Future of Wealth Advisory I reimagined both.',
-        ],
-      },
     ],
   },
   {
     kind: 'body',
     segs: [
-      'I think in ',
-      { word: 'systems', text: 'systems' },
-      ', work close to engineering on design–dev ',
-      { word: 'handoff', text: 'handoff' },
-      ', write ',
-      { word: 'write', text: 'Design Thinker', line: 'write' },
-      ' and advise ',
-      { word: 'labs', text: 'Colllective Design', line: 'labs' },
-      ', an AI-native studio.',
+      'At heart I’m a ',
+      { word: 'handoff', text: 'design engineer' },
+      ', a ',
+      { word: 'labs', text: 'builder', line: 'labs' },
+      ' and a ',
+      { word: 'systems', text: 'systems thinker' },
+      '.',
     ],
     expansions: [
-      {
-        id: 'systems',
-        body: [
-          'I bring the same enterprise-level systems thinking to early-stage teams: foundations that won’t break as they scale.',
-        ],
-      },
       {
         id: 'handoff',
         body: [
@@ -127,17 +104,15 @@ export const INTRO: IntroPara[] = [
         ],
       },
       {
-        id: 'write',
-        body: [
-          'Design Thinker is my Substack: short essays on design practice, AI as creative infrastructure and building sustainable design careers. The latest is ',
-          { href: ESSAY_URL, text: '“Figma isn’t always the starting line”' },
-          '.',
-        ],
-      },
-      {
         id: 'labs',
         body: [
           'I’m an advisor to Colllective Design, an AI-native product and brand studio focused on venture design, product strategy and 0-to-1 product development, helping founders build intelligent, human-centered products.',
+        ],
+      },
+      {
+        id: 'systems',
+        body: [
+          'I bring the same enterprise-level systems thinking to early-stage teams: foundations that won’t break as they scale.',
         ],
       },
     ],
@@ -155,14 +130,18 @@ export const CURRENTLY = {
       eyebrow: 'Day role · New York, NY',
       name: 'Bank of New York',
       icon: 'case' as const, line: 'fowa' as LineId,
-      text: 'Senior Product Designer within the Wealth Services group — Clearing & Servicing Pods. Designing complex financial workflows for advisors managing institutional-scale assets.',
+      // One sentence, at John's request; kept verbatim from the original two. Dropped:
+      // 'Senior Product Designer within the Wealth Services group — Clearing & Servicing Pods.'
+      text: 'Designing complex financial workflows for advisors managing institutional-scale assets.',
       tags: ['Enterprise UX', 'Wealth Services', 'Design Systems', 'Fintech'],
     },
     {
       eyebrow: 'Advisor · Product & Brand Studio',
       name: 'Colllective Design',
       icon: 'lab' as const, line: 'labs' as LineId,
-      text: 'AI-native product and brand studio focused on venture design, product strategy, and 0-to-1 product development. Helping founders build intelligent, human-centered products.',
+      // One sentence, at John's request; kept verbatim from the original two. Dropped:
+      // 'Helping founders build intelligent, human-centered products.'
+      text: 'AI-native product and brand studio focused on venture design, product strategy, and 0-to-1 product development.',
       tags: ['AI-Native', 'Venture Design', 'Product Strategy', '0-to-1'],
     },
     {

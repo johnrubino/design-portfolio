@@ -30,6 +30,7 @@ export function Currently() {
             <ul className="now-tags" aria-label={`${item.name} focus areas`}>
               {item.tags.map((t) => <li key={t}>{t}</li>)}
             </ul>
+            {/* Footer: the icon in a white tile, with the role beside it. */}
             <span className="now-foot">
               <span className="tile tile-paint"><PaintIcon id={item.icon} size={48} /></span>
               <span className="now-k">{item.eyebrow}</span>

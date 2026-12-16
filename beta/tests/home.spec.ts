@@ -19,32 +19,46 @@ async function open(page: Page, viewport = DESKTOP) {
   });
 }
 
-test.describe('sidebar', () => {
-  test('navigation matches the live site: Home, Labs, About, Writing, Resume', async ({ page }) => {
+test.describe('site bar', () => {
+  test('the bar holds the photo, every page and email, and matches the live site order', async ({ page }) => {
     await open(page);
-    const nav = page.locator('nav.side .side-nav a');
-    await expect(nav).toHaveText(['Home', 'Labs', 'About', 'Writing', 'Resume']);
-    expect(await nav.evaluateAll((els) => els.map((e) => e.getAttribute('href')))).toEqual(['/', '/labs', '/about', '/writing', '/resume']);
-    // About is a page on this site now, not a link out to the old portfolio.
+    await expect(page.locator('nav.side, .side-tray, .strip, .paper, .leaf, .corner')).toHaveCount(0);
+    const nav = page.locator('header.bar nav[aria-label="Site"] a');
+    await expect(nav).toHaveText(['Home', 'Labs', 'About', 'Writing', 'Mind board', 'Resume']);
+    expect(await nav.evaluateAll((els) => els.map((e) => e.getAttribute('href')))).toEqual(['/', '/labs', '/about', '/writing', '/board', '/resume']);
+    await expect(page.locator('header.bar a[aria-current="page"]')).toHaveText('Home');
+    await expect(page.locator('header.bar .bar-me')).toHaveAttribute('href', '/');
+    await expect(page.locator('header.bar .bar-pic img')).toHaveCount(1);
+    await expect(page.locator('header.bar .bar-mail')).toHaveAttribute('href', /^mailto:/);
     await expect(page.locator('a[href*="johnrubino.design/about"]')).toHaveCount(0);
-    await expect(page.locator('nav.side .side-nav a[aria-current="page"]')).toHaveText('Home');
+    // The bar's edges line up with the sheet's.
+    for (const width of [1100, 1440, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      const bar = (await page.locator('.bar-in').boundingBox())!;
+      const sheet = (await page.locator('.sheet').boundingBox())!;
+      expect(Math.abs(bar.x - sheet.x), `left at ${width}`).toBeLessThan(1);
+      expect(Math.abs(bar.x + bar.width - sheet.x - sheet.width), `right at ${width}`).toBeLessThan(1);
+    }
+    await page.setViewportSize(DESKTOP);
     // The case-study menu and the Every stop section were removed at John's request.
-    await expect(page.locator('nav.side [data-stop], #list, .preview')).toHaveCount(0);
+    await expect(page.locator('[data-stop], #list, .preview')).toHaveCount(0);
   });
 
-  test('each item leads with its icon in a raised tile', async ({ page }) => {
+  test('the bar stays at the top while scrolling, with no container: a layer blur', async ({ page }) => {
     await open(page);
-    const items = page.locator('.side-tray .side-item');
-    const n = await items.count();
-    expect(n).toBe(5);
-    await expect(page.locator('.side-tray .side-item > .tile img.i3')).toHaveCount(n);
-    // Painted icons live only in the home page's "Currently shipping for" cards (solarpunk test).
-    await expect(page.locator('.now-item .tile img.pi')).toHaveCount(3);
-    await expect(page.locator('nav.side img.pi')).toHaveCount(0);
-    const shadow = await page.locator('.side-tray .side-item > .tile').first().evaluate((e) => getComputedStyle(e).boxShadow);
-    expect(shadow).not.toBe('none');
+    await page.evaluate(() => window.scrollTo(0, 1500));
+    await page.waitForTimeout(100);
+    expect((await page.locator('.bar-in').boundingBox())!.y).toBeLessThan(2);
+    const st = await page.locator('.bar-in').evaluate((e) => { const c = getComputedStyle(e); return c.backgroundColor + '|' + c.boxShadow + '|' + c.borderTopWidth; });
+    expect(st).toBe('rgba(0, 0, 0, 0)|none|0px');
+    expect(await page.locator('.bar').evaluate((e) => getComputedStyle(e, '::after').backdropFilter)).toContain('blur');
   });
 
+  test('card icons stay in the cards', async ({ page }) => {
+    await open(page);
+    await expect(page.locator('.now-item .tile img.pi')).toHaveCount(3);
+    await expect(page.locator('nav img')).toHaveCount(0);
+  });
 });
 
 test.describe('depth system', () => {
@@ -65,8 +79,8 @@ test.describe('word expansions', () => {
   test('every word is a button wired to a closed, inert paragraph', async ({ page }) => {
     await open(page);
     const words = page.locator('button.hl');
-    // Eight in the intro, plus Wove waiting inside the closed "product designer" paragraph.
-    expect(await words.count()).toBe(9);
+    // Five in the two-sentence intro, plus Wove waiting inside the closed "product designer" paragraph.
+    expect(await words.count()).toBe(6);
     for (const w of await words.all()) {
       await expect(w).toHaveAttribute('type', 'button');
       await expect(w).toHaveAttribute('aria-expanded', 'false');
@@ -80,7 +94,7 @@ test.describe('word expansions', () => {
     await word(page, 'fowa').click();
     // The pill is gone: the words are plain text in the sentence, with no underline.
     await expect(word(page, 'fowa')).toHaveCount(0);
-    await expect(page.locator('p.stand')).toContainText('working on wealth advisory,');
+    await expect(page.locator('p.stand')).toContainText('working on wealth advisory for wealth');
     expect(await page.locator('p.stand').evaluate((p) => [...p.querySelectorAll('*')].some((e) => e.textContent === 'wealth advisory'))).toBe(false);
 
     expect(await isInert(page, 'fowa')).toBe(false);
@@ -266,10 +280,10 @@ test.describe('content', () => {
     expect(await page.locator('.xw img, #howai img').count()).toBe(0);
   });
 
-  test('home is one centred sheet: profile, carousel, essays with their Substack subtitles, contact pill', async ({ page }) => {
+  test('home is one centred sheet: profile, carousel, essays with their Substack subtitles', async ({ page }) => {
     await open(page);
     const sheet = (await page.locator('.sheet').boundingBox())!;
-    const content = (await page.locator('.content').boundingBox())!;
+    const content = (await page.locator('.desk').boundingBox())!;
     expect(Math.abs((sheet.x - content.x) - (content.x + content.width - sheet.x - sheet.width))).toBeLessThan(2);
     expect(Math.round(sheet.width)).toBe(1040);
     // How I AI is part of the sheet, under the essays.
@@ -279,8 +293,9 @@ test.describe('content', () => {
     expect(how.y + how.height).toBeLessThanOrEqual(sheet.y + sheet.height + 1);
     await expect(page.locator('.prof h1')).toHaveText('John Rubino');
     const pic = (await page.locator('.prof-pic img').boundingBox())!;
-    expect([pic.width, pic.height]).toEqual([110, 110]);
-    await expect(page.locator('.prof .round')).toHaveAttribute('href', /^mailto:/);
+    expect([pic.width, pic.height].map(Math.round)).toEqual([110, 110]);   // rounded: it may still be rising in on load
+    // Email lives in the site bar only (John's request).
+    await expect(page.locator('.prof a')).toHaveCount(0);
     // The carousel scrolls sideways inside the sheet, not the page.
     const list = page.locator('.now-list');
     expect(await list.evaluate((e) => e.scrollWidth > e.clientWidth)).toBe(true);
@@ -294,8 +309,7 @@ test.describe('content', () => {
       expect(((await c.locator('.fc-s').textContent()) ?? '').trim().length).toBeGreaterThan(0);
     }
     expect(await page.locator('.fc-s span').first().evaluate((e) => getComputedStyle(e).textDecorationLine)).toBe('underline');
-    await expect(page.locator('.dock a')).toHaveText(['Email me', 'LinkedIn', 'Substack']);
-    expect(await page.locator('.dock').evaluate((e) => getComputedStyle(e).position)).toBe('sticky');
+    await expect(page.locator('.dock, .topbar')).toHaveCount(0);
   });
 
   test('card icons are pixel art in tiles, and decorative', async ({ page }) => {
@@ -351,23 +365,17 @@ test.describe('contrast', () => {
 });
 
 test.describe('layout', () => {
-  test('the hero has no scrollbar inside it and the sidebar fills the window at 1440 × 900', async ({ page }) => {
+  test('the front sheet is as tall as its content, centred, with no inner scrollbar at 1440 × 900', async ({ page }) => {
     await open(page);
     const m = await page.evaluate(() => {
       const hero = document.querySelector('#home')!;
-      const r = hero.getBoundingClientRect();
-      const rail = document.querySelector('nav.side')!.getBoundingClientRect();
-      return { top: r.top, height: r.height, scrollH: hero.scrollHeight, clientH: hero.clientHeight, railW: rail.width, railH: rail.height, pageW: document.documentElement.scrollWidth };
+      const sheet = document.querySelector('.sheet')!.getBoundingClientRect();
+      return { scrollH: hero.scrollHeight, clientH: hero.clientHeight, left: sheet.left, right: window.innerWidth - sheet.right, w: sheet.width, pageW: document.documentElement.scrollWidth };
     });
-    expect(m.top).toBe(0);
-    // The hero is as tall as its content; no inner scrollbar.
     expect(m.scrollH).toBeLessThanOrEqual(m.clientH);
-    expect(m.railW).toBe(252);
-    expect(m.railH).toBe(900);
+    expect(m.w).toBe(1040);
+    expect(Math.abs(m.left - m.right)).toBeLessThan(2);
     expect(m.pageW).toBe(1440);
-    // Every sidebar item is visible without scrolling the sidebar.
-    const last = (await page.locator('.side-tray .side-item').last().boundingBox())!;
-    expect(last.y + last.height).toBeLessThanOrEqual(900);
   });
 
   for (const width of [1280, 1440, 1920]) {
@@ -377,13 +385,13 @@ test.describe('layout', () => {
         const box = (s: string) => document.querySelector(s)!.getBoundingClientRect();
         const hit = (a: DOMRect, b: DOMRect) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
         const pairs: [string, string][] = [
-          ['nav.side', '.content'], ['.hero-top', '.now'], ['.now', '.foot'],
+          ['.bar-in', '.sheet'], ['.hero-top', '.now'], ['.now', '.foot'],
           ['.ai-l', '.ai-r'], ['.feed', '#howai'],
         ];
         return {
           clashes: pairs.filter(([a, b]) => hit(box(a), box(b))).map((p) => p.join(' × ')),
           overflowX: document.documentElement.scrollWidth - window.innerWidth,
-          clipped: [...document.querySelectorAll('.ac h4, .nm, .now-t, .side-t')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent),
+          clipped: [...document.querySelectorAll('.ac h4, .nm, .now-t')].filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent),
         };
       });
       expect(m.clashes).toEqual([]);
@@ -392,42 +400,18 @@ test.describe('layout', () => {
     });
   }
 
-  test('on a short window every page in the sidebar stays reachable', async ({ page }) => {
-    await open(page, { width: 1280, height: 560 });
-    const side = (await page.locator('nav.side').boundingBox())!;
-    expect(side.height).toBe(560);
-    const last = page.locator('.side-tray .side-item').last();
-    await last.scrollIntoViewIfNeeded();
-    const box = (await last.boundingBox())!;
-    expect(box.y + box.height).toBeLessThanOrEqual(560);
-  });
-
-  test('mobile: no horizontal page scroll, only the strip and the carousel scroll sideways', async ({ page }) => {
+  test('mobile: no horizontal page scroll; the pages in the bar scroll sideways if needed', async ({ page }) => {
     await open(page, { width: 390, height: 844 });
-    const m = await page.evaluate(() => {
-      const strip = document.querySelector('.strip')!;
-      const rail = document.querySelector('nav.side')!;
-      return {
-        pageW: document.documentElement.scrollWidth,
-        stripScrolls: strip.scrollWidth > strip.clientWidth,
-        stripOverflow: getComputedStyle(strip).overflowX,
-        railPos: getComputedStyle(rail).position,
-        railH: rail.getBoundingClientRect().height,
-        mapHidden: getComputedStyle(document.querySelector('.side-tray')!).display === 'none',
-        badges: [...strip.querySelectorAll('a')].map((a) => (a.textContent ?? '').trim()),
-        // The "Currently shipping for" carousel scrolls sideways inside itself, so its cards may run past the edge.
-        wide: [...document.querySelectorAll('main *')].filter((e) => !e.closest('.now-list') && e.getBoundingClientRect().right > 390.5).map((e) => `${e.nodeName}.${e.getAttribute('class')}`),
-      };
-    });
+    const m = await page.evaluate(() => ({
+      pageW: document.documentElement.scrollWidth,
+      navOverflow: getComputedStyle(document.querySelector('.bar-nav')!).overflowX,
+      // The carousel and the bar's page links scroll sideways inside themselves, so their items may run past the edge.
+      wide: [...document.querySelectorAll('body *')].filter((e) => !e.closest('.now-list, .bar-nav') && e.getBoundingClientRect().right > 390.5).map((e) => `${e.nodeName}.${e.getAttribute('class')}`),
+    }));
     expect(m.pageW).toBe(390);
     expect(m.wide).toEqual([]);
-    expect(m.stripScrolls).toBe(true);
-    expect(m.stripOverflow).toBe('auto');
-    expect(m.railPos).toBe('sticky');
-    expect(m.railH).toBeGreaterThanOrEqual(44);
-    expect(m.railH).toBeLessThanOrEqual(48);
-    expect(m.mapHidden).toBe(true);
-    expect(m.badges).toEqual(['Home', 'Labs', 'About', 'Writing', 'Resume']);
+    expect(m.navOverflow).toBe('auto');
+    await expect(page.locator('.bar-mail')).toBeInViewport();
 
     // The page itself can't be scrolled sideways.
     await page.evaluate(() => window.scrollTo(200, 0));

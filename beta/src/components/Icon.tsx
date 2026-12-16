@@ -11,6 +11,7 @@ const PATHS: Record<IconId, React.ReactNode> = {
   mail: (<><rect x="2" y="3.5" width="12" height="9" rx="1.5" /><path d="m2.5 4.5 5.5 4 5.5-4" /></>),
   prev: <path d="M10 3.5 5.5 8l4.5 4.5" />,
   next: <path d="M6 3.5 10.5 8 6 12.5" />,
+  close: <path d="M4 4l8 8M12 4l-8 8" />,
 };
 
 /** 16px line icon. Decorative: always hidden from screen readers. */
