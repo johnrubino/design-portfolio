@@ -149,7 +149,7 @@ Locally, put the same variables in `beta/.env.local` (git-ignored) and run `npm 
 - **Memory across pages** (done). `src/sandbox/memory.ts` keeps the last 40 lines in the tab's `sessionStorage`.
   - The conversation survives other pages and reloads, and the history he remembers goes with the next question.
   - Leave mid-reply and it's kept as far as it got, marked "Interrupted", with Retry.
-  - "Start over" clears it. Once the dock (Phase 4) is on every page, this is what lets one conversation follow the visitor around the site.
+  - "Start over" clears it. The dock (Phase 4) reads the same memory, so one conversation follows the visitor around the site.
 - **Context-aware starters.**
   - On Labs: "What's Navori?" On Writing: "What's the latest essay about?"
   - Send the current route with each question, so "this page" means something.
@@ -170,9 +170,13 @@ Locally, put the same variables in `beta/.env.local` (git-ignored) and run `npm 
 
 ### Phase 4: site-wide interactions
 
-- **The dock.**
-  - A small still-SVG pebble sits bottom-right on every beta page.
-  - Hover preloads the 3D chunk. Click opens the chat panel, and the saucer drops him in.
+- **The dock** (done). `src/components/Dock.tsx`, mounted in `App.tsx` on every page except `/sandbox`.
+  - The launcher is the drawn pebble (no 3D), bottom-right; his eyes follow the pointer around the page.
+  - Hover or focus preloads the 3D chunk. Click opens a chat panel with the 3D creature; on phones it is a bottom sheet.
+  - Escape stops a reply first, then closes; focus goes to the Ask box on open and back to the launcher on close.
+  - It shares the sandbox's conversation and visit memory, and reopens on the next page if it was open (`creature:dock:v1`). An expand button opens the full chat at `/sandbox`.
+  - The chat itself lives in `src/sandbox/useCreatureChat.ts` and `src/components/ChatThread.tsx`, shared by the dock and the sandbox.
+  - Next: the saucer drop-in when the panel first opens, and a nudge (one line in a bubble) after a visitor has been on a page a while.
 - **Point at things.**
   - Let the model call tools: `navigate(path)`, `scroll_to(section)`, `open_story('navori')`, `copy_email()`. gpt-oss supports function calling through the same API.
   - He looks toward the element he's talking about while the page highlights it.

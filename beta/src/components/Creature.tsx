@@ -1,4 +1,5 @@
 import { useEffect, useState, type ComponentType } from 'react';
+import '../styles/creature.css';
 
 export type Mood = 'idle' | 'listen' | 'think' | 'talk';
 export type Visit = 'arrive' | 'here' | 'leave' | 'gone';
@@ -25,10 +26,7 @@ export function Creature({
   }> | null>(null);
 
   useEffect(() => {
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const probe = document.createElement('canvas');
-    const gl = probe.getContext('webgl2') || probe.getContext('webgl');
-    if (reduce || !gl) return;
+    if (!canUseGlass()) return;
     let gone = false;
     import('./CreatureGlass').then((mod) => {
       if (!gone) setGlass(() => mod.CreatureGlass);
@@ -41,7 +39,28 @@ export function Creature({
   return <CreatureStill mood={mood} />;
 }
 
-function CreatureStill({ mood }: { mood: Mood }) {
+let webgl: boolean | undefined;
+
+/** Whether the live 3D creature will be used here: WebGL, and motion allowed. */
+function canUseGlass() {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+  // Probe once: browsers cap how many WebGL contexts a page may hold.
+  if (webgl === undefined) {
+    const probe = document.createElement('canvas');
+    webgl = !!(probe.getContext('webgl2') || probe.getContext('webgl'));
+  }
+  return webgl;
+}
+
+let preloading: Promise<unknown> | null = null;
+
+/** Start downloading the 3D creature before he's shown (the dock does this on hover). */
+export function preloadGlass() {
+  if (!preloading && canUseGlass()) preloading = import('./CreatureGlass').catch(() => null);
+}
+
+/** The drawn pebble: the first paint, the reduced-motion creature, and the dock's launcher. */
+export function CreatureStill({ mood }: { mood: Mood }) {
   const [blink, setBlink] = useState(false);
 
   useEffect(() => {

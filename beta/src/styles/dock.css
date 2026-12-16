@@ -1,0 +1,73 @@
+/* The creature's dock: a launcher in the corner of every page and the chat panel
+   it opens. (.dock is the Home page's contact pill; this is .cdock.) */
+.cdock { position: fixed; right: 24px; bottom: 24px; z-index: 40; }
+
+.cdock-launch {
+  display: grid; place-items: center; width: 64px; height: 64px; padding: 0; border: 0; border-radius: 50%;
+  color: var(--ink); background: #E7EBEC; box-shadow: var(--raise-3); cursor: pointer;
+  transition: transform .2s var(--ease-out), box-shadow .2s var(--ease-out);
+}
+.cdock-launch:hover { transform: translateY(-2px); box-shadow: var(--raise-3), 0 10px 28px rgba(20, 20, 19, .12); }
+.cdock-launch:active { transform: none; box-shadow: var(--press); }
+.cdock-launch:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+.cdock-eyes { display: block; width: 76px; margin-top: 4px; pointer-events: none; }
+/* At this size the eyes need a bigger swing to read. */
+.cdock-eyes .creature .eye { transform: translate(calc(var(--lx, 0) * 26px), calc(var(--ly, 0) * 20px)); }
+
+.cdock-panel {
+  position: absolute; right: 0; bottom: 80px; display: flex; flex-direction: column;
+  width: min(392px, calc(100vw - 48px)); height: min(640px, calc(100vh - 128px));
+  border-radius: 24px; background: var(--sheet); box-shadow: var(--raise-3), 0 24px 64px rgba(20, 20, 19, .16);
+  overflow: hidden; transform-origin: bottom right; animation: cdock-in .22s var(--ease-out);
+}
+@keyframes cdock-in {
+  from { opacity: 0; transform: translateY(8px) scale(.98); }
+  to { opacity: 1; transform: none; }
+}
+
+.cdock-head {
+  display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; gap: 12px; align-items: center;
+  padding: 10px 12px 10px 14px; background: #E7EBEC; border-bottom: 1px solid var(--hair);
+}
+.cdock-creature .creature-rig { width: 76px; }
+.cdock-creature .creature-shadow { bottom: 4%; }
+.cdock-t { font-size: var(--t-16); font-weight: 600; color: var(--ink); }
+.cdock-note { margin-top: 2px; font-size: var(--t-12); letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.cdock-back { margin-top: 8px; padding: 6px 12px; font-size: var(--t-12); }
+.cdock-actions { display: flex; gap: 4px; align-self: start; }
+.cdock-icon {
+  display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%;
+  color: var(--ink); background: transparent; cursor: pointer;
+}
+.cdock-icon:hover { background: rgba(255, 255, 255, .7); }
+.cdock-icon:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+
+/* The conversation fills the panel; only the log scrolls. */
+.cdock-panel .thread {
+  flex: 1; min-height: 0; padding: 12px 14px 14px; border-radius: 0; background: transparent; box-shadow: none;
+}
+.thread-scroll .thread-log { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 2px 4px 2px 2px; }
+.thread-scroll .thread-log:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 8px; }
+.cdock-panel .bubble { max-width: 100%; }
+
+/* Phones: a bottom sheet, clear of the sticky top bar; the sheet's own close button replaces the launcher. */
+/* Leave room under the footer so the launcher never sits on its text. */
+@media (min-width: 761px) {
+  body:has(.cdock) .foot { padding-bottom: 72px; }
+}
+
+@media (max-width: 760px) {
+  .cdock { right: 12px; bottom: 84px; }
+  /* Home's contact pill rises to about 125px at the end of the page; sit above it. */
+  body:has(.dock) .cdock:not(.is-open) { bottom: 140px; }
+  .cdock-launch { width: 56px; height: 56px; }
+  .cdock-eyes { width: 66px; }
+  .cdock.is-open { left: 8px; right: 8px; bottom: 8px; }
+  .cdock.is-open .cdock-launch { display: none; }
+  .cdock-panel { position: relative; bottom: 0; width: 100%; height: min(78dvh, 640px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cdock-launch, .cdock-panel { transition: none; animation: none; }
+  .cdock-launch:hover { transform: none; }
+}

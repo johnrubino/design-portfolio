@@ -1,3 +1,4 @@
+import { Dock } from './components/Dock';
 import { Sidebar } from './components/Sidebar';
 import { About } from './pages/About';
 import { Home } from './pages/Home';
@@ -11,7 +12,7 @@ const PAGES: Record<RouteId, () => React.JSX.Element> = {
   home: Home, labs: Labs, about: About, writing: Writing, resume: Resume, sandbox: Sandbox,
 };
 
-/** One page: the sidebar and a content column. */
+/** One page: the sidebar, a content column, and the creature's dock (the sandbox has him full size). */
 export function App({ route }: { route: RouteId }) {
   const Page = PAGES[route];
   return (
@@ -20,6 +21,7 @@ export function App({ route }: { route: RouteId }) {
       <main className="main" data-route={route}>
         <Page />
       </main>
+      {route !== 'sandbox' ? <Dock /> : null}
     </div>
   );
 }

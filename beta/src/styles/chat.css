@@ -1,0 +1,34 @@
+/* The conversation, shared by the sandbox page and the dock. */
+.thread {
+  display: flex; flex-direction: column; gap: 14px; min-height: 420px; padding: 16px;
+  border-radius: var(--r-lg); background: var(--sheet); box-shadow: var(--raise-1);
+}
+.thread-log { display: flex; flex-direction: column; gap: 10px; flex: 1; }
+.bubble { max-width: 42em; padding: 12px 14px; border-radius: var(--r-md); }
+.bubble p { font-size: var(--t-16); line-height: 1.5; color: var(--ink); }
+.bubble-creature { background: var(--tray); }
+.bubble-you { align-self: end; background: var(--white); box-shadow: var(--raise-1); }
+.bubble-foot { display: flex; align-items: center; gap: 12px; margin-top: 6px; }
+.bubble .bubble-note { font-size: var(--t-12); letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.bubble-links { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-top: 8px; }
+.bubble-links a { font-size: var(--t-16); color: var(--ink); text-underline-offset: 3px; }
+
+.ask { display: grid; gap: 6px; }
+.ask .sec { margin: 0; }
+.ask-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.text-btn {
+  padding: 2px 0; border: 0; background: none; font: inherit; font-size: var(--t-12); color: var(--muted);
+  text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+}
+.text-btn:hover { color: var(--ink); }
+.text-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+.ask-row { display: flex; gap: 8px; }
+.ask input {
+  flex: 1; min-width: 0; padding: 10px 14px; border: 0; border-radius: 999px;
+  font: inherit; font-size: var(--t-16); color: var(--ink); background: var(--white); box-shadow: var(--raise-1);
+}
+.bubble-foot .btn-retry { padding: 6px 12px; font-size: var(--t-12); }
+.retry-glyph { margin-right: 6px; }
+.stop-glyph { display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 2px; background: currentColor; vertical-align: 1px; }
+.starters { display: flex; flex-wrap: wrap; gap: 8px; }
+.starters .btn { font-size: var(--t-12); }

@@ -79,7 +79,7 @@ Routes live in `src/routes.ts`. `npm run build` prerenders each page to its own 
 
 ## The creature (AI guide)
 
-`/sandbox` holds the glass creature. He answers from the site's public pages using the open-weight **gpt-oss-20b** through `api/creature.js`. Set `CREATURE_API_KEY` in Vercel (or `beta/.env.local` for `npm run dev`). Without it, he uses the scripted replies in `src/sandbox/reply.ts`. The audit, model choice, setup and roadmap are in [`docs/CREATURE.md`](docs/CREATURE.md).
+`/sandbox` holds the glass creature, and a dock in the bottom-right corner brings him to every other page. He answers from the site's public pages using the open-weight **gpt-oss-20b** through `api/creature.js`. Set `CREATURE_API_KEY` in Vercel (or `beta/.env.local` for `npm run dev`). Without it, he uses the scripted replies in `src/sandbox/reply.ts`. The audit, model choice, setup and roadmap are in [`docs/CREATURE.md`](docs/CREATURE.md).
 
 ## The sidebar
 

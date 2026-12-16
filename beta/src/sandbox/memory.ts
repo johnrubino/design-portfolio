@@ -38,6 +38,7 @@ export interface Saved {
 
 export const CONVERSATION_KEY = 'creature:conversation:v1';
 export const VISIT_KEY = 'creature:visit:v1';
+export const DOCK_KEY = 'creature:dock:v1';
 /** Lines kept: enough to scroll back through, small enough to stay quick. */
 export const MAX_SAVED = 40;
 const MAX_TEXT = 4000;
@@ -142,6 +143,23 @@ export function loadVisit(): 'here' | 'gone' | null {
 export function saveVisit(visit: 'here' | 'gone') {
   try {
     storage()?.setItem(VISIT_KEY, visit);
+  } catch {
+    /* ignore */
+  }
+}
+
+/** Whether the dock was open on the last page, so it reopens on this one. */
+export function loadDockOpen(): boolean {
+  try {
+    return storage()?.getItem(DOCK_KEY) === 'open';
+  } catch {
+    return false;
+  }
+}
+
+export function saveDockOpen(open: boolean) {
+  try {
+    storage()?.setItem(DOCK_KEY, open ? 'open' : 'closed');
   } catch {
     /* ignore */
   }
