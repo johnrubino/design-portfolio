@@ -142,7 +142,9 @@ Locally, put the same variables in `beta/.env.local` (git-ignored) and run `npm 
 ### Phase 2: chat interface
 
 - **Stop** (done). While he thinks or answers, Send becomes Stop, and Escape in the input does the same. The partial answer stays, ending in "…", with a quiet "Stopped" label, and the model call is cancelled. He settles with a glance down and back.
-- **Retry** on a dropped reply.
+- **Retry** (done). It appears under the latest reply when it dropped or was stopped, and asks the same question again in its place.
+  - A dropped reply is a lost connection, a host error, or a stream that broke partway. Whatever arrived stays, with "Reply dropped".
+  - With no key, a static preview or the rate limit, he still answers from the scripted replies.
 - **Rate-limit state.** On a 429 he gets sleepy: eyes half-closed and a line like "Give me a minute".
 - **Memory across pages.** Keep the conversation in `sessionStorage`, so it survives navigation.
 - **Context-aware starters.**

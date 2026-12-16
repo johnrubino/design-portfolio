@@ -1,8 +1,11 @@
 /**
- * Asks /api/creature and hands back the reply as it arrives. When the endpoint
- * isn't there (local dev without a key, a static preview, an outage or a rate
- * limit) it returns 'offline' before any text, and the page answers from the
- * scripted replies in reply.ts instead.
+ * Asks /api/creature and hands back the reply as it arrives.
+ *
+ * - 'offline' (before any text): the endpoint isn't there or can't take the
+ *   question right now (no key, a static preview, the rate limit). The page
+ *   answers from the scripted replies in reply.ts instead.
+ * - Throws: the reply dropped (no connection, a host error, or the stream broke
+ *   partway). The page shows what arrived and offers Retry.
  */
 export interface Turn {
   role: 'user' | 'assistant';
@@ -25,9 +28,12 @@ export async function streamReply(turns: Turn[], onText: (chunk: string) => void
     });
   } catch (err) {
     if (signal.aborted) throw err;
-    return 'offline';
+    throw new Error('no connection');
   }
-  if (!res.ok || !res.body || !(res.headers.get('content-type') ?? '').startsWith('text/plain')) return 'offline';
+  if ([404, 405, 429, 503].includes(res.status)) return 'offline';
+  if (!res.ok || !res.body) throw new Error(`creature answered ${res.status}`);
+  // A host that serves the site's HTML for unknown paths isn't the endpoint.
+  if (!(res.headers.get('content-type') ?? '').startsWith('text/plain')) return 'offline';
 
   const reader = res.body.getReader();
   const decoder = new TextDecoder();

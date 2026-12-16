@@ -17,8 +17,10 @@ interface Line {
   done?: boolean;
   /** Links from the scripted replies. Live replies carry theirs inline. */
   links?: AgentLink[];
-  /** The visitor stopped this reply partway. */
+  /** The visitor stopped this reply partway (it may be empty if he was still thinking). */
   stopped?: boolean;
+  /** The reply dropped: the connection or the host failed. */
+  failed?: boolean;
 }
 
 const STARTERS = ['What is he working on?', 'How does he use AI?', 'What has he written?', 'How do I reach him?'];
@@ -29,7 +31,8 @@ const OPENING: Line = {
   text: 'Hello. Ask what John is working on, what he has written, or how he uses AI.',
 };
 
-const TROUBLE = 'I lost the signal for a moment. Ask again, or email John.';
+// TODO(john): placeholder microcopy for a dropped reply.
+const TROUBLE = 'I lost the signal before I could answer.';
 
 /** He thinks at least this long, so the look up reads before he answers. */
 const THINK_MS = 700;
@@ -62,6 +65,7 @@ export function Sandbox() {
   const askId = useId();
   const stageRef = useRef<HTMLDivElement>(null);
   const lookRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const nextId = useRef(1);
   const [mood, setMood] = useState<Mood>('idle');
   const [visit, setVisit] = useState<Visit>('arrive');
@@ -91,11 +95,16 @@ export function Sandbox() {
   const stop = () => {
     for (const s of stops.current) s();
     stops.current = [];
-    setLines((prev) => prev
-      .map((line) => (line.done === false
-        ? { ...line, text: `${(line.shown ?? line.text).trimEnd()}…`, shown: undefined, done: true, stopped: true }
-        : line))
-      .filter((line) => line.role !== 'creature' || line.text || line.id === OPENING.id));
+    setLines((prev) => {
+      const next = prev.map((line) => {
+        if (line.done !== false) return line;
+        const kept = (line.shown ?? line.text).trimEnd();
+        return { ...line, text: kept ? `${kept}…` : '', shown: undefined, done: true, stopped: true };
+      });
+      // Stopped while he was still thinking: an empty reply, so it can be retried.
+      if (next[next.length - 1]?.role === 'you') next.push({ id: nextId.current++, role: 'creature', text: '', stopped: true });
+      return next;
+    });
     setHeard('Stopped.');
     setMood('idle');
     // A small glance down and back: he heard you.
@@ -136,14 +145,32 @@ export function Sandbox() {
     if (!text || mood === 'think' || visit !== 'here') return;
     setDraft('');
     stopAll();
+    const you: Line = { id: nextId.current++, role: 'you', text };
+    setLines((prev) => [...finish(prev), you]);
+    respond(text, [...lines, you]);
+  };
 
-    const history: Turn[] = [...lines.filter((l) => l.id !== OPENING.id && l.done !== false), { id: -1, role: 'you' as const, text }]
+  /** Ask the same question again in place of a dropped or stopped reply. */
+  const retry = (id: number) => {
+    const at = lines.findIndex((l) => l.id === id);
+    const question = lines.slice(0, at).reverse().find((l) => l.role === 'you');
+    if (at < 0 || !question || busy || visit !== 'here') return;
+    // The Retry button goes away with the reply, so keep focus in the conversation.
+    // Focus first: the input's own focus handler would otherwise undo "think".
+    inputRef.current?.focus();
+    stopAll();
+    setLines((prev) => prev.filter((l) => l.id !== id));
+    respond(question.text, lines.slice(0, at));
+  };
+
+  /** Think, then write out the reply to `text`. `before` is the conversation up to and including the question. */
+  const respond = (text: string, before: Line[]) => {
+    const history: Turn[] = before
+      .filter((l) => l.id !== OPENING.id && l.done !== false && l.text)
       .slice(-HISTORY)
       .map((l) => ({ role: l.role === 'you' ? 'user' : 'assistant', content: l.text }));
 
-    const you: Line = { id: nextId.current++, role: 'you', text };
     const replyId = nextId.current++;
-    setLines((prev) => [...finish(prev), you]);
     setMood('think');
     face(0, -0.9);
 
@@ -156,6 +183,7 @@ export function Sandbox() {
     let written = 0;
     let started = false;
     let ended = false;
+    let failed = false;
     let timer = 0;
 
     const tick = () => {
@@ -168,8 +196,8 @@ export function Sandbox() {
       }
       if (!ended) return;
       window.clearInterval(timer);
-      update(replyId, { text: full, shown: undefined, done: true, links });
-      setHeard(pieces(full).map((p) => p.text).join(''));
+      update(replyId, { text: full, shown: undefined, done: true, links, failed: failed || undefined });
+      setHeard(pieces(full).map((p) => p.text).join('') + (failed ? ' You can retry.' : ''));
       later(() => {
         setMood('idle');
         face(0, 0);
@@ -209,7 +237,8 @@ export function Sandbox() {
       })
       .catch(() => {
         if (ctrl.signal.aborted) return;
-        full = full ? `${full.trimEnd()} …` : TROUBLE;
+        failed = true;
+        full = full ? `${full.trimEnd()}…` : TROUBLE;
         beginSoon();
       })
       .finally(() => {
@@ -235,6 +264,7 @@ export function Sandbox() {
   };
 
   const busy = mood === 'think' || lines.some((l) => l.done === false);
+  const last = lines[lines.length - 1];
 
   return (
     <Page id="sandbox">
@@ -263,8 +293,18 @@ export function Sandbox() {
               return (
                 <li key={line.id} className={`bubble bubble-${line.role}`}>
                   {/* Screen readers hear a reply once, when it's complete, from the live line above. */}
-                  <p><Rich text={line.shown ?? line.text} /></p>
-                  {line.stopped ? <p className="bubble-note">Stopped</p> : null}
+                  {line.text || line.shown ? <p><Rich text={line.shown ?? line.text} /></p> : null}
+                  {line.stopped || line.failed ? (
+                    <div className="bubble-foot">
+                      {/* A dropped reply with no words already says so; the label is for partial ones. */}
+                      {line.stopped || line.text !== TROUBLE ? <p className="bubble-note">{line.stopped ? 'Stopped' : 'Reply dropped'}</p> : null}
+                      {line.id === last?.id && !busy && visit === 'here' ? (
+                        <button type="button" className="btn btn-retry" onClick={() => retry(line.id)}>
+                          <span className="retry-glyph" aria-hidden="true">↻</span>Retry
+                        </button>
+                      ) : null}
+                    </div>
+                  ) : null}
                   {!typing && line.links && line.links.length > 0 ? (
                     <p className="bubble-links">
                       {line.links.map((l) => (
@@ -286,6 +326,7 @@ export function Sandbox() {
             <label className="sec" htmlFor={askId}>Ask</label>
             <div className="ask-row">
               <input
+                ref={inputRef}
                 id={askId}
                 value={draft}
                 maxLength={800}

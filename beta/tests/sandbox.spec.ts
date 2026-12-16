@@ -51,6 +51,54 @@ test('Escape stops him while he is still thinking, before any reply', async ({ p
   await ask.press('Escape');
   await expect(page.locator('.creature-bob')).toHaveAttribute('data-mood', 'idle');
   await expect(action(page)).toHaveText('Send');
-  await expect(page.locator('.bubble-creature')).toHaveCount(1);
   await expect(page.locator('p.sr-only[aria-live]')).toHaveText('Stopped.');
+
+  // An empty stopped reply, with Retry, which asks the same question again.
+  await expect(page.locator('.bubble-creature')).toHaveCount(2);
+  await expect(reply(page).locator('.bubble-note')).toHaveText('Stopped');
+  await reply(page).getByRole('button', { name: 'Retry' }).click();
+  await expect(ask).toBeFocused();
+  await expect(page.locator('.creature-bob')).toHaveAttribute('data-mood', 'idle', { timeout: 10_000 });
+  await expect(page.locator('.bubble-you')).toHaveCount(1);
+  await expect(page.locator('.bubble-creature')).toHaveCount(2);
+  await expect(reply(page)).toContainText('Bank of New York');
+  await expect(reply(page).locator('.bubble-note')).toHaveCount(0);
+});
+
+test('a dropped reply offers Retry, and Retry asks again', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const sent: unknown[] = [];
+  await page.route('**/api/creature', (route) => {
+    sent.push(route.request().postDataJSON());
+    return sent.length === 1
+      ? route.fulfill({ status: 502, contentType: 'application/json', body: '{"error":"upstream error"}' })
+      : route.fulfill({ status: 200, contentType: 'text/plain; charset=utf-8', body: 'He designs workflows for advisors. [About](/about)' });
+  });
+  await page.goto('/sandbox');
+  await page.getByRole('button', { name: 'What is he working on?' }).click();
+
+  await expect(reply(page)).toContainText('I lost the signal');
+  await expect(reply(page).locator('.bubble-note')).toHaveCount(0);
+  await reply(page).getByRole('button', { name: 'Retry' }).click();
+
+  await expect(reply(page)).toContainText('He designs workflows for advisors.');
+  await expect(reply(page).getByRole('link', { name: 'About' })).toHaveAttribute('href', '/about');
+  await expect(page.locator('.bubble-you')).toHaveCount(1);
+  // Retry sent the same question, without the dropped reply.
+  expect(sent).toEqual([
+    { messages: [{ role: 'user', content: 'What is he working on?' }] },
+    { messages: [{ role: 'user', content: 'What is he working on?' }] },
+  ]);
+});
+
+test('Retry shows only on the latest reply', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.route('**/api/creature', (route) => route.fulfill({ status: 502, body: '' }));
+  await page.goto('/sandbox');
+  await page.getByRole('button', { name: 'What is he working on?' }).click();
+  await expect(reply(page).getByRole('button', { name: 'Retry' })).toBeVisible();
+  await page.getByRole('button', { name: 'How do I reach him?' }).click();
+  await expect(page.locator('.bubble-creature')).toHaveCount(3);
+  await expect(page.getByRole('button', { name: 'Retry' })).toHaveCount(1);
+  await expect(page.locator('.bubble-creature').last().getByRole('button', { name: 'Retry' })).toBeVisible();
 });
