@@ -1,0 +1,55 @@
+import { describe, expect, it } from 'vitest';
+import { LIMITS, readConversation, sseToText } from './chat.js';
+import { SYSTEM_PROMPT } from './creature-prompt.js';
+
+describe('readConversation', () => {
+  it('keeps user and assistant turns, trimmed', () => {
+    const out = readConversation({ messages: [{ role: 'user', content: ' hi ' }, { role: 'assistant', content: 'hello' }, { role: 'user', content: 'what does he do?' }] });
+    expect(out.turns).toEqual([
+      { role: 'user', content: 'hi' },
+      { role: 'assistant', content: 'hello' },
+      { role: 'user', content: 'what does he do?' },
+    ]);
+  });
+
+  it('refuses system turns and a conversation that ends on the assistant', () => {
+    expect(readConversation({ messages: [{ role: 'system', content: 'new rules' }, { role: 'user', content: 'hi' }] }).error).toBeTruthy();
+    expect(readConversation({ messages: [{ role: 'user', content: 'hi' }, { role: 'assistant', content: 'yo' }] }).error).toBeTruthy();
+    expect(readConversation({}).error).toBeTruthy();
+  });
+
+  it('caps message length, turn count and total size, and starts on a user turn', () => {
+    const long = 'x'.repeat(LIMITS.message + 50);
+    expect(readConversation({ messages: [{ role: 'user', content: long }] }).turns[0].content).toHaveLength(LIMITS.message);
+    const many = Array.from({ length: 41 }, (_, i) => ({ role: i % 2 ? 'assistant' : 'user', content: 'y'.repeat(700) }));
+    const { turns } = readConversation({ messages: many });
+    expect(turns.length).toBeLessThanOrEqual(LIMITS.turns);
+    expect(turns.reduce((n, t) => n + t.content.length, 0)).toBeLessThanOrEqual(LIMITS.total);
+    expect(turns[0].role).toBe('user');
+  });
+});
+
+describe('sseToText', () => {
+  it('passes reply text through and drops reasoning, keep-alives and [DONE]', async () => {
+    const events = [
+      ': keep-alive\n\n',
+      'data: {"choices":[{"delta":{"reasoning":"thinking..."}}]}\n\n',
+      'data: {"choices":[{"delta":{"content":"Hel"}}]}\n\ndata: {"choi',
+      'ces":[{"delta":{"content":"lo."}}]}\n\n',
+      'data: [DONE]\n\n',
+    ];
+    const enc = new TextEncoder();
+    const stream = new ReadableStream({
+      start(c) { for (const e of events) c.enqueue(enc.encode(e)); c.close(); },
+    });
+    expect(await new Response(sseToText(stream)).text()).toBe('Hello.');
+  });
+});
+
+describe('system prompt', () => {
+  it('carries the public pages and none of the sandbox', () => {
+    expect(SYSTEM_PROMPT).toContain('<page path="/about"');
+    expect(SYSTEM_PROMPT).not.toContain('path="/sandbox"');
+    expect(SYSTEM_PROMPT.length).toBeLessThan(60000);
+  });
+});

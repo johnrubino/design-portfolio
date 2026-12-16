@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build && vite build --ssr src/entry-server.tsx --outDir dist-ssr && node scripts/prerender.mjs",
+    "build": "tsc --noEmit && vite build && vite build --ssr src/entry-server.tsx --outDir dist-ssr && node scripts/prerender.mjs && node scripts/build-knowledge.mjs",
     "build:artifact": "NODE_USE_ENV_PROXY=1 node --no-warnings scripts/fetch-posts.mjs && tsc --noEmit && vite build --mode artifact --outDir dist-artifact && vite build --mode artifact --ssr src/entry-server.tsx --outDir dist-ssr && node scripts/prerender.mjs dist-artifact",
     "preview": "vite preview",
     "test": "vitest run",

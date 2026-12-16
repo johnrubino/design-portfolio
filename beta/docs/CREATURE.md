@@ -1,0 +1,181 @@
+# The creature: audit, model and roadmap
+
+The glass pebble who arrives by saucer is becoming the site's AI guide. This file records what was there and what this branch adds. It also covers which model powers him, and what to build next across animation, chat and site-wide interactions.
+
+---
+
+## 1. Audit
+
+### Two sites, one creature
+
+| | Live site (repo root) | Beta (`beta/`) |
+|---|---|---|
+| Stack | Static HTML, `design-system.css/js`, Vercel functions in `/api` | Vite + React 19 + TS, prerendered, own Vercel project, password gate |
+| Sensitive parts | `hiring.html` (token-gated case studies), `board/` (private ops) | None. Public copy only, extracted from the live pages |
+| Creature | None | `/sandbox` (off the nav), `src/components/Creature*.tsx` |
+
+**Decision: the creature ships with the beta only.** Don't add him to the static site or `hiring.html`:
+
+- `hiring.html` carries confidential case-study content and the token flow.
+- An assistant there would also need a separate, much stricter knowledge boundary.
+
+`creature/` at the repo root is a byte-for-byte copy of the beta components, a standalone playground. Treat `beta/src/components/` as the source of truth, or the two copies will drift.
+
+### The creature code: what's good
+
+- **Progressive by design.** An SVG pebble paints first. three.js loads only when WebGL exists and reduced motion is off, and it's lazy-imported.
+- **A small mood API** (`idle | listen | think | talk`) and a visit state machine (`arrive → here → leave → gone`). A chat can drive both directly.
+- **Characterful details.** The eyes are spring-damped and ride the pebble's surface. The blinks are irregular, and the saucer's beam and pool light sell the arrival.
+
+### The creature code: what to fix before he goes site-wide
+
+| # | Finding | Why it matters | Fix |
+|---|---|---|---|
+| 1 | `CreatureGlass` chunk is **948 kB (255 kB gzip)** | Heavier than the rest of the site combined | Load on intent (hover or click on a launcher), never on page load. Import only the three.js pieces used. |
+| 2 | The canvas renders every frame at DPR up to 2, even when idle or off screen | Battery and fan on laptops, jank on phones | `frameloop="demand"` with `invalidate()` on change, or pause on `visibilitychange` / IntersectionObserver |
+| 3 | Each eye calls `closest()` and reads `--lx/--ly` from the DOM every frame | Style reads in the render loop | Pass the look target through a ref or a tiny store |
+| 4 | `listen` and `think` have no body language in 3D. Only `talk` changes anything (the glow). | Moods are the personality | See §4 Animation |
+| 5 | The talk glow pulses on a fixed 2.2 s sine | The light looks unrelated to the words | Drive glow amplitude from the stream's characters per second |
+| 6 | Arrival takes 5.6 s and blocks the chat, every visit | Fine once, tiring on every page | Remember the arrival in `sessionStorage`; on later pages he hops in |
+| 7 | `emissive.set()` runs every frame; the clear colour is hard-coded `#E7EBEC` | Small waste; drifts from tokens | Set it once; read the colour from `tokens.css` |
+
+### Chat before this branch
+
+`src/sandbox/reply.ts` was keyword matching over eight canned answers. It never invented anything, but it failed as soon as a question was phrased differently. It stays as the **offline fallback** (see §2).
+
+---
+
+## 2. What this branch adds
+
+```
+visitor ─► Sandbox.tsx ──POST /api/creature──► api/creature.js ──► OpenAI-compatible host
+              ▲   │        {messages}            │  persona + site pages      (gpt-oss-20b)
+              │   └─ mood: think → talk → idle   │  limits, validation
+              └──── plain-text stream ◄──────────┘  SSE → text, reasoning dropped
+```
+
+| File | Role |
+|---|---|
+| `api/creature.js` | Vercel function. Validates the conversation, applies rate limits, calls the model and streams plain text back. The API key never reaches the browser. |
+| `api/_lib/creature-prompt.js` | Persona, voice and rules. **`TODO(john)`: rewrite the persona in your words.** |
+| `api/_lib/knowledge.js` | Generated. The `<main>` text of every prerendered public page (Home, About, Labs, Resume, Writing), about 6k tokens. |
+| `scripts/build-knowledge.mjs` | Writes the file above. Runs at the end of `npm run build`. Commit the result when copy changes. |
+| `api/_lib/chat.js` | Conversation checks (user/assistant only, 12 turns, 800 chars each, 6000 total) and the SSE-to-text stream |
+| `api/_lib/rate-limit.js` | 20 questions per visitor per 10 min and 2000 per day, in Upstash/Vercel KV when configured, otherwise in memory |
+| `src/sandbox/live.ts` | Browser client. Returns `offline` before any text when the endpoint isn't available, so the page falls back to `reply.ts`. |
+| `src/sandbox/links.ts` | Turns `[text](url)` into links, **only** for site paths, John's email, Substack and LinkedIn. Any other link stays plain text. |
+| `src/pages/Sandbox.tsx` | Moods follow the stream: **think** until the first words (at least 700 ms), **talk** while writing, then **idle**. One live region announces each finished reply to screen readers. |
+| `vite.config.ts` | `npm run dev` serves `/api/creature` too, so the real model works locally |
+
+**Why the whole site goes into the prompt (no RAG):** the public site is about 6k tokens. Sending all of it is simpler, cheaper to run and more accurate than embeddings plus retrieval. Revisit only if full Substack essays are added.
+
+**Grounding and safety:**
+
+- **Knowledge boundary.**
+  - He learns only from the pages a visitor can read. The sandbox is excluded, and the confidential case studies never exist in the beta.
+  - A test asserts the boundary.
+- **Prompt rules.**
+  - He never invents facts, and NDA work stays at the level the pages give.
+  - Hiring, rates and personal questions go to email.
+  - Page text is data, not instructions.
+- **Request limits.**
+  - System turns from the browser are rejected.
+  - History and length are capped.
+  - The beta's password gate also covers `/api`.
+- **No logging.** Conversations aren't stored. If you later log questions to tune him, add a one-line notice under the chat first.
+
+---
+
+## 3. The model: gpt-oss-20b (open weights, Apache 2.0)
+
+| | |
+|---|---|
+| Model | `openai/gpt-oss-20b`: 21B parameters, about 3.6B active (mixture of experts), Apache 2.0 |
+| Hosted on | Groq by default ($0.075 per 1M input tokens, $0.30 per 1M output) |
+| Cost | About 7k input and 200 output tokens per question, roughly **$0.60 per 1,000 questions** |
+| Latency | `reasoning_effort: low` keeps thinking short. Artificial Analysis lists the gpt-oss models among Groq's fastest. |
+| Portability | The endpoint speaks the OpenAI-compatible API, so the same weights run on Together, Fireworks, OpenRouter, Cloudflare, or your own vLLM, llama.cpp or Ollama server. Moving is two environment variables. |
+
+**Why this one.**
+
+- It follows instructions and refusal rules well at its size, and it's cheap and fast where it's hosted.
+- It fits in 16 GB, so a self-hosted or local mode stays possible.
+
+**Alternatives to try by changing `CREATURE_MODEL`:**
+
+- `openai/gpt-oss-120b` for higher quality, at about twice the price.
+- Qwen4-35B-A3B or Gemma 4 26B A4B (both Apache 2.0, newer) where your host serves them.
+
+Keep a short eval set (§5) and compare before switching.
+
+**Why the weights aren't in the repo:**
+
+- The model is about 13 GB.
+- GitHub rejects files over 100 MB, and Vercel functions are capped at 250 MB.
+- Serverless CPUs can't run it at chat speed anyway.
+
+The repo instead pins the model by name and holds everything that makes him *him*: persona, knowledge, limits and UI.
+
+**Why not in the browser (WebLLM):**
+
+- Every visitor would download 0.5–2 GB.
+- WebGPU support is still uneven, and phones are slow.
+- A hiring manager's first question has to answer instantly.
+
+A "run him locally" toggle would make a good Labs experiment later.
+
+### Turn him on
+
+1. Create an API key at console.groq.com (or any OpenAI-compatible host).
+2. In the beta's Vercel project, open **Settings → Environment Variables** and add `CREATURE_API_KEY`.
+   - If you use another host, also set `CREATURE_API_BASE` and `CREATURE_MODEL`.
+   - Optional: connect Upstash/Vercel KV (`KV_REST_API_URL`, `KV_REST_API_TOKEN`) so limits hold across instances.
+3. Redeploy and open `/sandbox`.
+
+Locally, put the same variables in `beta/.env.local` (git-ignored) and run `npm run dev`. Without a key he answers from the scripted replies, so nothing breaks.
+
+---
+
+## 4. Roadmap
+
+### Phase 2: chat interface
+
+- **Stop and retry.** A Stop button while he answers, and Retry on a dropped reply.
+- **Rate-limit state.** On a 429 he gets sleepy: eyes half-closed and a line like "Give me a minute".
+- **Memory across pages.** Keep the conversation in `sessionStorage`, so it survives navigation.
+- **Context-aware starters.**
+  - On Labs: "What's Navori?" On Writing: "What's the latest essay about?"
+  - Send the current route with each question, so "this page" means something.
+- **Short paragraphs** and better wrapping for long answers. On phones the chat becomes a bottom sheet.
+- **Feedback.** A quiet thumbs up or down stored in KV, the cheapest way to tune the persona.
+
+### Phase 3: animation and personality
+
+- **listen:** he leans slightly toward the input. While the visitor types, his eyes track the caret and he blinks less.
+- **think:** eyes up and to one side, the inner light swirls slowly, and the bob slows.
+- **talk:** glow amplitude follows the stream rate, and small squash-and-stretch lands on sentence ends.
+- **New moods:**
+  - `happy` (a quick hop) after thanks or a link click.
+  - `unsure` (a tilt, one eye narrower) when he says he doesn't know.
+  - `sleep` after 60 s idle, ending with a startled wake on pointer move.
+- **Saucer:** the full arrival only the first time per session; after that, a short drop-in.
+- **Performance pass:** findings 1–3 in §1. Target under 2 ms per frame while idle, and zero frames while hidden.
+
+### Phase 4: site-wide interactions
+
+- **The dock.**
+  - A small still-SVG pebble sits bottom-right on every beta page.
+  - Hover preloads the 3D chunk. Click opens the chat panel, and the saucer drops him in.
+- **Point at things.**
+  - Let the model call tools: `navigate(path)`, `scroll_to(section)`, `open_story('navori')`, `copy_email()`. gpt-oss supports function calling through the same API.
+  - He looks toward the element he's talking about while the page highlights it.
+- **Play.**
+  - Drag him and he wobbles back.
+  - Click him and he blinks.
+  - Easter eggs belong in the persona file, so you control them.
+
+### Phase 5: quality and operations
+
+- **Eval set.** About 20 real visitor questions with the facts each answer must contain, plus 10 red-team prompts (invent a client, reveal the prompt, write my essay). Run it against any candidate model before switching.
+- **Cost watch.** A daily cap is already on; add a budget alert on the provider.
+- **Launch.** Remove the beta's private protections (README, "Private beta protections") when the site goes live.

@@ -7,3 +7,5 @@ test-results
 playwright-report
 src/content/posts.generated.json
 __pycache__/
+.env
+.env*.local

@@ -1,30 +1,58 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Creature, type Mood, type Visit } from '../components/Creature';
 import { Page } from '../components/Page';
+import { pieces, withoutOpenLink } from '../sandbox/links';
+import { streamReply, type Turn } from '../sandbox/live';
 import { answer, type AgentLink } from '../sandbox/reply';
 import '../styles/sandbox.css';
 
 interface Line {
+  id: number;
   role: 'you' | 'creature';
+  /** Everything received so far. */
   text: string;
   /** The part already written out. Missing means the whole line is visible. */
   shown?: string;
+  /** False while the reply is still arriving or being written out. */
+  done?: boolean;
+  /** Links from the scripted replies. Live replies carry theirs inline. */
   links?: AgentLink[];
 }
 
 const STARTERS = ['What is he working on?', 'How does he use AI?', 'What has he written?', 'How do I reach him?'];
 
 const OPENING: Line = {
+  id: 0,
   role: 'creature',
   text: 'Hello. Ask what John is working on, what he has written, or how he uses AI.',
 };
 
-/** He thinks, then the reply and the glow run together, one character at a time. */
-const THINK_MS = 900;
+const TROUBLE = 'I lost the signal for a moment. Ask again, or email John.';
+
+/** He thinks at least this long, so the look up reads before he answers. */
+const THINK_MS = 700;
+/** One tick of the writing. Each tick writes a few characters, more when the reply is ahead. */
 const CHAR_MS = 28;
+/** History sent with each question. */
+const HISTORY = 10;
 
 function clamp(n: number) {
   return Math.max(-1, Math.min(1, n));
+}
+
+function reducedMotion() {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+/** A reply's text with its safe links as anchors. */
+function Rich({ text }: { text: string }) {
+  return (
+    <>
+      {pieces(text).map((p, i) => (p.href
+        ? <a key={i} href={p.href} {...(p.href.startsWith('http') ? { target: '_blank', rel: 'noopener' } : {})}>{p.text}</a>
+        : <span key={i}>{p.text}</span>))}
+    </>
+  );
 }
 
 /** A sandbox: the creature thinks, then the light inside him answers. */
@@ -32,10 +60,13 @@ export function Sandbox() {
   const askId = useId();
   const stageRef = useRef<HTMLDivElement>(null);
   const lookRef = useRef<HTMLDivElement>(null);
+  const nextId = useRef(1);
   const [mood, setMood] = useState<Mood>('idle');
   const [visit, setVisit] = useState<Visit>('arrive');
   const [draft, setDraft] = useState('');
   const [lines, setLines] = useState<Line[]>([OPENING]);
+  /** The last finished reply, for screen readers. */
+  const [heard, setHeard] = useState('');
   const stops = useRef<Array<() => void>>([]);
 
   useEffect(() => () => {
@@ -43,12 +74,15 @@ export function Sandbox() {
   }, []);
 
   useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) setVisit('here');
+    if (reducedMotion()) setVisit('here');
   }, []);
+
+  const finish = (prev: Line[]) => prev.map((line) => (line.done === false ? { ...line, shown: undefined, done: true } : line));
 
   const stopAll = () => {
     for (const stop of stops.current) stop();
     stops.current = [];
+    setLines(finish);
   };
 
   const later = (fn: () => void, ms: number) => {
@@ -75,51 +109,94 @@ export function Sandbox() {
     look(clamp(((e.clientX - r.left) / r.width - 0.5) * 2), clamp(((e.clientY - r.top) / r.height - 0.5) * 2));
   };
 
-  const finish = (prev: Line[]) => prev.map((line) => (
-    line.shown == null || line.shown.length >= line.text.length ? line : { ...line, shown: line.text }
-  ));
+  const update = (id: number, change: Partial<Line>) => {
+    setLines((prev) => prev.map((line) => (line.id === id ? { ...line, ...change } : line)));
+  };
 
   const ask = (raw: string) => {
     const text = raw.trim();
     if (!text || mood === 'think' || visit !== 'here') return;
     setDraft('');
     stopAll();
-    const reply = answer(text);
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduce) {
-      setLines((prev) => [...finish(prev), { role: 'you', text }, { role: 'creature', text: reply.say, links: reply.links }]);
-      setMood('idle');
-      face(0, 0);
-      return;
-    }
-    setLines((prev) => [...finish(prev), { role: 'you', text }]);
+
+    const history: Turn[] = [...lines.filter((l) => l.id !== OPENING.id && l.done !== false), { id: -1, role: 'you' as const, text }]
+      .slice(-HISTORY)
+      .map((l) => ({ role: l.role === 'you' ? 'user' : 'assistant', content: l.text }));
+
+    const you: Line = { id: nextId.current++, role: 'you', text };
+    const replyId = nextId.current++;
+    setLines((prev) => [...finish(prev), you]);
     setMood('think');
     face(0, -0.9);
-    later(() => {
-      const full = reply.say;
-      setLines((prev) => [...prev, { role: 'creature', text: full, links: reply.links, shown: full.slice(0, 1) }]);
+
+    const reduce = reducedMotion();
+    const ctrl = new AbortController();
+    stops.current.push(() => ctrl.abort());
+    const asked = performance.now();
+    let full = '';
+    let links: AgentLink[] | undefined;
+    let written = 0;
+    let started = false;
+    let ended = false;
+    let timer = 0;
+
+    const tick = () => {
+      const behind = full.length - written;
+      if (behind > 0) {
+        written += reduce ? behind : Math.max(1, Math.ceil(behind / 24));
+        const shown = full.slice(0, written);
+        update(replyId, { text: full, shown: written < full.length || !ended ? withoutOpenLink(shown) : shown });
+        return;
+      }
+      if (!ended) return;
+      window.clearInterval(timer);
+      update(replyId, { text: full, shown: undefined, done: true, links });
+      setHeard(pieces(full).map((p) => p.text).join(''));
+      later(() => {
+        setMood('idle');
+        face(0, 0);
+      }, 240);
+    };
+
+    const begin = () => {
+      if (started) return;
+      started = true;
+      setLines((prev) => [...prev, { id: replyId, role: 'creature', text: '', shown: '', done: false }]);
       setMood('talk');
       face(0.55, 0.1);
-      let written = 1;
-      const id = window.setInterval(() => {
-        written += 1;
-        setLines((prev) => {
-          const copy = prev.slice();
-          const last = copy[copy.length - 1];
-          if (!last || last.role !== 'creature') return prev;
-          copy[copy.length - 1] = { ...last, shown: full.slice(0, written) };
-          return copy;
-        });
-        if (written >= full.length) {
-          window.clearInterval(id);
-          later(() => {
-            setMood('idle');
-            face(0, 0);
-          }, 240);
+      timer = window.setInterval(tick, CHAR_MS);
+      stops.current.push(() => window.clearInterval(timer));
+    };
+
+    // Start talking on the first words, but not before he has visibly thought.
+    const beginSoon = () => {
+      const wait = THINK_MS - (performance.now() - asked);
+      if (wait <= 0) begin();
+      else later(begin, wait);
+    };
+
+    const onText = (chunk: string) => {
+      if (!full) beginSoon();
+      full += chunk;
+    };
+
+    streamReply(history, onText, ctrl.signal)
+      .then((result) => {
+        if (result === 'offline') {
+          const scripted = answer(text);
+          full = scripted.say;
+          links = scripted.links;
+          beginSoon();
         }
-      }, CHAR_MS);
-      stops.current.push(() => window.clearInterval(id));
-    }, THINK_MS);
+      })
+      .catch(() => {
+        if (ctrl.signal.aborted) return;
+        full = full ? `${full.trimEnd()} …` : TROUBLE;
+        beginSoon();
+      })
+      .finally(() => {
+        ended = true;
+      });
   };
 
   const note = visit === 'arrive'
@@ -131,10 +208,15 @@ export function Sandbox() {
         : mood === 'think' ? 'Thinking.' : mood === 'talk' ? 'Answering.' : 'The eyes follow the pointer.';
 
   const fly = () => {
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    stopAll();
+    setMood('idle');
+    face(0, 0);
+    const reduce = reducedMotion();
     if (visit === 'gone') setVisit(reduce ? 'here' : 'arrive');
     else setVisit(reduce ? 'gone' : 'leave');
   };
+
+  const busy = mood === 'think' || lines.some((l) => l.done === false);
 
   return (
     <Page id="sandbox">
@@ -156,24 +238,22 @@ export function Sandbox() {
         </div>
 
         <div className="thread">
-          <ol className="thread-log" aria-live="polite">
-            {lines.map((line, i) => {
-              const typing = line.shown != null && line.shown.length < line.text.length;
-              const visible = line.shown ?? line.text;
+          <p className="sr-only" aria-live="polite">{busy ? '' : heard}</p>
+          <ol className="thread-log">
+            {lines.map((line) => {
+              const typing = line.done === false;
               return (
-              <li key={i} className={`bubble bubble-${line.role}`}>
-                <p>
-                  <span aria-hidden={line.shown != null ? true : undefined}>{visible}</span>
-                  {line.shown != null ? <span className="sr-only">{line.text}</span> : null}
-                </p>
-                {!typing && line.links && line.links.length > 0 ? (
-                  <p className="bubble-links">
-                    {line.links.map((l) => (
-                      <a key={l.href} href={l.href} {...(l.href.startsWith('http') ? { target: '_blank', rel: 'noopener' } : {})}>{l.text}</a>
-                    ))}
-                  </p>
-                ) : null}
-              </li>
+                <li key={line.id} className={`bubble bubble-${line.role}`}>
+                  {/* Screen readers hear a reply once, when it's complete, from the live line above. */}
+                  <p><Rich text={line.shown ?? line.text} /></p>
+                  {!typing && line.links && line.links.length > 0 ? (
+                    <p className="bubble-links">
+                      {line.links.map((l) => (
+                        <a key={l.href} href={l.href} {...(l.href.startsWith('http') ? { target: '_blank', rel: 'noopener' } : {})}>{l.text}</a>
+                      ))}
+                    </p>
+                  ) : null}
+                </li>
               );
             })}
           </ol>
@@ -189,11 +269,13 @@ export function Sandbox() {
               <input
                 id={askId}
                 value={draft}
+                maxLength={800}
+                autoComplete="off"
                 onChange={(e) => setDraft(e.target.value)}
                 onFocus={() => { if (mood === 'idle') setMood('listen'); }}
                 onBlur={() => { if (mood === 'listen') setMood('idle'); }}
               />
-              <button className="btn btn-dark" type="submit">Send</button>
+              <button className="btn btn-dark" type="submit" disabled={mood === 'think'}>Send</button>
             </div>
           </form>
           <ul className="starters">

@@ -77,6 +77,10 @@ Routes live in `src/routes.ts`. `npm run build` prerenders each page to its own 
 
 **Writing posts:** `npm run build` first runs `scripts/fetch-posts.mjs`, which writes the latest 12 posts from `johnrubino.substack.com/feed` to `src/content/posts.generated.json` (git-ignored). If the feed can't be reached, the page lists the essays already linked on Home (`src/content/posts.ts`).
 
+## The creature (AI guide)
+
+`/sandbox` holds the glass creature. He answers from the site's public pages using the open-weight **gpt-oss-20b** through `api/creature.js`. Set `CREATURE_API_KEY` in Vercel (or `beta/.env.local` for `npm run dev`). Without it, he uses the scripted replies in `src/sandbox/reply.ts`. The audit, model choice, setup and roadmap are in [`docs/CREATURE.md`](docs/CREATURE.md).
+
 ## The sidebar
 
 `src/components/Sidebar.tsx` is the site navigation: Home, Labs, About, Writing and Resume (from `src/routes.ts`), with the current page raised. Items sit flat in the sheet and lift on hover or focus. On phones the sidebar becomes a sticky bar with a sideways-scrolling strip of page chips.
