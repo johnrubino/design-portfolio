@@ -102,3 +102,72 @@ test('Retry shows only on the latest reply', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Retry' })).toHaveCount(1);
   await expect(page.locator('.bubble-creature').last().getByRole('button', { name: 'Retry' })).toBeVisible();
 });
+
+test.describe('memory across pages', () => {
+  test('the conversation survives another page and a reload, until Start over', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/sandbox');
+    await page.getByRole('button', { name: 'What has he written?' }).click();
+    await expect(reply(page)).toContainText('Design Thinker');
+
+    await page.getByRole('link', { name: 'Labs' }).first().click();
+    await expect(page).toHaveURL(/\/labs/);
+    await page.goto('/sandbox');
+    await expect(page.locator('.bubble-you')).toHaveText('What has he written?');
+    await expect(reply(page)).toContainText('Design Thinker');
+    await expect(reply(page).getByRole('link', { name: 'Read the essay' })).toBeVisible();
+
+    await page.reload();
+    await expect(page.locator('.bubble-creature')).toHaveCount(2);
+
+    // The conversation he remembers goes with the next question.
+    let sent: { messages: { role: string; content: string }[] } | null = null;
+    await page.route('**/api/creature', (route) => {
+      sent = route.request().postDataJSON();
+      return route.fulfill({ status: 503, body: '' });
+    });
+    await page.getByRole('button', { name: 'How do I reach him?' }).click();
+    await expect(page.locator('.bubble-creature')).toHaveCount(3);
+    expect(sent!.messages.map((m) => m.content)).toEqual([
+      'What has he written?',
+      expect.stringContaining('Design Thinker'),
+      'How do I reach him?',
+    ]);
+
+    await page.getByRole('button', { name: 'Start over' }).click();
+    await expect(page.locator('.bubble')).toHaveCount(1);
+    await expect(page.getByLabel('Ask')).toBeFocused();
+    await expect(page.getByRole('button', { name: 'Start over' })).toHaveCount(0);
+    await page.reload();
+    await expect(page.locator('.bubble')).toHaveCount(1);
+  });
+
+  test('leaving mid-reply leaves an Interrupted reply to retry', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    // Hold the answer, so he's still thinking when the visitor leaves.
+    await page.route('**/api/creature', () => {});
+    await page.goto('/sandbox');
+    await page.getByRole('button', { name: 'What is he working on?' }).click();
+    await expect(page.locator('.creature-bob')).toHaveAttribute('data-mood', 'think');
+    await page.goto('/labs');
+    await page.unroute('**/api/creature');
+
+    await page.goto('/sandbox');
+    await expect(reply(page).locator('.bubble-note')).toHaveText('Interrupted');
+    await reply(page).getByRole('button', { name: 'Retry' }).click();
+    await expect(reply(page)).toContainText('Bank of New York');
+    await expect(page.locator('.bubble-you')).toHaveCount(1);
+  });
+
+  test('the saucer brings him once per session', async ({ page }) => {
+    await arrived(page);
+    await page.goto('/labs');
+    await page.goto('/sandbox');
+    await expect(page.locator('.creature-rig')).toHaveAttribute('data-visit', 'here', { timeout: 1500 });
+
+    await page.getByRole('button', { name: 'Send him off' }).click();
+    await expect(page.locator('.creature-rig')).toHaveAttribute('data-visit', 'gone', { timeout: 20_000 });
+    await page.reload();
+    await expect(page.getByRole('button', { name: 'Bring him back' })).toBeVisible();
+  });
+});

@@ -3,25 +3,9 @@ import { Creature, type Mood, type Visit } from '../components/Creature';
 import { Page } from '../components/Page';
 import { pieces, withoutOpenLink } from '../sandbox/links';
 import { streamReply, type Turn } from '../sandbox/live';
+import { loadConversation, loadVisit, saveConversation, saveVisit, type Line } from '../sandbox/memory';
 import { answer, type AgentLink } from '../sandbox/reply';
 import '../styles/sandbox.css';
-
-interface Line {
-  id: number;
-  role: 'you' | 'creature';
-  /** Everything received so far. */
-  text: string;
-  /** The part already written out. Missing means the whole line is visible. */
-  shown?: string;
-  /** False while the reply is still arriving or being written out. */
-  done?: boolean;
-  /** Links from the scripted replies. Live replies carry theirs inline. */
-  links?: AgentLink[];
-  /** The visitor stopped this reply partway (it may be empty if he was still thinking). */
-  stopped?: boolean;
-  /** The reply dropped: the connection or the host failed. */
-  failed?: boolean;
-}
 
 const STARTERS = ['What is he working on?', 'How does he use AI?', 'What has he written?', 'How do I reach him?'];
 
@@ -73,15 +57,48 @@ export function Sandbox() {
   const [lines, setLines] = useState<Line[]>([OPENING]);
   /** The last finished reply, for screen readers. */
   const [heard, setHeard] = useState('');
+  /** True once the conversation has been restored from this tab's memory. */
+  const [ready, setReady] = useState(false);
   const stops = useRef<Array<() => void>>([]);
+  const busy = mood === 'think' || lines.some((l) => l.done === false);
+  const linesRef = useRef(lines);
+  linesRef.current = lines;
 
   useEffect(() => () => {
     for (const stop of stops.current) stop();
   }, []);
 
+  // Pick up where the visitor left off in this tab: the conversation, and
+  // whether he has already arrived (the saucer plays once per session).
+  // The page is prerendered without either, so this runs after hydration.
   useEffect(() => {
-    if (reducedMotion()) setVisit('here');
+    const saved = loadConversation();
+    if (saved.length) {
+      setLines([OPENING, ...saved]);
+      nextId.current = saved.length + 1;
+    }
+    const seen = loadVisit();
+    if (seen) setVisit(seen);
+    else if (reducedMotion()) setVisit('here');
+    setReady(true);
   }, []);
+
+  // Remember the conversation whenever he's between replies…
+  useEffect(() => {
+    if (ready && !busy) saveConversation(lines);
+  }, [ready, busy, lines]);
+
+  // …and when the visitor leaves mid-reply, as far as it got.
+  useEffect(() => {
+    if (!ready) return undefined;
+    const leave = () => saveConversation(linesRef.current);
+    window.addEventListener('pagehide', leave);
+    return () => window.removeEventListener('pagehide', leave);
+  }, [ready]);
+
+  useEffect(() => {
+    if (ready && (visit === 'here' || visit === 'gone')) saveVisit(visit);
+  }, [ready, visit]);
 
   const finish = (prev: Line[]) => prev.map((line) => (line.done === false ? { ...line, shown: undefined, done: true } : line));
 
@@ -263,8 +280,19 @@ export function Sandbox() {
     else setVisit(reduce ? 'gone' : 'leave');
   };
 
-  const busy = mood === 'think' || lines.some((l) => l.done === false);
   const last = lines[lines.length - 1];
+
+  /** Forget this conversation and start a new one. */
+  const startOver = () => {
+    stopAll();
+    setLines([OPENING]);
+    nextId.current = 1;
+    setMood('idle');
+    face(0, 0);
+    setHeard('Started over.');
+    // The button goes away, so keep focus in the conversation.
+    inputRef.current?.focus();
+  };
 
   return (
     <Page id="sandbox">
@@ -294,10 +322,12 @@ export function Sandbox() {
                 <li key={line.id} className={`bubble bubble-${line.role}`}>
                   {/* Screen readers hear a reply once, when it's complete, from the live line above. */}
                   {line.text || line.shown ? <p><Rich text={line.shown ?? line.text} /></p> : null}
-                  {line.stopped || line.failed ? (
+                  {line.stopped || line.failed || line.interrupted ? (
                     <div className="bubble-foot">
                       {/* A dropped reply with no words already says so; the label is for partial ones. */}
-                      {line.stopped || line.text !== TROUBLE ? <p className="bubble-note">{line.stopped ? 'Stopped' : 'Reply dropped'}</p> : null}
+                      {line.stopped || line.interrupted || line.text !== TROUBLE ? (
+                        <p className="bubble-note">{line.stopped ? 'Stopped' : line.interrupted ? 'Interrupted' : 'Reply dropped'}</p>
+                      ) : null}
                       {line.id === last?.id && !busy && visit === 'here' ? (
                         <button type="button" className="btn btn-retry" onClick={() => retry(line.id)}>
                           <span className="retry-glyph" aria-hidden="true">↻</span>Retry
@@ -323,7 +353,12 @@ export function Sandbox() {
               ask(draft);
             }}
           >
-            <label className="sec" htmlFor={askId}>Ask</label>
+            <div className="ask-head">
+              <label className="sec" htmlFor={askId}>Ask</label>
+              {lines.length > 1 && !busy ? (
+                <button type="button" className="text-btn" onClick={startOver}>Start over</button>
+              ) : null}
+            </div>
             <div className="ask-row">
               <input
                 ref={inputRef}

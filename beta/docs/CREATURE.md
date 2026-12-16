@@ -82,7 +82,7 @@ visitor ─► Sandbox.tsx ──POST /api/creature──► api/creature.js ─
   - System turns from the browser are rejected.
   - History and length are capped.
   - The beta's password gate also covers `/api`.
-- **No logging.** Conversations aren't stored. If you later log questions to tune him, add a one-line notice under the chat first.
+- **No logging.** The server stores nothing. The conversation lives only in the visitor's own tab (`sessionStorage`), ends when the tab closes, and "Start over" clears it. If you later log questions to tune him, add a one-line notice under the chat first.
 
 ---
 
@@ -146,7 +146,10 @@ Locally, put the same variables in `beta/.env.local` (git-ignored) and run `npm 
   - A dropped reply is a lost connection, a host error, or a stream that broke partway. Whatever arrived stays, with "Reply dropped".
   - With no key, a static preview or the rate limit, he still answers from the scripted replies.
 - **Rate-limit state.** On a 429 he gets sleepy: eyes half-closed and a line like "Give me a minute".
-- **Memory across pages.** Keep the conversation in `sessionStorage`, so it survives navigation.
+- **Memory across pages** (done). `src/sandbox/memory.ts` keeps the last 40 lines in the tab's `sessionStorage`.
+  - The conversation survives other pages and reloads, and the history he remembers goes with the next question.
+  - Leave mid-reply and it's kept as far as it got, marked "Interrupted", with Retry.
+  - "Start over" clears it. Once the dock (Phase 4) is on every page, this is what lets one conversation follow the visitor around the site.
 - **Context-aware starters.**
   - On Labs: "What's Navori?" On Writing: "What's the latest essay about?"
   - Send the current route with each question, so "this page" means something.
@@ -162,7 +165,7 @@ Locally, put the same variables in `beta/.env.local` (git-ignored) and run `npm 
   - `happy` (a quick hop) after thanks or a link click.
   - `unsure` (a tilt, one eye narrower) when he says he doesn't know.
   - `sleep` after 60 s idle, ending with a startled wake on pointer move.
-- **Saucer:** the full arrival only the first time per session; after that, a short drop-in.
+- **Saucer:** the full arrival plays once per session (done), and if the visitor sent him home, he stays gone until they bring him back. Next: a short drop-in on later pages instead of simply being there.
 - **Performance pass:** findings 1–3 in §1. Target under 2 ms per frame while idle, and zero frames while hidden.
 
 ### Phase 4: site-wide interactions
