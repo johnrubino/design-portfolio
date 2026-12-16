@@ -1,0 +1,56 @@
+body { margin: 0; background: #E7EBEC; color: #141413; font: 16px/1.4 sans-serif; }
+.stage {
+  position: relative; width: min(100%, 320px); margin: 24px auto; padding: 20px 16px 16px;
+  border-radius: 28px; background: #E7EBEC;
+}
+.creature-rig { position: relative; width: min(100%, 300px); margin: 0 auto; }
+.creature-shadow {
+  position: absolute; left: 16%; right: 16%; bottom: 6%; height: 16px; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(168, 196, 204, .34), transparent 74%);
+  animation: creature-shadow 3.4s ease-in-out infinite;
+}
+.creature-bob { position: relative; --lx: 0; --ly: 0; }
+.creature { display: block; width: 100%; height: auto; overflow: visible; }
+.creature-live { display: block; width: 100%; aspect-ratio: 2 / 3; }
+.creature-live canvas { display: block; width: 100% !important; height: 100% !important; }
+.stage-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 10px; }
+.stage-actions button {
+  padding: 8px 12px; border: 0; border-radius: 999px; background: #fff; color: inherit;
+  font: inherit; font-size: 12px; cursor: pointer;
+}
+.stage-actions button[aria-pressed="true"] { background: #141413; color: #fff; }
+.stage-actions button:disabled { opacity: 0.45; cursor: default; }
+.creature-rig:not([data-visit="here"]) .creature-shadow { animation: none; opacity: 0; }
+
+.creature .eye { transform: translate(calc(var(--lx) * 8px), calc(var(--ly) * 6px)); transition: transform .16s cubic-bezier(.22, 1, .36, 1); }
+.creature .lid { transform-box: fill-box; transform-origin: center; transition: transform .08s linear; }
+.creature.is-blink .lid { transform: scaleY(.08); }
+.creature-bob .creature { animation: creature-float 3.4s ease-in-out infinite; }
+.creature .fire { opacity: 0; }
+.creature .ember { opacity: 0; }
+.creature.is-talk .fire { animation: creature-pulse 2.2s ease-in-out infinite; }
+.creature.is-talk .ember { animation: creature-pulse-halo 2.2s ease-in-out infinite; }
+@keyframes creature-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+@keyframes creature-pulse {
+  0%, 100% { opacity: .45; }
+  50% { opacity: 1; }
+}
+@keyframes creature-pulse-halo {
+  0%, 100% { opacity: .12; }
+  50% { opacity: .4; }
+}
+@keyframes creature-shadow {
+  0%, 100% { transform: scaleX(1); opacity: .8; }
+  50% { transform: scaleX(.82); opacity: .45; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .creature-bob .creature, .creature-shadow,
+  .creature.is-talk .fire, .creature.is-talk .ember { animation: none; }
+  .creature .eye, .creature .lid { transition: none; }
+  .creature.is-talk .fire { opacity: .7; }
+  .creature.is-talk .ember { opacity: .28; }
+}
