@@ -8,8 +8,8 @@ import { HowIAI } from './HowIAI';
 
 /**
  * Home, laid out as one centred sheet (after delphi.co): a profile header, the
- * intro with its expanding words, "Currently shipping for" as a carousel, the
- * latest essays and How I AI.
+ * intro with its expanding words, "Currently shipping for" as a carousel, How
+ * I AI, then the latest essays.
  */
 export function Hero() {
   return (
@@ -28,8 +28,8 @@ export function Hero() {
           <ExpandText paragraphs={INTRO} />
         </div>
         <Currently />
-        <Feed />
         <HowIAI />
+        <Feed />
       </div>
 
         <div className="foot"><span>{SITE.footer}</span><span>{HERO.footRight}</span></div>
