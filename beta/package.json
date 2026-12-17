@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
+    "postbuild": "node scripts/studio-db.mjs",
     "dev": "vite",
     "build": "tsc --noEmit && vite build && vite build --ssr src/entry-server.tsx --outDir dist-ssr && node scripts/prerender.mjs && node scripts/build-knowledge.mjs",
     "build:artifact": "NODE_USE_ENV_PROXY=1 node --no-warnings scripts/fetch-posts.mjs && tsc --noEmit && vite build --mode artifact --outDir dist-artifact && vite build --mode artifact --ssr src/entry-server.tsx --outDir dist-ssr && node scripts/prerender.mjs dist-artifact",
@@ -17,7 +18,9 @@
   "dependencies": {
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
+    "@supabase/supabase-js": "^2.120.1",
     "@vercel/functions": "3.10.2",
+    "pg": "^8.23.1",
     "react": "19.2.9",
     "react-dom": "19.2.9",
     "three": "^0.187.0"

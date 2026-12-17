@@ -53,6 +53,11 @@ function creatureApi(mode: string): Plugin {
 }
 
 export default defineConfig(({ mode }) => ({
+  define: {
+    'import.meta.env.VITE_STUDIO_CONNECTED': JSON.stringify(
+      process.env.VERCEL_ENV === 'preview' && process.env.VERCEL_GIT_COMMIT_REF === 'develop' ? 'true' : 'false'
+    ),
+  },
   // The artifact preview build is served from a sub-path, so assets are relative.
   base: mode === 'artifact' ? './' : '/',
   plugins: [react(), creatureApi(mode)],

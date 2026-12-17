@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { activity } from '../content/activity';
 import { contacts, conversations, type Thread } from './sample';
 import './studio.css';
+import { Connect, type Live } from './Connect';
 
 const tabs = ['Overview', 'Conversations', 'Knowledge gaps', 'Activity', 'Inbox'] as const;
 type Tab = typeof tabs[number];
@@ -23,17 +24,26 @@ const dateAt = (age: number) => {
 const dateLabel = (age: number) => age === 0 ? 'Today' : age === 1 ? 'Yesterday' :
   dateAt(age).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 
-function Studio() {
+function Studio({live}:{live?:Live}) {
   const [tab, setTab] = useState<Tab>('Overview');
-  const [threads, setThreads] = useState(conversations);
-  const [inbox, setInbox] = useState(contacts);
+  const [threads, setThreads] = useState(live?.threads ?? conversations);
+  const [inbox, setInbox] = useState(live ? [] : contacts);
+  const [sharing, setSharing] = useState(live?.sharing ?? false);
+  const [error, setError] = useState('');
+  async function persist(action:string, data:object, done:(id:number)=>void) {
+    setError('');
+    try {
+      const result = await live?.save(action,data);
+      done(result?.id ?? 0);
+    } catch { setError('Could not save changes. Refresh to check your session.'); }
+  }
   const [days, setDays] = useState(7);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('All outcomes');
   const [selected, select] = useState<number>();
-  const [notes, setNotes] = useState<Record<number, string>>({});
+  const [notes, setNotes] = useState<Record<number, string>>(live?.notes ?? {});
   const [note, setNote] = useState('');
-  const [drafts, setDrafts] = useState<{title:string;summary:string}[]>([]);
+  const [drafts, setDrafts] = useState<{id:number;title:string;summary:string}[]>(live?.drafts ?? []);
   const [removing, setRemoving] = useState(false);
   const [version, resetForm] = useState(0);
   const recent = threads.filter(t => t.age < days);
@@ -53,8 +63,12 @@ function Studio() {
     setRemoving(false); setNote(item ? notes[item.id] ?? '' : '');
     window.scrollTo(0, 0);
   }
-  function edit(id: number, change: Partial<Thread>) {
-    setThreads(threads.map(t => t.id === id ? { ...t, ...change } : t));
+  function edit(id: number, change: Partial<Thread>, correction=notes[id] ?? '') {
+    const item = {...threads.find(t=>t.id===id),...change};
+    void persist('review',{id,flagged:!!item.flagged,reviewed:!!item.reviewed,note:correction},()=>{
+      setThreads(prev=>prev.map(t => t.id === id ? { ...t, ...change } : t));
+      setNotes(prev=>({...prev,[id]:correction}));
+    });
   }
   function rows(items: Thread[]) {
     return items.length ? items.map(t => <button key={t.id} className="row" onClick={() => navigate(tab === 'Overview' ? 'Conversations' : tab, t)}>
@@ -74,7 +88,11 @@ function Studio() {
       <a href="/sandbox">Open Zee’s sandbox ↗</a>
     </aside>
     <main>
-      <div className="notice"><strong>Sample data</strong> Visitor logging is off. Changes reset on reload.</div>
+      {live ? <div className="notice"><strong>Private · Supabase</strong>
+        <button onClick={()=>persist('enable',{enabled:!sharing},()=>setSharing(!sharing))}>{sharing ? 'Disable opt-in sharing' : 'Enable opt-in sharing'}</button>
+        <button onClick={()=>location.reload()}>Refresh</button><button onClick={live.logout}>Sign out</button>
+      </div> : <div className="notice"><strong>Sample data</strong> Changes reset on reload. No visitor data is shown.</div>}
+      {error && <p role="alert">{error}</p>}
       <header><h1>{tab}</h1>
         {tab !== 'Activity' && <select aria-label="Date range" value={days} onChange={e => {setDays(Number(e.target.value)); select(undefined);}}>
           <option value="1">Today</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option>
@@ -108,23 +126,24 @@ function Studio() {
         </div>
         <section><header><h2>Recent conversations</h2><button onClick={() => navigate('Conversations')}>View all →</button></header>{rows(recent.slice(0,5))}</section>
       </> : tab === 'Activity' ? <>
-        <section><h2>Draft an update</h2><p>Try a public update in this sample. Drafts stay on this page.</p>
+        <section><h2>Draft an update</h2><p>{live ? 'Drafts are private. Saving does not publish.' : 'Try a public update in this sample. Drafts stay on this page.'}</p>
           <form key={version} onSubmit={e => {
             e.preventDefault();
             const data = new FormData(e.currentTarget);
             const title = String(data.get('title')).trim(), summary = String(data.get('summary')).trim();
             if (!title || !summary) return;
-            setDrafts([{title,summary}, ...drafts]); resetForm(version+1);
+            void persist('draft',{title,summary},id=>{setDrafts(prev=>[{id,title,summary}, ...prev]); resetForm(version+1);});
           }}>
             <label>Title<input name="title" maxLength={80} required pattern=".*\S.*"/></label>
             <label>Summary<textarea name="summary" maxLength={400} required/></label>
-            <button className="primary">Save sample draft</button>
+            <button className="primary">{live ? 'Save draft' : 'Save sample draft'}</button>
           </form>
         </section>
-        {drafts.map((d,i) => <section key={i}><small>Sample draft</small><h2>{d.title}</h2><p>{d.summary}</p>
-          <button onClick={() => setDrafts(drafts.filter((_,j) => i !== j))}>Discard draft</button></section>)}
+        {drafts.map((d,i) => <section key={i}><small>{live ? 'Private draft' : 'Sample draft'}</small><h2>{d.title}</h2><p>{d.summary}</p>
+          <button onClick={() => persist('discard',{id:d.id},()=>setDrafts(prev=>prev.filter(item=>item!==d)))}>Discard draft</button></section>)}
         <section><h2>On the portfolio</h2>{activity().items.map(item => <article key={item.id}><small>{item.displayDate}</small><h3>{item.title}</h3><p>{item.summary}</p></article>)}</section>
       </> : tab === 'Inbox' ? <section><h2>Contact requests</h2>
+        {live && <p>Contact delivery is not connected yet.</p>}
         {mail.map(m => <article key={m.email}><small>{dateLabel(m.age)} · {m.read ? 'Read' : 'Unread'}</small><h3>{m.title}</h3>
           <p>{m.name} · {m.email}</p><p>{m.body}</p>
           <button onClick={() => setInbox(inbox.map(x => x === m ? {...x, read: !x.read} : x))}>Mark {m.read ? 'unread' : 'read'}</button>
@@ -132,16 +151,18 @@ function Studio() {
       </section> : current ? <section>
         <button onClick={() => { select(undefined); setRemoving(false); }}>← Back to list</button>
         <h2>{current.topic} · {dateLabel(current.age)}</h2>
-        <small>{current.outcome} · Sample conversation #{current.id}</small>
+        <small>{current.outcome} · {live ? 'Shared' : 'Sample'} conversation #{current.id}</small>
         {current.turns.map((turn,i) => <div className="turn" key={i}><small>{i%2 ? 'Zee' : 'Visitor'}</small><p>{turn}</p></div>)}
         <label>Draft a knowledge correction<textarea placeholder="What should Zee know next time?" value={note} onChange={e => setNote(e.target.value)}/></label>
         <div className="tools">
-          <button className="primary" disabled={!note.trim() || notes[current.id] === note} onClick={() => setNotes({...notes,[current.id]:note})}>{note && note === notes[current.id] ? 'Draft saved' : 'Save draft'}</button>
+          <button className="primary" disabled={!note.trim() || notes[current.id] === note} onClick={() => edit(current.id,{},note)}>{note && note === notes[current.id] ? 'Draft saved' : 'Save draft'}</button>
           <button onClick={() => edit(current.id, {flagged: !current.flagged, reviewed:false})}>{current.flagged ? 'Unflag' : 'Flag for review'}</button>
           <button onClick={() => edit(current.id, {reviewed: !current.reviewed})}>{current.reviewed ? 'Reopen' : 'Mark reviewed'}</button>
           {removing ? <><button onClick={() => setRemoving(false)}>Cancel</button><button className="danger" onClick={() => {
-            setThreads(threads.filter(t => t.id !== current.id)); const next = {...notes}; delete next[current.id]; setNotes(next); setNote(''); setRemoving(false); select(undefined);
-          }}>Confirm deletion</button></> : <button className="danger" onClick={() => setRemoving(true)}>Delete sample</button>}
+            void persist('delete',{id:current.id},()=>{
+              setThreads(threads.filter(t => t.id !== current.id)); const next = {...notes}; delete next[current.id]; setNotes(next); setNote(''); setRemoving(false); select(undefined);
+            });
+          }}>Confirm deletion</button></> : <button className="danger" onClick={() => setRemoving(true)}>{live ? 'Delete conversation' : 'Delete sample'}</button>}
         </div>
       </section> : <section>
         <div className="tools"><input type="search" aria-label="Search chats" placeholder="Search questions, replies or topics" value={search} onChange={e => setSearch(e.target.value)}/>
@@ -154,5 +175,9 @@ function Studio() {
   </div>;
 }
 
-createRoot(document.getElementById('studio')!).render(<Studio/>);
+createRoot(document.getElementById('studio')!).render(
+  import.meta.env.VITE_STUDIO_CONNECTED === 'true'
+    ? <Connect>{live=><Studio key={live ? 'private' : 'sample'} live={live}/>}</Connect>
+    : <Studio/>
+);
 
