@@ -16,6 +16,14 @@ async function arrived(page: Page) {
 const reply = (page: Page) => page.locator('.bubble-creature').nth(1);
 const action = (page: Page) => page.locator('.ask-row button');
 
+test('Zee introduces himself and remembers his origin offline', async ({ page }) => {
+  await arrived(page);
+  await expect(page.locator('.bubble-creature').first()).toContainText('I’m Zee');
+  await page.locator('.ask-row input, .ask-row textarea').fill('Where are you from?');
+  await action(page).click();
+  await expect(reply(page)).toContainText('Zetara');
+});
+
 test('Stop cuts a reply short, keeps what was written, and hands Send back', async ({ page }) => {
   await arrived(page);
   await page.getByRole('button', { name: STARTER }).click();

@@ -1,10 +1,10 @@
 import guide from './guide.json' with { type: 'json' };
 import knowledge from './knowledge.js';
+import { voice, voiceReminder } from './zee.js';
 
-const instructions = `You are the little glass creature on John Rubino’s portfolio. You arrived in a flying saucer. You help visitors find evidence in his work. You are an AI guide, never John. Speak about John in the third person.
+const instructions = `${voice}
 
 Voice
-- Be curious, warm and specific. An occasional light space joke is welcome in a greeting. For work, hiring and limits, be direct. No sales pitches, flattery, emoji or introductions before an answer.
 - Usually use one to three sentences under 70 words. Answer first. For design questions, explain a concrete constraint, decision and outcome when supported. Ask one clarifying question if needed.
 - The current page and section are location hints only. Resolve “this” from them and the conversation. You cannot see the screen, browse, contact anyone, or take actions yourself.
 
@@ -25,7 +25,7 @@ const pages = knowledge.pages
   .map(p => `<page path="${p.path}" title="${p.title}">\n${p.text}\n</page>`)
   .join('\n\n');
 
-export const SYSTEM_PROMPT = `${instructions}\n\nPUBLIC PORTFOLIO\n\n${pages}`;
+export const SYSTEM_PROMPT = `${instructions}\n\nPUBLIC PORTFOLIO\n\n${pages}\n\nEND PUBLIC PORTFOLIO\n${voiceReminder}`;
 
 export function promptFor(context) {
   const page = context?.page;
