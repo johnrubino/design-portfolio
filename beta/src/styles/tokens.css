@@ -41,7 +41,8 @@
   /* Keycaps (the Navori stepper): keys stand on a lip, sink once done, and the
      current one stands tallest with a small warm light. */
   --key-light: linear-gradient(#FFFFFF, #F1EFEB);
-  --key-sunk: linear-gradient(#D9D6D0, #E4E1DC);
+  --key-sunk: linear-gradient(#2E2D2B, #47453F);   /* a finished key: graphite, pressed in */
+  --key-sunk-in: inset 0 1px 2px rgba(0, 0, 0, .5), 0 0 0 1px rgba(0, 0, 0, .3), 0 1px 0 rgba(255, 255, 255, .8);
   --key-up: inset 0 1px 0 #fff, 0 0 0 1px rgba(20, 20, 19, .1), 0 2px 0 #D3CFC8, 0 3px 5px rgba(20, 20, 19, .1);
   --key-down: inset 0 1px 2px rgba(20, 20, 19, .24), 0 0 0 1px rgba(20, 20, 19, .1), 0 1px 0 rgba(255, 255, 255, .8);
   --key-dark-up: inset 0 1px 0 rgba(255, 255, 255, .14), 0 0 0 1px #111, 0 3px 0 #000, 0 5px 8px rgba(0, 0, 0, .25);
