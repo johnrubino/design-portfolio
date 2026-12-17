@@ -48,8 +48,6 @@
   font-size: var(--t-16); color: var(--body); text-decoration: none;
   transition: color .2s, background-color .2s;
 }
-.bar-nav a:not([aria-current]):hover { color: var(--ink); background: rgba(255, 255, 255, .7); }
-.bar-nav.is-moving a:hover { background: transparent; }
 
 /* Labels sit above the glass. Each reserves its semibold width (the hidden copy),
    so a label going semibold never nudges its neighbours while the glass slides. */
@@ -60,7 +58,6 @@
   filter: drop-shadow(0 25px 3px rgba(102, 102, 102, .15));
 }
 .bar-nav.is-moving a[aria-current="page"] .bar-l { color: var(--body); font-weight: 400; filter: none; }
-.bar-nav a[aria-current="page"]:hover .bar-l { color: #262626; }
 
 /* The glass stays mounted as the content changes. */
 .bar-nav .bar-thumb {
@@ -71,7 +68,6 @@
 }
 .bar-nav:not([data-ready]) .bar-thumb { transition: none; }
 .bar-nav:not([data-ready]) a[aria-current] { background: var(--white); box-shadow: var(--raise-1); }
-.bar-nav:not(.is-moving):has(a[aria-current]:hover) .bar-thumb { filter: brightness(1.1); box-shadow: var(--raise-2); }
 .bar-nav.is-moving .bar-thumb { transform: none; }
 .bar-nav a:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 .bar-mail { justify-self: end; width: 36px; height: 36px; }
