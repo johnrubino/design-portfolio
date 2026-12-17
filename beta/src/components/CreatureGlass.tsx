@@ -402,13 +402,15 @@ const EMBER: Array<[number, string]> = [
 /** The sky-blue halo behind him while he listens: a tight glow just outside his outline. */
 const HALO: Array<[number, string]> = [
   [0, 'rgba(96, 182, 255, 0.95)'],
-  [0.76, 'rgba(96, 182, 255, 0.95)'],
-  [0.85, 'rgba(96, 182, 255, 0.75)'],
-  [0.93, 'rgba(96, 182, 255, 0.32)'],
+  [0.84, 'rgba(96, 182, 255, 0.95)'],
+  [0.91, 'rgba(96, 182, 255, 0.6)'],
+  [0.96, 'rgba(96, 182, 255, 0.2)'],
   [1, 'rgba(96, 182, 255, 0)'],
 ];
+/** The halo fades out toward his feet, so it stays off his shadow (fractions of its height). */
+const HALO_FADE: [number, number] = [0.66, 0.86];
 
-function makeGlow(stops: Array<[number, string]>) {
+function makeGlow(stops: Array<[number, string]>, fadeBelow?: [number, number]) {
   const canvas = document.createElement('canvas');
   canvas.width = 256;
   canvas.height = 256;
@@ -418,6 +420,14 @@ function makeGlow(stops: Array<[number, string]>) {
   for (const [at, color] of stops) grd.addColorStop(at, color);
   g.fillStyle = grd;
   g.fillRect(0, 0, 256, 256);
+  if (fadeBelow) {
+    const fade = g.createLinearGradient(0, 0, 0, 256);
+    fade.addColorStop(fadeBelow[0], 'rgba(0, 0, 0, 1)');
+    fade.addColorStop(fadeBelow[1], 'rgba(0, 0, 0, 0)');
+    g.globalCompositeOperation = 'destination-in';
+    g.fillStyle = fade;
+    g.fillRect(0, 0, 256, 256);
+  }
   const tex = new CanvasTexture(canvas);
   tex.colorSpace = SRGBColorSpace;
   return tex;
@@ -459,7 +469,7 @@ function Pebble({ mood, lift, birth, motion }: {
   const cool = useMemo(() => new Color('#8edff2'), []);
   const hot = useMemo(() => new Color('#f4d4c2'), []);
   const glowMap = useMemo(() => makeGlow(EMBER), []);
-  const haloMap = useMemo(() => makeGlow(HALO), []);
+  const haloMap = useMemo(() => makeGlow(HALO, HALO_FADE), []);
   const geometry = useMemo(makePebble, []);
   const look = useRef({ x: 0, y: 0 });
   const blend = useRef(createBlend(mood));
@@ -526,7 +536,7 @@ function Pebble({ mood, lift, birth, motion }: {
   return (
     <group ref={body} scale={0.9}>
       {/* Just behind his widest outline, so it stays centred when he leans; his body hides the middle. */}
-      <sprite position={[0, 0, -0.06]} scale={[2.3, 2.9, 1]}>
+      <sprite position={[0, 0, -0.06]} scale={[2.16, 2.48, 1]}>
         <spriteMaterial ref={halo} map={haloMap} transparent depthWrite={false} opacity={0} />
       </sprite>
       <mesh geometry={geometry} renderOrder={0}>
