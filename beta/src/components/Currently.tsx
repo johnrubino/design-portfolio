@@ -1,4 +1,5 @@
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { activity } from '../content/activity';
 import { CURRENTLY as C } from '../content/home';
 import { Icon } from './Icon';
 import { PaintIcon } from './PaintIcon';
@@ -6,6 +7,14 @@ import { PaintIcon } from './PaintIcon';
 /** What John is doing now: a row of cards that peeks past the sheet's edge and scrolls sideways. */
 export function Currently() {
   const list = useRef<HTMLUListElement>(null);
+  // Keep time-sensitive copy out of the static knowledge snapshot.
+  const [feed, setFeed] = useState<ReturnType<typeof activity>>();
+  useEffect(() => {
+    const refresh = () => setFeed(activity());
+    refresh();
+    window.addEventListener('focus', refresh);
+    return () => window.removeEventListener('focus', refresh);
+  }, []);
   const step = (dir: 1 | -1) => {
     const el = list.current;
     const card = el?.querySelector('li');
@@ -38,6 +47,22 @@ export function Currently() {
           </li>
         ))}
       </ul>
+      {feed && feed.items.length > 0 && (
+        <details className="studio-updates">
+          <summary>
+            <span className="now-k">{feed.label}</span>
+            <span>{feed.items[0].title}</span>
+            <time className="now-k" dateTime={feed.items[0].date}>{feed.items[0].displayDate}</time>
+          </summary>
+          {feed.items.map(item => (
+            <article key={item.id}>
+              <h3>{item.title}</h3>
+              <time className="now-k" dateTime={item.date}>{item.displayDate}</time>
+              <p className="now-d">{item.summary}</p>
+            </article>
+          ))}
+        </details>
+      )}
     </section>
   );
 }

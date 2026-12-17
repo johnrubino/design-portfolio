@@ -1,0 +1,50 @@
+import { test, expect } from '@playwright/test';
+
+test('review and delete a sample chat without network writes', async ({page}) => {
+  const requests: string[] = [];
+  page.on('request', r => { if(r.method() !== 'GET' || r.url().includes('/api/')) requests.push(r.url()); });
+  await page.goto('/admin/creature');
+  await expect(page.getByText('Sample data')).toBeVisible();
+  await expect(page.locator('.stats button').first()).toContainText('13');
+  await page.getByLabel('Date range').selectOption('1');
+  await expect(page.locator('.stats button').first()).toContainText('3');
+  await page.getByText('Conversations', {exact:true}).click();
+  await page.getByLabel('Search chats').fill('fintech');
+  await expect(page.locator('.row')).toHaveCount(1);
+  await page.locator('.row').click();
+  await page.getByLabel('Draft a knowledge correction').fill('Check the project scope');
+  await page.getByText('Save draft').click();
+  await page.getByText('Flag for review').click();
+  await page.getByText('Knowledge gaps', {exact:true}).click();
+  await page.getByText(/Which project/).click();
+  await expect(page.locator('textarea')).toHaveValue('Check the project scope');
+  await page.getByText('Mark reviewed').click();
+  await expect(page.getByText(/Which project/)).toHaveCount(0);
+  await page.getByText(/Does John run/).click();
+  await page.getByText('Delete sample').click();
+  await page.getByText('Confirm deletion').click();
+  await expect(page.locator('.row')).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator('.stats button').first()).toContainText('13');
+  expect(requests).toEqual([]);
+});
+
+test('mobile inbox and draft actions stay inside the demo', async ({page}) => {
+  await page.setViewportSize({width:375,height:812});
+  await page.goto('/admin/creature');
+  await expect(page.locator('h1')).toHaveText('Overview');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(375);
+  await page.getByText('Contact requests',{exact:false}).click();
+  await page.getByText('Mark read',{exact:true}).first().click();
+  await expect(page.getByText('Mark read',{exact:true})).toHaveCount(1);
+  await page.getByText('Activity',{exact:true}).click();
+  await page.getByLabel('Title').fill('A studio note');
+  await page.getByLabel('Summary').fill('Testing a sample post.');
+  await page.getByText('Save sample draft').click();
+  await expect(page.getByText('A studio note')).toBeVisible();
+  await page.getByText('Discard draft').click();
+  await expect(page.getByText('A studio note')).toHaveCount(0);
+  await page.goto('/');
+  await expect(page.locator('#h-name')).toBeVisible();
+  await expect(page.getByText('Zee Studio')).toHaveCount(0);
+});

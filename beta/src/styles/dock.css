@@ -69,6 +69,7 @@
   font-size: var(--t-16); font-weight: 500; line-height: 1.3; box-shadow: var(--raise-1);
 }
 .cdock-suggestion span:first-child { text-wrap: balance; }
+.cdock-suggestion + .cdock-suggestion { margin-top: 8px; }
 .cdock-suggestion:hover { box-shadow: var(--raise-2); }
 .cdock-suggestion:active { box-shadow: var(--press); }
 .cdock-custom { margin: 2px auto 0; color: var(--body); background: transparent; font-size: var(--t-12); }

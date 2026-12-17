@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { destinations, type Destination } from '../sandbox/guide';
 import { pieces } from '../sandbox/links';
 import { STARTERS, TROUBLE, type CreatureChat } from '../sandbox/useCreatureChat';
@@ -90,6 +90,18 @@ export function ChatThread({ chat, onGuide }: { chat: CreatureChat; onGuide?: (i
   const scroll = !!onGuide;
   const logRef = useRef<HTMLOListElement>(null);
   const { lines, busy, last } = chat;
+  const retryAt = last?.retryAt ?? 0;
+  const [now, setNow] = useState(Date.now);
+  const remaining = Math.ceil((retryAt - now) / 1000);
+  useEffect(() => {
+    if (!retryAt) return;
+    setNow(Date.now());
+    const timer = window.setInterval(() => {
+      setNow(Date.now());
+      if (Date.now() >= retryAt) window.clearInterval(timer);
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [retryAt]);
 
   // Follow the newest line, unless the visitor has scrolled up to read.
   useEffect(() => {
@@ -116,9 +128,11 @@ export function ChatThread({ chat, onGuide }: { chat: CreatureChat; onGuide?: (i
               {line.role === 'you' ? <p>{line.text}</p> : line.text || line.shown ? <p><Rich text={line.shown ?? line.text} /></p> : null}
               {!typing && line.fallback ? (
                 <div className="bubble-foot">
-                  <p className="bubble-note">{line.fallback === 'limited' ? 'Live chat busy · Saved answer' : 'Offline · Saved answer'}</p>
+                  <p className="bubble-note">{line.fallback === 'limited' ? 'Rate limit · Saved answer' : 'Offline · Saved answer'}</p>
                   {line.id === last?.id && !busy && line.fallback === 'limited' && (
-                    <button type="button" className="text-btn" onClick={() => chat.retry(line.id)}>Retry</button>
+                    <button type="button" className="text-btn" disabled={remaining > 0} onClick={() => chat.retry(line.id)}>
+                      {remaining > 0 ? `Retry in ${remaining}s` : 'Retry live'}
+                    </button>
                   )}
                 </div>
               ) : null}

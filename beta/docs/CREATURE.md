@@ -2,6 +2,12 @@
 
 The glass creature lives in the React beta. The static portfolio, private hiring flow and standalone playground are separate.
 
+## Publishing a studio update
+
+Edit the public list in `src/content/activity.js` and deploy the beta. Give each entry a unique ID, a New York calendar date (YYYY-MM-DD), a short title and a public summary in the third person. Place the newest item first for ties. An optional `expires` date hides an item starting at midnight in New York. All entries ship to browsers, so keep private and draft material out of this file.
+
+The homepage shows up to three entries below the current work cards. Choose **What’s John been up to?** in the dock or sandbox for the latest day's entries. This answer comes directly from the list without a model request. Other questions can use the same dated updates as evidence. After 30 days the heading changes to **Last shared**.
+
 ## Try it
 
 Run `npm run dev` in `beta/` and open Home in a fresh tab. Click the creature to see its greeting. Choose **Ask your own question** to type, or select **What has John built with agents?** to try the suggested question. Choose **Show me how he designed it** to open the Navori story in Labs. Click the character again to resume the thread. The full test stage remains at `/sandbox`.

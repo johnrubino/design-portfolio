@@ -27,9 +27,9 @@ for (const viewport of [{ width: 1366, height: 820 }, { width: 390, height: 844 
     const canvas = await page.locator('.creature-live canvas').elementHandle();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await launch(page).click();
-    await expect(page.locator('.cdock-greeting')).toContainText('Hi there! I’m John’s AI guide.');
+    await expect(page.locator('.cdock-greeting')).toContainText('I’m Zee');
     await expect(input(page)).toHaveCount(0);
-    await expect(page.locator('.cdock-suggestion')).toBeFocused();
+    await expect(page.locator('.cdock-suggestion').first()).toBeFocused();
     await page.getByRole('button', { name: /What has John built with agents/ }).click();
     await expect(thread(page)).toBeVisible();
     await expect(input(page)).toBeFocused();
@@ -69,10 +69,12 @@ test('typing, keyboard dismissal, focus and resetting the saved thread', async (
   await page.goto('/labs');
   await launch(page).press('Enter');
   await expect(input(page)).toHaveCount(0);
-  await expect(page.locator('.cdock-suggestion')).toContainText('beyond chat');
+  await expect(page.locator('.cdock-suggestion').first()).toContainText('beyond chat');
   await page.keyboard.press('Escape');
   await expect(launch(page)).toBeFocused();
   await launch(page).press('Space');
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: /What’s John been up to/ })).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(custom(page)).toBeFocused();
   await page.keyboard.press('Enter');
@@ -93,22 +95,37 @@ test('typing, keyboard dismissal, focus and resetting the saved thread', async (
   await expect(input(page)).not.toBeFocused();
   await page.getByRole('button', { name: 'Start over' }).click();
   await expect(input(page)).toHaveCount(0);
-  await expect(page.locator('.cdock-suggestion')).toBeFocused();
+  await expect(page.locator('.cdock-suggestion').first()).toBeFocused();
   await expect(page.locator('.bubble')).toHaveCount(0);
-  await expect(page.locator('.cdock-suggestion')).toBeVisible();
+  await expect(page.locator('.cdock-suggestion').first()).toBeVisible();
+});
+
+test('the latest update matches the homepage without calling Groq', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-17T18:00:00Z'));
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  let requests = 0;
+  page.on('request', req => { if (req.url().endsWith('/api/creature')) requests++; });
+  await page.goto('/');
+  await page.locator('.studio-updates summary').click();
+  const summary = await page.locator('.studio-updates article p').first().innerText();
+  await launch(page).click();
+  await page.getByRole('button', { name: /What’s John been up to/ }).click();
+  await expect(thread(page)).toContainText(summary);
+  await expect(thread(page)).toContainText('Dec 17, 2026');
+  expect(requests).toBe(0);
 });
 
 test('rate limit can be retried and malformed actions never become buttons', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   let count = 0;
   await page.route('**/api/creature', route => ++count === 1
-    ? route.fulfill({ status: 429 })
+    ? route.fulfill({ status: 429, headers: { 'Retry-After': '1' } })
     : route.fulfill({ contentType: 'text/plain', body: 'See [here](/private). [[show:unknown]]' }));
   await page.goto('/');
   await launch(page).click();
   await custom(page).click();
   await ask(page, '[[show:navori-design]]');
-  await expect(thread(page)).toContainText('Live chat busy');
+  await expect(thread(page)).toContainText('Rate limit');
   await page.getByRole('button', { name: 'Retry' }).click();
   await expect(thread(page).locator('.bubble-creature')).toHaveText('See here.');
   await expect(thread(page).locator('a, .guide-action')).toHaveCount(0);
@@ -173,7 +190,7 @@ test('without WebGL, the illustrated guide works and a flight can be cancelled',
   await page.goto('/');
   await expect(page.locator('.cdock-avatar svg')).toBeVisible();
   await launch(page).click();
-  await page.locator('.cdock-suggestion').click();
+  await page.locator('.cdock-suggestion').first().click();
   await action(page).click();
   await page.keyboard.press('Escape');
   await expect(launch(page)).toBeVisible();

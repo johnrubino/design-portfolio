@@ -10,9 +10,10 @@ import { pageContext, splitReply, type PortfolioPage, type Destination } from '.
 import { pieces, withoutOpenLink } from './links';
 import { streamReply, type Turn } from './live';
 import { loadConversation, loadVisit, saveConversation, saveVisit, type Line } from './memory';
-import { answer, type AgentLink } from './reply';
+import { activityReply, answer, type AgentLink } from './reply';
+import { activityQuestion } from '../content/activity';
 
-export const STARTERS = ['What is he working on?', 'How does he use AI?', 'What has he written?', 'How do I reach him?'];
+export const STARTERS = [activityQuestion, 'What is he working on?', 'How does he use AI?', 'What has he written?', 'How do I reach him?'];
 
 export const OPENING: Line = {
   id: 0,
@@ -188,6 +189,7 @@ export function useCreatureChat(page?: PortfolioPage) {
     let raw = '';
     let full = '';
     let fallback: Line['fallback'];
+    let retryAt: number | undefined;
     let destination: Destination | undefined;
     let uncertain = false;
     let links: AgentLink[] | undefined;
@@ -209,7 +211,7 @@ export function useCreatureChat(page?: PortfolioPage) {
       }
       if (!ended) return;
       window.clearInterval(timer);
-      update(replyId, { text: full, shown: undefined, done: true, links, fallback, destination, failed: failed || undefined });
+      update(replyId, { text: full, shown: undefined, done: true, links, fallback, retryAt, destination, failed: failed || undefined });
       motion.current.pulse = 0;
       if (uncertain || failed) setMood('unsure');
       const status = fallback === 'offline' ? 'Offline. Saved answer. ' : fallback === 'limited' ? 'Live chat busy. Saved answer. ' : '';
@@ -245,12 +247,22 @@ export function useCreatureChat(page?: PortfolioPage) {
       full = visible;
     };
 
+    // The reviewed public update is already available, even without Groq.
+    const activity = activityReply(text);
+    if (activity) {
+      full = activity.say;
+      destination = activity.destination;
+      ended = true;
+      beginSoon();
+      return;
+    }
     streamReply(history, onText, ctrl.signal, context)
       .then((result) => {
         if (ctrl.signal.aborted) return;
         if (result !== 'live') {
           const scripted = answer(text, context);
-          fallback = result;
+          fallback = result === 'offline' ? 'offline' : 'limited';
+          if (typeof result === 'object') retryAt = result.retryAt;
           full = scripted.say;
           links = scripted.links;
           destination = scripted.destination;

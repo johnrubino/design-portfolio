@@ -14,7 +14,7 @@ export interface Turn {
   content: string;
 }
 
-export type LiveResult = 'live' | 'offline' | 'limited';
+export type LiveResult = 'live' | 'offline' | { retryAt: number };
 
 const ENDPOINT = '/api/creature';
 
@@ -32,7 +32,12 @@ export async function streamReply(turns: Turn[], onText: (chunk: string) => void
     if (signal.aborted) throw err;
     throw new Error('no connection');
   }
-  if (res.status === 429) return 'limited';
+  if (res.status === 429) {
+    const value = res.headers.get('retry-after')?.trim() || '30';
+    const now = Date.now();
+    const time = /^\d+(\.\d+)?$/.test(value) ? now + Math.ceil(Number(value) * 1000) : Date.parse(value);
+    return { retryAt: Number.isFinite(time) ? Math.max(now, time) : now + 30000 };
+  }
   if ([404, 405, 503].includes(res.status)) return 'offline';
   if (!res.ok || !res.body) throw new Error(`creature answered ${res.status}`);
   // A host that serves the site's HTML for unknown paths isn't the endpoint.

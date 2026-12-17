@@ -63,7 +63,7 @@ export async function POST(request) {
         temperature: 0.3,
         max_tokens: 700,
         ...(effort ? { reasoning_effort: effort } : {}),
-        messages: [{ role: 'system', content: promptFor(body.context) }, ...convo.turns],
+        messages: [{ role: 'system', content: promptFor(body.context, convo.turns) }, ...convo.turns],
       }),
       signal: request.signal,
     });
