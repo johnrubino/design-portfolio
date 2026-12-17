@@ -30,8 +30,10 @@ describe('streamReply', () => {
   });
 
   it('distinguishes a rate limit from static preview', async () => {
-    serve(new Response('{}', { status: 429 }));
-    await expect(streamReply(ASK, () => {}, new AbortController().signal)).resolves.toBe('limited');
+    const now = Date.now();
+    serve(new Response('{}', { status: 429, headers: { 'Retry-After': '12.5' } }));
+    const result = await streamReply(ASK, () => {}, new AbortController().signal);
+    expect(typeof result === 'object' && result.retryAt).toBeGreaterThanOrEqual(now + 12500);
   });
 
   it('throws (Retry) on no connection, a host error, or a stream that breaks partway', async () => {

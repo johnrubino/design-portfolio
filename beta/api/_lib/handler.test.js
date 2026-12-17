@@ -34,7 +34,7 @@ describe('creature handler', () => {
     expect(provider).toHaveBeenCalledOnce();
     const request = JSON.parse(provider.mock.calls[0][1].body);
     expect(request.messages).toEqual([
-      { role: 'system', content: promptFor(context) },
+      { role: 'system', content: promptFor(context, [{ role: 'user', content: 'How did he build this?' }]) },
       { role: 'user', content: 'How did he build this?' },
     ]);
   });

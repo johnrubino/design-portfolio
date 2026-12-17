@@ -16,6 +16,17 @@ async function arrived(page: Page) {
 const reply = (page: Page) => page.locator('.bubble-creature').nth(1);
 const action = (page: Page) => page.locator('.ask-row button');
 
+test('rate limits show a countdown before a live retry', async ({ page }) => {
+  await page.route('**/api/creature', route => route.fulfill({
+    status: 429, headers: { 'Retry-After': '6' }, body: '{}',
+  }), { times: 1 });
+  await arrived(page);
+  await page.locator('.ask-row input, .ask-row textarea').fill('Hi');
+  await action(page).click();
+  await expect(page.getByRole('button', { name: /Retry in/ })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Retry live' })).toBeEnabled({ timeout: 9000 });
+});
+
 test('Zee introduces himself and remembers his origin offline', async ({ page }) => {
   await arrived(page);
   await expect(page.locator('.bubble-creature').first()).toContainText('I’m Zee');

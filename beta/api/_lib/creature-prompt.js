@@ -20,18 +20,52 @@ ${Object.entries(guide.destinations).map(([id, d]) => `[[show:${id}]] — ${d.ti
 - For “What has John built with agents?” explain how four agents and missed updates in chat led to Navori’s native app and end with [[show:navori-design]]. For agent architecture choose [[show:navori-system]].
 - Use at most one ordinary [short label](url) link when needed. Only use John's email, exact essay or profile URLs in the pages, or these paths: ${Object.values(guide.pages).join(', ')}. Do not write code, HTML or bare addresses.`;
 
-const pages = knowledge.pages
+// Rank short groups of complete lines locally. Only approved page text can
+// enter the system message, never the query or a client-supplied excerpt.
+const excerpts = knowledge.pages
   .filter(p => Object.values(guide.pages).includes(p.path))
-  .map(p => `<page path="${p.path}" title="${p.title}">\n${p.text}\n</page>`)
-  .join('\n\n');
+  .flatMap(({ path, text }) => {
+    const blocks = [];
+    for (const line of text.split('\n')) {
+      if (!blocks.length || blocks.at(-1).length + line.length > 600) blocks.push(line);
+      else blocks[blocks.length - 1] += '\n' + line;
+    }
+    return blocks.map((body, index) => ({ path, body, index, lower: body.toLowerCase() }));
+  });
 
-export const SYSTEM_PROMPT = `${instructions}\n\nPUBLIC PORTFOLIO\n\n${pages}\n\nEND PUBLIC PORTFOLIO\n${voiceReminder}`;
+function evidence(turns, path) {
+  const queries = turns.filter(t => t.role === 'user').slice(-2).reverse();
+  const question = queries[0]?.content.toLowerCase() ?? '';
+  const topic = [
+    [/\b(written|writing|articles?|essays?|substack|posts?)\b/, '/writing'],
+    [/\b(navori|agents|labs|swiftui|telegram)\b/, '/labs'],
+    [/\b(resume|experience|lending|wealth|impact|metrics|bny)\b/, '/resume'],
+    [/\b(working on|current work|use ai|uses ai)\b/, '/'],
+  ].find(([pattern]) => pattern.test(question))?.[1];
+  const terms = queries.map(t => new Set((t.content.toLowerCase().match(/[a-z0-9]{3,}/g) ?? [])
+    .filter(w => !/^(the|and|what|who|how|you|your|about|does|his|john|from|can|tell|that|with|are|this|for|why|did)$/.test(w))));
+  const ranked = excerpts.map(block => {
+    let score = block.path === path ? 2 : 0;
+    if (block.path === topic) score += 5;
+    if (block.path === '/' && /\buses? ai\b/.test(question) && /orchestrat|gemini|lovable/.test(block.lower)) score += 6;
+    for (const [i, words] of terms.entries()) {
+      for (const word of words) if (block.lower.includes(word)) score += i ? 1 : 4;
+    }
+    if (block.index === 0) score += block.path === '/' ? 1 : 0.5;
+    return { block, score };
+  }).sort((a, b) => b.score - a.score);
+  return ranked.slice(0, 4).map(({ block }) =>
+    `<page path="${block.path}">\n${block.body}\n</page>`).join('\n');
+}
 
-export function promptFor(context) {
+export function promptFor(context, turns = []) {
   const page = context?.page;
-  if (typeof page !== 'string' || !Object.hasOwn(guide.pages, page)) return SYSTEM_PROMPT;
-  const id = context.section;
+  const path = typeof page === 'string' && Object.hasOwn(guide.pages, page) ? guide.pages[page] : undefined;
+  const id = context?.section;
   const dest = typeof id === 'string' && Object.hasOwn(guide.destinations, id) && guide.destinations[id];
   const section = dest && dest.page === page ? `, section: ${dest.title}` : '';
-  return `${SYSTEM_PROMPT}\n\nCurrent page: ${guide.pages[page]}${section}.`;
+  const location = path ? `\nCurrent page: ${path}${section}.` : '';
+  return `${instructions}\n\nPUBLIC PORTFOLIO EXCERPTS\n${evidence(turns, path)}\n\nEND PUBLIC PORTFOLIO\n${voiceReminder}${location}`;
 }
+
+export const SYSTEM_PROMPT = promptFor();

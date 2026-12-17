@@ -11,6 +11,7 @@ import { safeHref } from './links';
 import type { AgentLink } from './reply';
 
 interface ReplyDetails {
+  retryAt?: number;
   destination?: Destination;
   fallback?: 'limited' | 'offline';
 }
@@ -79,6 +80,7 @@ export function toSaved(lines: Line[]): Saved[] {
       ...(note ? { note } : {}),
       ...(line.destination && !note ? { destination: line.destination } : {}),
       ...(line.fallback ? { fallback: line.fallback } : {}),
+      ...(line.retryAt ? { retryAt: line.retryAt } : {}),
     });
   }
   if (out[out.length - 1]?.role === 'you') out.push({ role: 'creature', text: '', note: 'interrupted' });
@@ -106,6 +108,7 @@ export function fromSaved(raw: string | null): Line[] {
     const line: Line = { id: lines.length + 1, role: s.role, text: s.text.slice(0, MAX_TEXT) };
     if (s.role === 'creature' && !s.note && isDestination(s.destination)) line.destination = s.destination;
     if (s.fallback === 'limited' || s.fallback === 'offline') line.fallback = s.fallback;
+    if (line.fallback === 'limited' && typeof s.retryAt === 'number' && Number.isFinite(s.retryAt)) line.retryAt = s.retryAt;
     if (s.role === 'creature' && Array.isArray(s.links)) line.links = s.links.filter(isLink).slice(0, 4);
     if (s.note === 'stopped') line.stopped = true;
     if (s.note === 'failed') line.failed = true;

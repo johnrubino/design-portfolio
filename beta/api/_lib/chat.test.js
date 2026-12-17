@@ -65,6 +65,14 @@ describe('system prompt', () => {
     expect(SYSTEM_PROMPT).toContain('<page path="/about"');
     expect(SYSTEM_PROMPT).not.toContain('path="/sandbox"');
     expect(SYSTEM_PROMPT).not.toMatch(/John to confirm|John to rewrite|placeholder|path="\/hiring|path="\/sandbox/i);
-    expect(SYSTEM_PROMPT.length).toBeLessThan(60000);
+    expect(SYSTEM_PROMPT.length).toBeLessThan(10000);
+  });
+
+  it('selects evidence for the conversation without copying visitor text into instructions', () => {
+    const prompt = promptFor(undefined, [{role: 'user', content: 'Purple Panda Rentals XYZSECRET'}]);
+    expect(prompt).toContain('Purple Panda Rentals');
+    expect(prompt).not.toContain('XYZSECRET');
+    expect(prompt.length).toBeLessThan(10000);
+    expect(promptFor(undefined, [{role: 'user', content: 'What has he written?'}])).toContain('<page path="/writing"');
   });
 });
