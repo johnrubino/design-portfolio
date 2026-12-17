@@ -236,9 +236,9 @@ void main() {
   float r = length(p);
   // While he thinks, a wave travels across his core and the galaxy folds along it.
   // The wave's shape is adapted from React Bits' SignalOrb (see creatureBlend.ts).
-  float phase = 5.1 * p.x - 3.2 * uClock + 0.34 * sin(p.x * 2.4 + uClock * 1.6);
+  float phase = 5.1 * p.x - 1.5 * uClock + 0.34 * sin(p.x * 2.4 + uClock * 0.8);
   float crest = sin(phase);
-  float swell = 0.5 + 0.5 * sin(2.2 * uClock);
+  float swell = 0.5 + 0.5 * sin(1.1 * uClock);
   vec2 q = p;
   q.y -= uWave * (0.05 + 0.03 * swell) * crest;
   // The orb's chromatic lens is left out: its edge would sit under the fade below.

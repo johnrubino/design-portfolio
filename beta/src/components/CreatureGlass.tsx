@@ -401,11 +401,11 @@ const EMBER: Array<[number, string]> = [
 ];
 /** The sky-blue halo behind him while he listens: a tight glow just outside his outline. */
 const HALO: Array<[number, string]> = [
-  [0, 'rgba(126, 201, 255, 0.9)'],
-  [0.8, 'rgba(126, 201, 255, 0.85)'],
-  [0.88, 'rgba(126, 201, 255, 0.42)'],
-  [0.95, 'rgba(126, 201, 255, 0.1)'],
-  [1, 'rgba(126, 201, 255, 0)'],
+  [0, 'rgba(96, 182, 255, 0.95)'],
+  [0.76, 'rgba(96, 182, 255, 0.95)'],
+  [0.85, 'rgba(96, 182, 255, 0.75)'],
+  [0.93, 'rgba(96, 182, 255, 0.32)'],
+  [1, 'rgba(96, 182, 255, 0)'],
 ];
 
 function makeGlow(stops: Array<[number, string]>) {
@@ -512,7 +512,7 @@ function Pebble({ mood, lift, birth, motion }: {
       );
       node.scale.y += birth.current * (Math.sin(time * 2.2) * 0.009 + Math.min(0, lift.current) * 0.9);
     }
-    const wave = w.think * (0.2 + 0.08 * Math.sin(time * 3.5)) + w.talk * (0.25 + 0.75 * energy);
+    const wave = w.think * (0.2 + 0.08 * Math.sin(time * 2)) + w.talk * (0.25 + 0.75 * energy);
     if (shell.current) {
       shell.current.emissiveIntensity += ((wave * 0.04) - shell.current.emissiveIntensity) * step;
       shell.current.attenuationColor.lerpColors(cool, hot, wave * 0.1);
@@ -520,12 +520,13 @@ function Pebble({ mood, lift, birth, motion }: {
     if (glow.current) glow.current.intensity += ((wave * 0.4) - glow.current.intensity) * step;
     if (ember.current) ember.current.opacity += ((wave * 0.95) - ember.current.opacity) * step;
     if (emberMesh.current) emberMesh.current.scale.setScalar(1.05 + wave * 0.32);
-    if (halo.current) halo.current.opacity = w.listen * (0.6 + 0.4 * energy);
+    if (halo.current) halo.current.opacity = w.listen * (0.85 + 0.15 * energy);
   });
 
   return (
     <group ref={body} scale={0.9}>
-      <sprite position={[0, 0, -1.05]} scale={[2.3, 2.62, 1]}>
+      {/* Just behind his widest outline, so it stays centred when he leans; his body hides the middle. */}
+      <sprite position={[0, 0, -0.06]} scale={[2.3, 2.9, 1]}>
         <spriteMaterial ref={halo} map={haloMap} transparent depthWrite={false} opacity={0} />
       </sprite>
       <mesh geometry={geometry} renderOrder={0}>
@@ -588,8 +589,8 @@ const WARM = { anchor: rgb('#2f5fd0'), a: rgb('#4fd2ff'), b: rgb('#8a5cff'), c: 
 const COOL = { anchor: rgb('#2a4aa8'), a: rgb('#9fd8ff'), b: rgb('#6f8cff'), c: rgb('#a6c8ff') };
 
 /** How the galaxy moves in each mood: pace, spin, "voice" and brightness. */
-const GALAXY_SPEED: Record<Mood, number> = { idle: 0.55, listen: 0.8, think: 1.9, talk: 1.15, unsure: 0.45, navigate: 1.4 };
-const GALAXY_SPIN: Record<Mood, number> = { idle: 1, listen: 1, think: 1.6, talk: 1, unsure: 0.8, navigate: 1.4 };
+const GALAXY_SPEED: Record<Mood, number> = { idle: 0.55, listen: 0.8, think: 1.1, talk: 1.15, unsure: 0.45, navigate: 1.4 };
+const GALAXY_SPIN: Record<Mood, number> = { idle: 1, listen: 1, think: 1.15, talk: 1, unsure: 0.8, navigate: 1.4 };
 const GALAXY_VOICE: Record<Mood, number> = { idle: 0, listen: 0, think: 0.1, talk: 0.18, unsure: 0, navigate: 0.12 };
 const GALAXY_GLOW: Record<Mood, number> = { idle: 1.15, listen: 1.25, think: 1.35, talk: 1.45, unsure: 1, navigate: 1.35 };
 
