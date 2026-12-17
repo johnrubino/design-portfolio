@@ -10,9 +10,10 @@ import { pageContext, splitReply, type PortfolioPage, type Destination } from '.
 import { pieces, withoutOpenLink } from './links';
 import { streamReply, type Turn } from './live';
 import { loadConversation, loadVisit, saveConversation, saveVisit, type Line } from './memory';
-import { answer, type AgentLink } from './reply';
+import { activityReply, answer, type AgentLink } from './reply';
+import { activityQuestion } from '../content/activity';
 
-export const STARTERS = ['What is he working on?', 'How does he use AI?', 'What has he written?', 'How do I reach him?'];
+export const STARTERS = [activityQuestion, 'What is he working on?', 'How does he use AI?', 'What has he written?', 'How do I reach him?'];
 
 export const OPENING: Line = {
   id: 0,
@@ -246,6 +247,15 @@ export function useCreatureChat(page?: PortfolioPage) {
       full = visible;
     };
 
+    // The reviewed public update is already available, even without Groq.
+    const activity = activityReply(text);
+    if (activity) {
+      full = activity.say;
+      destination = activity.destination;
+      ended = true;
+      beginSoon();
+      return;
+    }
     streamReply(history, onText, ctrl.signal, context)
       .then((result) => {
         if (ctrl.signal.aborted) return;

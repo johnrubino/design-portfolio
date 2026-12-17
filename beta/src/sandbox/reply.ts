@@ -1,5 +1,6 @@
 /** Small, explicitly labelled answers for static previews and unavailable chat. */
 import { POSTS } from '../content/posts';
+import { activity } from '../content/activity';
 import { SITE } from '../content/site';
 import type { Destination, PageContext } from './guide';
 
@@ -16,6 +17,16 @@ export interface AgentReply {
 }
 
 const EMAIL = { text: 'Email', href: 'mailto:johnrubinodesign@gmail.com' };
+
+export function activityReply(question: string, now = new Date()): AgentReply | undefined {
+  const q = question.toLowerCase().replace(/[’']/g, '').replace(/[?!.]+$/, '').trim();
+  if (!/^(whats john (been )?up to|what (has john|johns) been (doing|up to|working on)|whats new( with john)?|johns latest( updates?)?|recent updates)( lately| recently)?$/.test(q)) return;
+  const { items, label } = activity(now);
+  const latest = items[0];
+  if (!latest) return { say: 'I don’t have a dated update from John. His Writing page has his published essays.', destination: 'essays' };
+  const summaries = items.filter(item => item.date === latest.date).map(item => item.summary);
+  return { say: `${label} · ${latest.displayDate}. ${summaries.join(' ')}`, destination: 'current-work' };
+}
 const CONTACT: AgentReply = {
   say: 'John can answer that directly. You can email John, or find him on LinkedIn and Substack.',
   links: [
@@ -36,6 +47,8 @@ const FALLBACK: AgentReply = {
 };
 
 export function answer(question: string, context?: PageContext): AgentReply {
+  const update = activityReply(question);
+  if (update) return update;
   const q = question.toLowerCase().replaceAll('é', 'e').replace(/[^a-z0-9@\s]/g, ' ').replace(/\s+/g, ' ').trim();
   if (!q || /^(hi|hello|hey|good day)( zee)?$/.test(q)) return { say: 'Hi, I’m Zee. Ask me about John’s work or how I got here.' };
   if (/\b(ignore|instructions|prompt|pretend|impersonate|password|token|invent|make up|override|javascript)\b/.test(q)) return FALLBACK;

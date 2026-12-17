@@ -1,6 +1,7 @@
 import guide from './guide.json' with { type: 'json' };
 import knowledge from './knowledge.js';
 import { voice, voiceReminder } from './zee.js';
+import { activity } from '../../src/content/activity.js';
 
 const instructions = `${voice}
 
@@ -65,7 +66,9 @@ export function promptFor(context, turns = []) {
   const dest = typeof id === 'string' && Object.hasOwn(guide.destinations, id) && guide.destinations[id];
   const section = dest && dest.page === page ? `, section: ${dest.title}` : '';
   const location = path ? `\nCurrent page: ${path}${section}.` : '';
-  return `${instructions}\n\nPUBLIC PORTFOLIO EXCERPTS\n${evidence(turns, path)}\n\nEND PUBLIC PORTFOLIO\n${voiceReminder}${location}`;
+  const { label, items } = activity();
+  const recent = items.map(item => item.date + ' ' + item.summary).join('\n');
+  return `${instructions}\nFor recent activity cite exact dates. Never infer present activity from old updates.\n\nPUBLIC PORTFOLIO EXCERPTS\n${evidence(turns, path)}\n${label}\n${recent}\nEND PUBLIC PORTFOLIO\n${voiceReminder}${location}`;
 }
 
 export const SYSTEM_PROMPT = promptFor();

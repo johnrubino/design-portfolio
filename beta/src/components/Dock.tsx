@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { guideFlight } from '../sandbox/flight';
+import { activityQuestion } from '../content/activity';
 import { destinations, suggestions, type Destination, type PortfolioPage } from '../sandbox/guide';
 import { loadDockOpen, saveDockOpen } from '../sandbox/memory';
 import { clamp, reducedMotion, useCreatureChat } from '../sandbox/useCreatureChat';
@@ -152,13 +153,16 @@ export function Dock({ route, navigate }: {
       {(surface === 'greeting' || surface === 'compose') && (
         <section id={panelId} className="cdock-bubble" role="dialog" aria-labelledby={greetingId}>
           <p id={greetingId} className="cdock-greeting">
-            <strong>Hi there! I’m John’s AI guide.</strong>
+            <strong>I’m Zee, John’s AI studio companion.</strong>
             What are you curious about?
           </p>
           {surface === 'greeting' ? (
             <>
               <button ref={suggestion} type="button" className="cdock-suggestion" onClick={() => submit(suggestions[route])}>
                 <span>{suggestions[route]}</span> <span aria-hidden="true">→</span>
+              </button>
+              <button type="button" className="cdock-suggestion" onClick={() => submit(activityQuestion)}>
+                <span>{activityQuestion}</span> <span aria-hidden="true">→</span>
               </button>
               <button type="button" className="cdock-custom" onClick={() => show('compose')}>Ask your own question</button>
             </>
