@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import GradientASCII from '../components/GradientASCII';
 import { Icon3D } from '../components/Icon3D';
+import { LabsIntro } from '../components/LabsIntro';
 import { NavoriSheet } from '../components/NavoriSheet';
 import { Page } from '../components/Page';
 import { LABS as C, NAVORI } from '../content/pages';
@@ -54,10 +54,6 @@ export function Labs() {
     <>
       <div inert={!!story}>
         <Page id="labs">
-          {/* Plays its intro once on arrival; the warm ramp swaps React Bits' blues for the site's line colours. */}
-          <GradientASCII className="labs-ascii" lightMode shape="pinch" clickEffect="burst"
-            colors={['#F2EFE8', '#D4C09A', '#E8A317', '#FF6B4A']}
-            fontFamily="'Google Sans', ui-monospace, monospace" cellSize={16} glow={0.15} grain={0.05} />
           <p className="lede">{C.intro}</p>
           <ul className="labs tray">
             {C.projects.map(p => (
@@ -84,6 +80,7 @@ export function Labs() {
         </Page>
       </div>
       <NavoriSheet target={story} close={close} />
+      <LabsIntro />
     </>
   );
 }
