@@ -18,9 +18,11 @@ import {
   Sprite,
   SpriteMaterial,
   SRGBColorSpace,
+  Vector2,
   Vector3,
 } from 'three';
 import type { Mood, RigProps } from './Creature';
+import { ARCHETYPE, createSpin, GALAXY_FRAGMENT, GALAXY_VERTEX, PHASE } from './galaxy';
 
 /** How long the ship takes to bring him in, or to take him home. */
 const PASS = 3;
@@ -92,8 +94,9 @@ function ramp(p: number, from: number, to: number) {
 
 /**
  * A solid pebble drawn live. The shell is a smooth mesh with a milky glass
- * material, so the rim stays smooth. The eyes and the warm light inside are
- * driven by the page: where he looks, and when a reply is being written.
+ * material, so the rim stays smooth. Inside it a small galaxy drifts (galaxy.ts).
+ * The eyes, the galaxy and the warm light inside are driven by the page: where
+ * he looks, and when a reply is being thought about or written.
  * A metal saucer brings him in and takes him home.
  */
 export function CreatureGlass(props: RigProps) {
@@ -111,7 +114,7 @@ export function CreatureGlass(props: RigProps) {
           gl.toneMappingExposure = 1.05;
         }}
       >
-        <FrameRate active={props.visit !== 'here' || props.mood === 'talk' || props.mood === 'navigate'} />
+        <FrameRate active={props.visit !== 'here' || props.mood === 'talk' || props.mood === 'think' || props.mood === 'navigate'} />
         <Studio />
         <hemisphereLight args={['#c5f1f8', '#d7f3f6', 0.95]} />
         <directionalLight position={[2.4, 3.2, 4]} intensity={1.15} color="#ffffff" />
@@ -468,15 +471,16 @@ function Pebble({ mood, lift, birth, motion }: {
       <mesh geometry={geometry} renderOrder={0}>
         <meshBasicMaterial colorWrite={false} depthWrite />
       </mesh>
+      <Galaxy geometry={geometry} mood={mood} motion={motion} />
       <mesh geometry={geometry} renderOrder={1}>
         <meshPhysicalMaterial
           ref={shell}
-          color="#82d0ed"
+          color={SHELL}
           emissive="#ffd8c4"
           emissiveIntensity={0}
-          roughness={0.19}
+          roughness={0.06}
           metalness={0}
-          transmission={0.34}
+          transmission={0.9}
           thickness={0.5}
           ior={1.12}
           attenuationColor="#8edff2"
@@ -497,6 +501,107 @@ function Pebble({ mood, lift, birth, motion }: {
         <meshBasicMaterial color="#f0c2b0" />
       </mesh>
     </group>
+  );
+}
+
+/** The glass's colour, which also tints everything seen through it. */
+const SHELL = '#82d0ed';
+
+/** Linear-light colour as a plain vec3, floored so dividing by it stays sane. */
+function linear(hex: string) {
+  const c = new Color(hex);
+  return new Vector3(Math.max(c.r, 0.2), Math.max(c.g, 0.2), Math.max(c.b, 0.2));
+}
+
+/** Display-space colour as a plain vec3: the orb's palette math expects it unconverted. */
+function rgb(hex: string) {
+  const n = parseInt(hex.slice(1), 16);
+  return new Vector3(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255);
+}
+
+/** The galaxy's colours: a deep blue for space, then sky cyan, violet and a pink that echoes his blush. */
+const WARM = { anchor: rgb('#2f5fd0'), a: rgb('#4fd2ff'), b: rgb('#8a5cff'), c: rgb('#ff74a8') };
+/** When he's unsure the galaxy cools. */
+const COOL = { anchor: rgb('#2a4aa8'), a: rgb('#9fd8ff'), b: rgb('#6f8cff'), c: rgb('#a6c8ff') };
+
+/** How the galaxy moves in each mood: pace, spin, "voice" and brightness. */
+const GALAXY_MOOD: Record<Mood, { speed: number; spin: number; voice: number; glow: number }> = {
+  idle: { speed: 0.55, spin: 1, voice: 0, glow: 1.15 },
+  listen: { speed: 0.8, spin: 1, voice: 0, glow: 1.25 },
+  think: { speed: 1.9, spin: 1.6, voice: 0.1, glow: 1.35 },
+  talk: { speed: 1.15, spin: 1, voice: 0.18, glow: 1.45 },
+  unsure: { speed: 0.45, spin: 0.8, voice: 0, glow: 1 },
+  navigate: { speed: 1.4, spin: 1.4, voice: 0.12, glow: 1.35 },
+};
+
+/** Share of the shell the galaxy core fills: nearly all of it across, but flatter, so the blush stays in front. */
+const CORE: [number, number, number] = [0.9, 0.9, 0.5];
+
+/**
+ * A galaxy on an opaque core inside the shell. The glass samples what's behind
+ * it, so the galaxy shows through softened and tinted, under the eyes and blush.
+ */
+function Galaxy({ geometry, mood, motion }: {
+  geometry: SphereGeometry; mood: Mood; motion: RigProps['motion'];
+}) {
+  const mesh = useRef<Mesh>(null);
+  const uniforms = useMemo(() => ({
+    uRes: { value: new Vector2(200, 200) },
+    uBg: { value: rgb('#0b1630') },
+    uAnchor: { value: WARM.anchor.clone() },
+    uC0: { value: WARM.a.clone() },
+    uC1: { value: WARM.b.clone() },
+    uC2: { value: WARM.c.clone() },
+    uTime: { value: 0 },
+    uPhase: { value: PHASE },
+    uAudio: { value: 0 },
+    uSpin: { value: 0 },
+    uArch: { value: ARCHETYPE },
+    uGlow: { value: 1 },
+    uRim: { value: rgb('#bfe6f3') },
+    uLift: { value: rgb('#b4e4f6') },
+    uLiftAmt: { value: 0.5 },
+    uTint: { value: linear(SHELL) },
+    uGain: { value: 1.8 },
+  }), []);
+  const spin = useMemo(() => createSpin(), []);
+  const pace = useRef({ time: 0, speed: GALAXY_MOOD[mood].speed, cool: 0 });
+  const scale = useMemo(() => new Vector3(), []);
+
+  useFrame((state, dt) => {
+    const node = mesh.current;
+    if (!node) return;
+    const step = Math.min(dt, 0.1);
+    const want = GALAXY_MOOD[mood];
+    const ease = 1 - Math.exp(-3 * step);
+    const p = pace.current;
+    p.speed += (want.speed - p.speed) * ease;
+    p.cool += ((mood === 'unsure' ? 1 : 0) - p.cool) * ease;
+    p.time += step * p.speed;
+    // His reply streams in as pulses; the orb reads them as a voice.
+    const voice = want.voice + (mood === 'talk' ? 0.6 * motion.current.pulse : 0);
+    // Write to the material's own uniforms: what it holds can be a copy of ours.
+    const u = (node.material as ShaderMaterial).uniforms as typeof uniforms;
+    u.uAudio.value = spin.step(step * p.speed, voice, want.spin);
+    u.uSpin.value = spin.angle;
+    u.uTime.value = p.time;
+    u.uGlow.value += (want.glow - u.uGlow.value) * ease;
+    u.uAnchor.value.lerpVectors(WARM.anchor, COOL.anchor, p.cool);
+    u.uC0.value.lerpVectors(WARM.a, COOL.a, p.cool);
+    u.uC1.value.lerpVectors(WARM.b, COOL.b, p.cool);
+    u.uC2.value.lerpVectors(WARM.c, COOL.c, p.cool);
+    // How many pixels tall the core is on screen: the orb thins its stars when small.
+    node.getWorldScale(scale);
+    const cam = state.camera as typeof state.camera & { fov?: number };
+    const span = 2 * Math.abs(cam.position.z) * Math.tan(((cam.fov ?? 30) * Math.PI) / 360);
+    const px = (2 * 1.08 * scale.y / span) * state.size.height * state.gl.getPixelRatio();
+    u.uRes.value.set(px, px);
+  });
+
+  return (
+    <mesh ref={mesh} geometry={geometry} scale={CORE} renderOrder={-1}>
+      <shaderMaterial uniforms={uniforms} vertexShader={GALAXY_VERTEX} fragmentShader={GALAXY_FRAGMENT} toneMapped={false} />
+    </mesh>
   );
 }
 
