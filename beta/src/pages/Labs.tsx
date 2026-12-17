@@ -1,6 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Icon3D } from '../components/Icon3D';
-import { LabsIntro } from '../components/LabsIntro';
 import { NavoriSheet } from '../components/NavoriSheet';
 import { Page } from '../components/Page';
 import { LABS as C, NAVORI } from '../content/pages';
@@ -80,7 +79,6 @@ export function Labs() {
         </Page>
       </div>
       <NavoriSheet target={story} close={close} />
-      <LabsIntro />
     </>
   );
 }

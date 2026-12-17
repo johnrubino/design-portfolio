@@ -52,10 +52,9 @@
 .cta-in .page-body { margin-top: 8px; }
 
 /* ---------- Labs ---------- */
-/* Labs intro: React Bits GradientASCII over the whole screen in the site's warm line colours, then it lifts away. */
-.labs-intro { position: fixed; inset: 0; z-index: 70; background: var(--bg); animation: labs-intro-in 200ms ease-out; transition: opacity 700ms ease, visibility 0s linear 700ms; }
-.labs-intro.out { opacity: 0; visibility: hidden; pointer-events: none; }
-@keyframes labs-intro-in { from { opacity: 0; } }
+/* Labs backdrop: React Bits GradientASCII behind the bar and the sheet (.app isolates, so z-index -1 lands above its white). */
+.app:has(> .labs-sky) { isolation: isolate; }
+.labs-sky { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
 .labs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 32px; }
 .lab { display: flex; flex-direction: column; gap: 10px; padding: 16px 18px 18px; border-radius: var(--r-md); background: var(--sheet); box-shadow: var(--raise-1); }
 .lab-head { display: flex; align-items: center; justify-content: space-between; }
