@@ -26,6 +26,8 @@ describe('sandbox agent', () => {
     expect(answer('Do you like math?').say).toContain('passenger');
     expect(answer('Do you agree with John?').say).toContain('craft');
     expect(answer('What makes a good button?').say).toContain('second click');
+    expect(answer('Your opinion on carousels?').say).toContain('slide two');
+    expect(answer('Thoughts on minimalism?').say).toContain('labels');
   });
 
   it('keeps the character separate from evidence and actions', () => {

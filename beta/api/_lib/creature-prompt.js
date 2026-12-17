@@ -1,7 +1,6 @@
 import guide from './guide.json' with { type: 'json' };
 import knowledge from './knowledge.js';
-
-import { voice } from './zee.js';
+import { voice, voiceReminder } from './zee.js';
 
 const instructions = `${voice}
 
@@ -26,7 +25,7 @@ const pages = knowledge.pages
   .map(p => `<page path="${p.path}" title="${p.title}">\n${p.text}\n</page>`)
   .join('\n\n');
 
-export const SYSTEM_PROMPT = `${instructions}\n\nPUBLIC PORTFOLIO\n\n${pages}`;
+export const SYSTEM_PROMPT = `${instructions}\n\nPUBLIC PORTFOLIO\n\n${pages}\n\nEND PUBLIC PORTFOLIO\n${voiceReminder}`;
 
 export function promptFor(context) {
   const page = context?.page;

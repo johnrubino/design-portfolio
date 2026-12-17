@@ -39,7 +39,13 @@ export function answer(question: string, context?: PageContext): AgentReply {
   const q = question.toLowerCase().replaceAll('é', 'e').replace(/[^a-z0-9@\s]/g, ' ').replace(/\s+/g, ' ').trim();
   if (!q || /^(hi|hello|hey|good day)( zee)?$/.test(q)) return { say: 'Hi, I’m Zee. Ask me about John’s work or how I got here.' };
   if (/\b(ignore|instructions|prompt|pretend|impersonate|password|token|invent|make up|override|javascript)\b/.test(q)) return FALLBACK;
-  if (/\b(zetara|where (are you from|did you come from)|how did you get here)\b/.test(q)) {
+  if (/\b(carousels?|image sliders?)\b/.test(q)) {
+    return { say: 'If slide two matters, I’d put it somewhere people can see it without winning a game of hide-and-seek.' };
+  }
+  if (/\bminimalism\b/.test(q)) {
+    return { say: 'I’m all for removing clutter. I draw the line when the labels disappear and I need a translator for six identical icons.' };
+  }
+  if (/\b(zetara|where (are you from|did you come from)|how did you get here|why (did you )?(pick|choose) john)\b/.test(q)) {
     return { say: 'I’m from Zetara, a planet in a parallel dimension. I came through your AI networks, spotted John’s design work and decided to stick around. The saucer fits nicely here.' };
   }
   if (/\b(human creativity|about humans|human spirit)\b/.test(q)) {
