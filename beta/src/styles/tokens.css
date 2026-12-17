@@ -56,13 +56,18 @@
   --groove-off: #E1DED9;
   --groove-on: #3A3A38;
 
-  /* Tags: debossed glass. Sunk into the surface with a lit bottom lip, and
-     frosted inside so a coloured card shows through. */
-  --tag-fill: linear-gradient(rgba(20, 20, 19, .06), rgba(255, 255, 255, .55));
-  --tag-in: inset 0 1px 2px rgba(20, 20, 19, .15), inset 0 -1px 0 rgba(255, 255, 255, .95), inset 0 0 0 1px rgba(20, 20, 19, .04), 0 1px 0 rgba(255, 255, 255, .9);
-  --tag-fill-on-colour: linear-gradient(rgba(20, 20, 19, .07), rgba(255, 255, 255, .45));
-  --tag-in-on-colour: inset 0 1px 2px rgba(20, 20, 19, .2), inset 0 -1px 0 rgba(255, 255, 255, .75), inset 0 0 0 1px rgba(255, 255, 255, .3), 0 1px 0 rgba(255, 255, 255, .55);
-  --tag-frost: blur(8px) saturate(1.4);
+  /* Tags: air bubbles. Clear glass risen from the surface: it magnifies what's
+     behind it, its shadows take that surface's colour (--tag-tint, an r,g,b
+     triple), and light catches two opposite corners. */
+  --tag-tint: 20, 20, 19;
+  --tag-tint-fowa: 150, 40, 30;
+  --tag-tint-labs: 90, 50, 150;
+  --tag-tint-write: 120, 90, 40;
+  --tag-lens: blur(4px) saturate(1.9) brightness(1.06);
+  --tag-fill: radial-gradient(120% 140% at 50% 120%, rgba(255, 255, 255, .55), rgba(255, 255, 255, 0) 60%), rgba(255, 255, 255, .14);
+  --tag-rim: inset 0 1px 1px rgba(255, 255, 255, .95), inset 0 -1px 1px rgba(255, 255, 255, .75), inset 0 0 1px .5px rgba(20, 20, 19, .14);
+  --tag-halo: 0 0 2px .5px rgba(20, 20, 19, .08);
+  --tag-shine: radial-gradient(closest-side, rgba(255, 255, 255, .95), rgba(255, 255, 255, 0));
 
   /* Focus: a crisp ring with a soft glow, visible on every surface. */
   --focus: #2F63D6;

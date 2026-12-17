@@ -24,15 +24,26 @@ h1, h2, h3, h4 { font-size: inherit; font-weight: inherit; }
 .app { background: var(--bg); }
 .main { flex: 1; min-width: 0; }
 
-/* Tags: debossed glass, the same on every page. */
+/* Tags: air bubbles, the same on every page. */
 .now-tags li, .chips li {
-  display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 999px;
+  --s: var(--tag-tint);
+  position: relative; display: inline-flex; align-items: center; height: 24px; padding: 0 11px; border-radius: 999px;
   font-size: var(--t-12); color: var(--body);
-  background: var(--tag-fill); box-shadow: var(--tag-in);
-  -webkit-backdrop-filter: var(--tag-frost); backdrop-filter: var(--tag-frost);
+  -webkit-backdrop-filter: var(--tag-lens); backdrop-filter: var(--tag-lens);
+  background: var(--tag-fill);
+  box-shadow: var(--tag-rim),
+    inset 0 -6px 9px -4px rgba(var(--s), .24), inset 0 0 4px rgba(var(--s), .1),
+    var(--tag-halo), 0 1px 1px rgba(var(--s), .1), 0 4px 8px -3px rgba(var(--s), .16);
 }
-/* On the colour-banded "Currently shipping for" cards. */
-.now-tags li { background: var(--tag-fill-on-colour); box-shadow: var(--tag-in-on-colour); }
+.now-tags li::before, .now-tags li::after, .chips li::before, .chips li::after {
+  content: ""; position: absolute; border-radius: 50%; background: var(--tag-shine); pointer-events: none;
+}
+.now-tags li::before, .chips li::before { left: 7px; top: 3px; width: 14px; height: 5px; }
+.now-tags li::after, .chips li::after { right: 7px; bottom: 3px; width: 9px; height: 3px; opacity: .95; }
+/* On the colour-banded home cards, shadows take the card's colour. */
+.l-fowa .now-tags li { --s: var(--tag-tint-fowa); }
+.l-labs .now-tags li { --s: var(--tag-tint-labs); }
+.l-write .now-tags li { --s: var(--tag-tint-write); }
 
 /* Icon tile: an icon set in its own small raised white square. */
 .tile {
