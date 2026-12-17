@@ -4,8 +4,8 @@ import GradientASCII from './GradientASCII';
 const HOLD_MS = 3600;   // the reveal takes 2.4s; let it glow a moment
 const FADE_MS = 1200;
 
-/** The Labs arrival: React Bits' GradientASCII across the top of the sheet, behind the
- *  title and intro, in the site's warm line colours. It reveals each time Labs opens,
+/** The Labs arrival: React Bits' GradientASCII filling the whole sheet, behind the
+ *  title, intro and cards, in the site's warm line colours. It reveals each time Labs opens,
  *  then fades away and stops. Left out for reduced motion. */
 export function LabsSky() {
   const [phase, setPhase] = useState<'on' | 'out' | 'off'>('on');
@@ -20,7 +20,7 @@ export function LabsSky() {
   if (phase === 'off') return null;
   return (
     <div className={phase === 'out' ? 'labs-sky out' : 'labs-sky'} aria-hidden="true">
-      <GradientASCII lightMode shape="pinch" scale={1.6} clickEffect="none"
+      <GradientASCII lightMode shape="pinch" scale={2.5} softness={1} clickEffect="none"
         colors={['#F2EFE8', '#D4C09A', '#E8A317', '#FF6B4A']}
         fontFamily="'Google Sans', ui-monospace, monospace" cellSize={18} glow={0.15} grain={0.05} />
     </div>
