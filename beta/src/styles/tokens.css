@@ -67,6 +67,7 @@
   --tag-fill: radial-gradient(120% 140% at 50% 120%, rgba(255, 255, 255, .55), rgba(255, 255, 255, 0) 60%), rgba(255, 255, 255, .14);
   --tag-rim: inset 0 1px 1px rgba(255, 255, 255, .95), inset 0 -1px 1px rgba(255, 255, 255, .75), inset 0 0 1px .5px rgba(20, 20, 19, .14);
   --tag-halo: 0 0 2px .5px rgba(20, 20, 19, .08);
+  --tag-fill-plain: radial-gradient(120% 140% at 50% 120%, rgba(255, 255, 255, .7), rgba(255, 255, 255, 0) 60%), rgba(20, 20, 19, .06);
   --tag-shine: radial-gradient(closest-side, rgba(255, 255, 255, .95), rgba(255, 255, 255, 0));
 
   /* Focus: a crisp ring with a soft glow, visible on every surface. */

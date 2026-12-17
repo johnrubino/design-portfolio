@@ -40,6 +40,9 @@ h1, h2, h3, h4 { font-size: inherit; font-weight: inherit; }
 }
 .now-tags li::before, .chips li::before { left: 7px; top: 3px; width: 14px; height: 5px; }
 .now-tags li::after, .chips li::after { right: 7px; bottom: 3px; width: 9px; height: 3px; opacity: .95; }
+/* On plain surfaces (Labs stacks, About) there's nothing behind the glass to
+   magnify, so the bubble carries a faint tint of its own to read as a pill. */
+.chips li { background: var(--tag-fill-plain); }
 /* On the colour-banded home cards, shadows take the card's colour. */
 .l-fowa .now-tags li { --s: var(--tag-tint-fowa); }
 .l-labs .now-tags li { --s: var(--tag-tint-labs); }
