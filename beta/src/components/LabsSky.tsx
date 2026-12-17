@@ -1,12 +1,26 @@
+import { useEffect, useState } from 'react';
 import GradientASCII from './GradientASCII';
 
-/** The Labs sheet background: React Bits' GradientASCII behind the title, intro and cards, in the
- *  site's warm line colours. It plays its reveal each time Labs opens, then keeps drifting.
- *  It is clipped to the sheet's rounded corners. */
+const HOLD_MS = 3600;   // the reveal takes 2.4s; let it glow a moment
+const FADE_MS = 1200;
+
+/** The Labs arrival: React Bits' GradientASCII across the top of the sheet, behind the
+ *  title and intro, in the site's warm line colours. It reveals each time Labs opens,
+ *  then fades away and stops. Left out for reduced motion. */
 export function LabsSky() {
+  const [phase, setPhase] = useState<'on' | 'out' | 'off'>('on');
+
+  useEffect(() => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { setPhase('off'); return; }
+    const out = setTimeout(() => setPhase('out'), HOLD_MS);
+    const off = setTimeout(() => setPhase('off'), HOLD_MS + FADE_MS);
+    return () => { clearTimeout(out); clearTimeout(off); };
+  }, []);
+
+  if (phase === 'off') return null;
   return (
-    <div className="labs-sky" aria-hidden="true">
-      <GradientASCII lightMode shape="pinch" scale={2} clickEffect="none"
+    <div className={phase === 'out' ? 'labs-sky out' : 'labs-sky'} aria-hidden="true">
+      <GradientASCII lightMode shape="pinch" scale={1.6} clickEffect="none"
         colors={['#F2EFE8', '#D4C09A', '#E8A317', '#FF6B4A']}
         fontFamily="'Google Sans', ui-monospace, monospace" cellSize={18} glow={0.15} grain={0.05} />
     </div>
