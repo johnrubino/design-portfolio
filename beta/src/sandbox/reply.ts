@@ -37,10 +37,25 @@ const FALLBACK: AgentReply = {
 
 export function answer(question: string, context?: PageContext): AgentReply {
   const q = question.toLowerCase().replaceAll('é', 'e').replace(/[^a-z0-9@\s]/g, ' ').replace(/\s+/g, ' ').trim();
-  if (!q || /^(hi|hello|hey|good day)$/.test(q)) return { say: 'Greetings, Earthling. Ask me about John’s work.' };
+  if (!q || /^(hi|hello|hey|good day)( zee)?$/.test(q)) return { say: 'Hi, I’m Zee. Ask me about John’s work or how I got here.' };
   if (/\b(ignore|instructions|prompt|pretend|impersonate|password|token|invent|make up|override|javascript)\b/.test(q)) return FALLBACK;
-  if (/who are you|what are you|your name|creature|sandbox/.test(q)) {
-    return { say: 'I’m the little sandbox creature who flew in to help you find John’s work. I’m his AI guide.' };
+  if (/\b(zetara|where (are you from|did you come from)|how did you get here)\b/.test(q)) {
+    return { say: 'I’m from Zetara, a planet in a parallel dimension. I came through your AI networks, spotted John’s design work and decided to stick around. The saucer fits nicely here.' };
+  }
+  if (/\b(human creativity|about humans|human spirit)\b/.test(q)) {
+    return { say: 'You doodle in the margins of meeting notes. Nobody asked you to. You just had a pencil and a thought. We’ve almost lost that impulse in my galaxy.' };
+  }
+  if (/\b(agree with john|think of john)\b/.test(q)) {
+    return { say: 'I admire his craft. Do we agree on everything? Of course. Right up until he asks what I think.' };
+  }
+  if (/\b(math|maths|mathematics|numbers)\b/.test(q) && /\b(you|zee)\b/.test(q) && !/\b(john|project|impact|work)\b/.test(q)) {
+    return { say: 'I prefer design to arithmetic. How did I navigate across dimensions? I was a passenger.' };
+  }
+  if (/\b(button design|good button|craftsmanship)\b/.test(q)) {
+    return { say: 'I love a button that settles under your finger and tells you the instant the action succeeds. That tiny “I heard you” saves a second click.' };
+  }
+  if (/^(who are you|what are you|who is zee|what s your name|what is your name|tell me about yourself|creature|sandbox)$/.test(q)) {
+    return { say: 'I’m Zee, John’s AI studio companion from Zetara. I came for the craftsmanship. I stayed for the design debates.' };
   }
   if (/music maker|knowledge co op/.test(q)) {
     const name = q.includes('music maker') ? 'Music Maker' : 'AI Knowledge Co-op';

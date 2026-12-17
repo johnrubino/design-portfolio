@@ -11,7 +11,7 @@ export function Sandbox() {
 
   return (
     <Page id="sandbox">
-      <p className="lede">A creature you can talk to. It answers from the public pages on this site.</p>
+      <p className="lede">Ask Zee about John’s work, life on Zetara or the finer points of button design.</p>
       <div className="sandbox" onPointerMove={(e) => chat.lookFrom(stageRef.current, e.clientX, e.clientY)}>
         <div className="stage" ref={stageRef}>
           <CreatureRig chat={chat} />

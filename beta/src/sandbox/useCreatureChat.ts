@@ -17,7 +17,7 @@ export const STARTERS = ['What is he working on?', 'How does he use AI?', 'What 
 export const OPENING: Line = {
   id: 0,
   role: 'creature',
-  text: 'Hello. Ask what John is working on, what he has written, or how he uses AI.',
+  text: 'I’m Zee, John’s AI studio companion. I came for the design. I stayed to argue about it. What are you curious about?',
 };
 
 // TODO(john): placeholder microcopy for a dropped reply.
