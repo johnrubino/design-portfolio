@@ -111,13 +111,47 @@
 }
 .now-list::-webkit-scrollbar { display: none; }
 .now-list:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; border-radius: var(--r-md); }
+/*
+ * Each card sits on soft poster arcs rising from its base: sky, teal, amber and rose.
+ * Adapted from "Arc Bands" by Opensource UI (https://opensourceui.in/components/arc-bands-background),
+ * copyright (c) 2026 Bidyut Kundu, MIT licence: see THIRD_PARTY_NOTICES.md.
+ */
 .now-item {
+  --arc-1: 56, 189, 248;   /* sky */
+  --arc-2: 45, 212, 191;   /* teal */
+  --arc-3: 245, 158, 11;   /* amber */
+  --arc-4: 244, 63, 94;    /* rose */
+  position: relative; isolation: isolate; overflow: hidden;
   flex: 0 0 340px; scroll-snap-align: start;
   display: flex; flex-direction: column; padding: 20px 20px 18px; border-radius: 22px;
-  /* A wash of the card's line colour at the top, fading to white. */
-  background: linear-gradient(180deg, color-mix(in srgb, var(--c, var(--write)) 22%, var(--white)) 0, var(--white) 96px);
+  /* A faint dot grain over a warm cream base. */
+  background:
+    radial-gradient(circle at center, rgba(0, 0, 0, .03) 1px, transparent 1px) 0 0 / 4px 4px,
+    linear-gradient(180deg, #FFFCF7 0%, #FFF8F0 100%);
   box-shadow: var(--raise-1), 0 6px 12px rgba(60, 40, 20, .05);
   transition: box-shadow .25s var(--ease-out), transform .25s var(--ease-out);
+}
+.now-item::before, .now-item::after {
+  content: ""; position: absolute; left: 50%; z-index: -1; pointer-events: none;
+  border-radius: 100%; transform: translateX(-50%);
+}
+/* The crisp arcs. Raised and narrowed from the original, which was made for a
+   full-height section, so all four bands curve up into a short card. */
+.now-item::before {
+  bottom: -6%; width: 108%; height: 74%;
+  background: radial-gradient(ellipse 120% 88% at 50% 100%,
+    rgba(var(--arc-1), .52) 0%, rgba(var(--arc-2), .44) 18%, rgba(var(--arc-3), .38) 40%,
+    rgba(var(--arc-4), .30) 62%, rgba(255, 252, 247, 0) 82%);
+}
+/* The same arcs, blurred, with a white glow at the base on top. */
+.now-item::after {
+  bottom: -4%; width: 96%; height: 60%;
+  background:
+    radial-gradient(ellipse 100% 72% at 50% 100%, rgba(255, 255, 255, .55) 0%, rgba(255, 252, 247, .18) 38%, transparent 72%) 50% 72% / 84% 82% no-repeat,
+    radial-gradient(ellipse 110% 80% at 50% 100%,
+      rgba(var(--arc-1), .28) 0%, rgba(var(--arc-2), .24) 22%, rgba(var(--arc-3), .2) 46%,
+      rgba(var(--arc-4), .16) 68%, transparent 86%);
+  filter: blur(44px);
 }
 .l-fowa { --c: var(--fowa); } .l-fpl { --c: var(--fpl); } .l-ppr { --c: var(--ppr); } .l-labs { --c: var(--labs); } .l-write { --c: var(--write); }
 .now-item:hover { box-shadow: var(--raise-2); transform: translateY(-1px); }
