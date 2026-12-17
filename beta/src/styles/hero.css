@@ -101,20 +101,6 @@
 
 /* Currently shipping for: a row of cards that runs past the sheet's right edge. */
 .now { min-width: 0; }
-.studio-updates { margin-top: 4px; background: var(--tray); border-radius: 16px; color: var(--ink); }
-.studio-updates summary, .studio-updates article {
-  display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; padding: 14px 16px;
-  font-size: var(--t-16);
-}
-.studio-updates summary { cursor: pointer; }
-.studio-updates summary::-webkit-details-marker { display: none; }
-.studio-updates summary::after { content: '+'; }
-.studio-updates[open] summary::after { content: '−'; }
-.studio-updates time { margin-left: auto; }
-.studio-updates article { background: var(--white); margin: 0 4px 4px; border-radius: 12px; }
-.studio-updates[open] { padding-bottom: 1px; }
-.studio-updates h3 { font-size: inherit; font-weight: 600; }
-.studio-updates .now-d { width: 100%; margin: 0; }
 .now-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
 .now .sec { margin: 0; }
 .now-nav { display: flex; gap: 8px; }
