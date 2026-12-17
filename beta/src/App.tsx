@@ -1,5 +1,4 @@
 import { Dock } from './components/Dock';
-import { LabsSky } from './components/LabsSky';
 import { SiteBar } from './components/SiteBar';
 import { About } from './pages/About';
 import { MindBoard } from './pages/MindBoard';
@@ -21,7 +20,6 @@ export function App({ route: initial }: { route: RouteId }) {
   const Page = PAGES[route];
   return (
     <div className="app" onClick={follow}>
-      {route === 'labs' ? <LabsSky /> : null}
       <SiteBar route={route} pending={pending} />
       <span className="sr-only" aria-live="polite">{ROUTE[route].label}</span>
       <main className="main desk" data-route={route}>

@@ -1,8 +1,8 @@
 import GradientASCII from './GradientASCII';
 
-/** The Labs backdrop: React Bits' GradientASCII behind the site bar and the sheet, in the
+/** The Labs sheet background: React Bits' GradientASCII behind the title, intro and cards, in the
  *  site's warm line colours. It plays its reveal each time Labs opens, then keeps drifting.
- *  The bar's frosted glass blurs it; the sheet sits on top of it. */
+ *  It is clipped to the sheet's rounded corners. */
 export function LabsSky() {
   return (
     <div className="labs-sky" aria-hidden="true">

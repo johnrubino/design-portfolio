@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Icon3D } from '../components/Icon3D';
+import { LabsSky } from '../components/LabsSky';
 import { NavoriSheet } from '../components/NavoriSheet';
 import { Page } from '../components/Page';
 import { LABS as C, NAVORI } from '../content/pages';
@@ -51,6 +52,7 @@ export function Labs() {
 
   return (
     <>
+      <LabsSky />
       <div inert={!!story}>
         <Page id="labs">
           <p className="lede">{C.intro}</p>
