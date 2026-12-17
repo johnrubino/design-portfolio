@@ -39,7 +39,7 @@ export function reducedMotion() {
 }
 
 export function useCreatureChat(page?: PortfolioPage) {
-  const motion = useRef({ x: 0, y: 0, pulse: 0 });
+  const motion = useRef({ x: 0, y: 0, pulse: 0, typing: 0 });
   const lookRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const restored = useRef(false);
@@ -320,6 +320,11 @@ export function useCreatureChat(page?: PortfolioPage) {
     else setVisit(reduce ? 'gone' : 'leave');
   };
 
+  /** A keystroke in the chat field: he hears it while he listens. */
+  const typed = () => {
+    motion.current.typing = Math.min(1, motion.current.typing + 0.3);
+  };
+
   const note = visit === 'arrive'
     ? 'The ship is bringing him in.'
     : visit === 'leave'
@@ -330,7 +335,7 @@ export function useCreatureChat(page?: PortfolioPage) {
 
   return {
     motion, lookRef, inputRef, mood, setMood, visit, setVisit, draft, setDraft, lines, heard, ready, busy, canTalk, last, note,
-    ask, retry, stop, startOver, fly, face, look, lookFrom, cancelPending,
+    ask, retry, stop, startOver, fly, face, look, lookFrom, cancelPending, typed,
   };
 }
 

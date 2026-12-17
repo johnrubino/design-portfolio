@@ -23,6 +23,7 @@ import {
 } from 'three';
 import type { Mood, RigProps } from './Creature';
 import { ARCHETYPE, createSpin, GALAXY_FRAGMENT, GALAXY_VERTEX, PHASE } from './galaxy';
+import { createBlend, mix, stepBlend, type Blend } from './creatureBlend';
 
 /** How long the ship takes to bring him in, or to take him home. */
 const PASS = 3;
@@ -112,9 +113,12 @@ export function CreatureGlass(props: RigProps) {
           gl.setClearColor(0x000000, 0);
           gl.toneMapping = ACESFilmicToneMapping;
           gl.toneMappingExposure = 1.05;
+          // What the glass sees through (his galaxy) is drawn at a lower resolution:
+          // the glass softens it anyway, and the galaxy shader is the costliest thing here.
+          gl.transmissionResolutionScale = TRANSMISSION_SCALE;
         }}
       >
-        <FrameRate active={props.visit !== 'here' || props.mood === 'talk' || props.mood === 'think' || props.mood === 'navigate'} />
+        <FrameRate active={props.visit !== 'here' || (props.mood !== 'idle' && props.mood !== 'unsure')} />
         <Studio />
         <hemisphereLight args={['#c5f1f8', '#d7f3f6', 0.95]} />
         <directionalLight position={[2.4, 3.2, 4]} intensity={1.15} color="#ffffff" />
@@ -131,16 +135,27 @@ function FrameRate({ active }: { active: boolean }) {
   const invalidate = useThree(state => state.invalidate);
   useEffect(() => {
     let timer: number | undefined;
+    let settle: number | undefined;
+    const run = (fps: number) => {
+      window.clearInterval(timer);
+      timer = window.setInterval(() => invalidate(), 1000 / fps);
+    };
     const schedule = () => {
       window.clearInterval(timer);
-      if (!document.hidden) {
-        invalidate();
-        timer = window.setInterval(() => invalidate(), active ? 1000 / 60 : 1000 / 20);
-      }
+      window.clearTimeout(settle);
+      if (document.hidden) return;
+      invalidate();
+      run(60);
+      // A mood eases out over a moment, so stay smooth until it has settled.
+      if (!active) settle = window.setTimeout(() => run(20), 900);
     };
     schedule();
     document.addEventListener('visibilitychange', schedule);
-    return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', schedule); };
+    return () => {
+      window.clearInterval(timer);
+      window.clearTimeout(settle);
+      document.removeEventListener('visibilitychange', schedule);
+    };
   }, [active, invalidate]);
   return null;
 }
@@ -376,18 +391,31 @@ function surfaceZ(x: number, y: number) {
   return 0.86 * Math.sqrt(1 - inside);
 }
 
-function makeGlow() {
+/** His warm inner glow while he thinks and talks. */
+const EMBER: Array<[number, string]> = [
+  [0, 'rgba(255, 206, 168, 0.95)'],
+  [0.22, 'rgba(255, 186, 145, 0.5)'],
+  [0.5, 'rgba(255, 176, 140, 0.2)'],
+  [0.78, 'rgba(255, 170, 140, 0.05)'],
+  [1, 'rgba(255, 170, 140, 0)'],
+];
+/** The sky-blue halo behind him while he listens: a tight glow just outside his outline. */
+const HALO: Array<[number, string]> = [
+  [0, 'rgba(126, 201, 255, 0.9)'],
+  [0.8, 'rgba(126, 201, 255, 0.85)'],
+  [0.88, 'rgba(126, 201, 255, 0.42)'],
+  [0.95, 'rgba(126, 201, 255, 0.1)'],
+  [1, 'rgba(126, 201, 255, 0)'],
+];
+
+function makeGlow(stops: Array<[number, string]>) {
   const canvas = document.createElement('canvas');
   canvas.width = 256;
   canvas.height = 256;
   const g = canvas.getContext('2d');
   if (!g) return null;
   const grd = g.createRadialGradient(128, 128, 0, 128, 128, 128);
-  grd.addColorStop(0, 'rgba(255, 206, 168, 0.95)');
-  grd.addColorStop(0.22, 'rgba(255, 186, 145, 0.5)');
-  grd.addColorStop(0.5, 'rgba(255, 176, 140, 0.2)');
-  grd.addColorStop(0.78, 'rgba(255, 170, 140, 0.05)');
-  grd.addColorStop(1, 'rgba(255, 170, 140, 0)');
+  for (const [at, color] of stops) grd.addColorStop(at, color);
   g.fillStyle = grd;
   g.fillRect(0, 0, 256, 256);
   const tex = new CanvasTexture(canvas);
@@ -415,6 +443,10 @@ function makePebble() {
   return geo;
 }
 
+/** How his bob changes with mood: slow and small while he thinks. */
+const BOB_RATE: Record<Mood, number> = { idle: 1.7, listen: 1.7, think: 1, talk: 1.7, unsure: 1.7, navigate: 1.7 };
+const BOB_SIZE: Record<Mood, number> = { idle: 0.044, listen: 0.044, think: 0.016, talk: 0.044, unsure: 0.044, navigate: 0.044 };
+
 function Pebble({ mood, lift, birth, motion }: {
   mood: Mood; lift: RefObject<number>; birth: RefObject<number>; motion: RigProps['motion'];
 }) {
@@ -423,11 +455,15 @@ function Pebble({ mood, lift, birth, motion }: {
   const glow = useRef<PointLight>(null);
   const ember = useRef<SpriteMaterial>(null);
   const emberMesh = useRef<Sprite>(null);
+  const halo = useRef<SpriteMaterial>(null);
   const cool = useMemo(() => new Color('#8edff2'), []);
   const hot = useMemo(() => new Color('#f4d4c2'), []);
-  const glowMap = useMemo(makeGlow, []);
+  const glowMap = useMemo(() => makeGlow(EMBER), []);
+  const haloMap = useMemo(() => makeGlow(HALO), []);
   const geometry = useMemo(makePebble, []);
   const look = useRef({ x: 0, y: 0 });
+  const blend = useRef(createBlend(mood));
+  const bob = useRef(0);
 
   useLayoutEffect(() => {
     if (body.current) {
@@ -436,27 +472,47 @@ function Pebble({ mood, lift, birth, motion }: {
     }
   }, [lift, birth]);
 
+  // Before anything else each frame: ease the moods, then let the signals fade.
+  useFrame((_, dt) => {
+    const heard = motion.current;
+    stepBlend(blend.current, mood, dt, heard);
+    heard.pulse *= Math.exp(-dt * 5);
+    heard.typing *= Math.exp(-dt * 3.5);
+  }, -1);
+
   useFrame((state, dt) => {
     const time = state.clock.elapsedTime;
-    const { x, y, pulse } = motion.current;
-    const glance = mood === 'idle' ? Math.pow(Math.max(0, Math.sin(time * 0.87)), 24) : 0;
+    const { w, energy } = blend.current;
+    const { x, y } = motion.current;
+    const glance = w.idle * Math.pow(Math.max(0, Math.sin(time * 0.87)), 24);
     look.current.x = x + (Math.sin(time * 0.4) - x) * glance;
     look.current.y = y - 0.24 * glance;
     const step = 1 - Math.exp(-8 * Math.min(dt, 0.1));
+    const listening = w.listen * energy;
+    const speaking = w.talk * energy;
     if (body.current) {
       const node = body.current;
-      const bob = mood === 'think' ? Math.sin(time) * 0.016 : Math.sin(time * 1.7) * 0.044;
-      node.position.y = lift.current + (lift.current < 0.05 ? bob : 0);
+      // One running phase, so the bob slows down and speeds up without a jump.
+      bob.current += Math.min(dt, 0.1) * mix(w, BOB_RATE);
+      const sway = Math.sin(bob.current) * mix(w, BOB_SIZE);
+      node.position.y = lift.current + (lift.current < 0.05 ? sway : 0);
       node.visible = birth.current > 0.01;
-      node.scale.setScalar(0.9 * birth.current);
-      const tilt = mood === 'unsure' ? 0.23 : mood === 'navigate' ? -x * 0.21 : -x * 0.05;
+      const tilt = w.unsure * 0.23 - x * (0.05 + 0.16 * w.navigate - 0.05 * w.unsure);
       node.rotation.z += (tilt - node.rotation.z) * step;
-      node.rotation.y += (x * (mood === 'listen' ? 0.15 : 0.09) - node.rotation.y) * step;
-      node.rotation.x += (y * 0.09 + (mood === 'listen' ? 0.09 : 0) - node.rotation.x) * step;
+      node.rotation.y += (x * (0.09 + 0.06 * w.listen) - node.rotation.y) * step;
+      node.rotation.x += (y * 0.09 + 0.09 * w.listen - node.rotation.x) * step;
+      // He swells toward you as he listens, settles wider while he thinks,
+      // and stretches a little on each beat as he talks.
+      const swell = 1 + 0.012 * w.listen + 0.03 * listening;
+      const size = 0.9 * birth.current * swell;
+      node.scale.set(
+        size * (1 + 0.02 * w.think - 0.008 * speaking),
+        size * (1 - 0.03 * w.think + 0.018 * speaking),
+        size * (1 + 0.02 * w.think - 0.008 * speaking),
+      );
       node.scale.y += birth.current * (Math.sin(time * 2.2) * 0.009 + Math.min(0, lift.current) * 0.9);
     }
-    const wave = mood === 'talk' ? 0.25 + 0.75 * pulse : mood === 'think' ? 0.2 + 0.08 * Math.sin(time * 3.5) : 0;
-    motion.current.pulse *= Math.exp(-dt * 5);
+    const wave = w.think * (0.2 + 0.08 * Math.sin(time * 3.5)) + w.talk * (0.25 + 0.75 * energy);
     if (shell.current) {
       shell.current.emissiveIntensity += ((wave * 0.04) - shell.current.emissiveIntensity) * step;
       shell.current.attenuationColor.lerpColors(cool, hot, wave * 0.1);
@@ -464,14 +520,18 @@ function Pebble({ mood, lift, birth, motion }: {
     if (glow.current) glow.current.intensity += ((wave * 0.4) - glow.current.intensity) * step;
     if (ember.current) ember.current.opacity += ((wave * 0.95) - ember.current.opacity) * step;
     if (emberMesh.current) emberMesh.current.scale.setScalar(1.05 + wave * 0.32);
+    if (halo.current) halo.current.opacity = w.listen * (0.6 + 0.4 * energy);
   });
 
   return (
     <group ref={body} scale={0.9}>
+      <sprite position={[0, 0, -1.05]} scale={[2.3, 2.62, 1]}>
+        <spriteMaterial ref={halo} map={haloMap} transparent depthWrite={false} opacity={0} />
+      </sprite>
       <mesh geometry={geometry} renderOrder={0}>
         <meshBasicMaterial colorWrite={false} depthWrite />
       </mesh>
-      <Galaxy geometry={geometry} mood={mood} motion={motion} />
+      <Galaxy geometry={geometry} blend={blend} />
       <mesh geometry={geometry} renderOrder={1}>
         <meshPhysicalMaterial
           ref={shell}
@@ -504,6 +564,9 @@ function Pebble({ mood, lift, birth, motion }: {
   );
 }
 
+/** Resolution of the pass the glass sees through, relative to the canvas. */
+const TRANSMISSION_SCALE = 0.5;
+
 /** The glass's colour, which also tints everything seen through it. */
 const SHELL = '#82d0ed';
 
@@ -525,14 +588,10 @@ const WARM = { anchor: rgb('#2f5fd0'), a: rgb('#4fd2ff'), b: rgb('#8a5cff'), c: 
 const COOL = { anchor: rgb('#2a4aa8'), a: rgb('#9fd8ff'), b: rgb('#6f8cff'), c: rgb('#a6c8ff') };
 
 /** How the galaxy moves in each mood: pace, spin, "voice" and brightness. */
-const GALAXY_MOOD: Record<Mood, { speed: number; spin: number; voice: number; glow: number }> = {
-  idle: { speed: 0.55, spin: 1, voice: 0, glow: 1.15 },
-  listen: { speed: 0.8, spin: 1, voice: 0, glow: 1.25 },
-  think: { speed: 1.9, spin: 1.6, voice: 0.1, glow: 1.35 },
-  talk: { speed: 1.15, spin: 1, voice: 0.18, glow: 1.45 },
-  unsure: { speed: 0.45, spin: 0.8, voice: 0, glow: 1 },
-  navigate: { speed: 1.4, spin: 1.4, voice: 0.12, glow: 1.35 },
-};
+const GALAXY_SPEED: Record<Mood, number> = { idle: 0.55, listen: 0.8, think: 1.9, talk: 1.15, unsure: 0.45, navigate: 1.4 };
+const GALAXY_SPIN: Record<Mood, number> = { idle: 1, listen: 1, think: 1.6, talk: 1, unsure: 0.8, navigate: 1.4 };
+const GALAXY_VOICE: Record<Mood, number> = { idle: 0, listen: 0, think: 0.1, talk: 0.18, unsure: 0, navigate: 0.12 };
+const GALAXY_GLOW: Record<Mood, number> = { idle: 1.15, listen: 1.25, think: 1.35, talk: 1.45, unsure: 1, navigate: 1.35 };
 
 /** Share of the shell the galaxy core fills: nearly all of it across, but flatter, so the blush stays in front. */
 const CORE: [number, number, number] = [0.9, 0.9, 0.5];
@@ -541,9 +600,7 @@ const CORE: [number, number, number] = [0.9, 0.9, 0.5];
  * A galaxy on an opaque core inside the shell. The glass samples what's behind
  * it, so the galaxy shows through softened and tinted, under the eyes and blush.
  */
-function Galaxy({ geometry, mood, motion }: {
-  geometry: SphereGeometry; mood: Mood; motion: RigProps['motion'];
-}) {
+function Galaxy({ geometry, blend }: { geometry: SphereGeometry; blend: RefObject<Blend> }) {
   const mesh = useRef<Mesh>(null);
   const uniforms = useMemo(() => ({
     uRes: { value: new Vector2(200, 200) },
@@ -563,38 +620,52 @@ function Galaxy({ geometry, mood, motion }: {
     uLiftAmt: { value: 0.5 },
     uTint: { value: linear(SHELL) },
     uGain: { value: 1.8 },
+    uWave: { value: 0 },
+    uClock: { value: 0 },
+    uHidden: { value: 0 },
   }), []);
   const spin = useMemo(() => createSpin(), []);
-  const pace = useRef({ time: 0, speed: GALAXY_MOOD[mood].speed, cool: 0 });
+  const pace = useRef({ time: 0 });
+
+  // The glass sees the core through its own render pass. On the main pass the
+  // shell hides the core entirely, so the shader stops at once there: half the cost.
+  useLayoutEffect(() => {
+    const node = mesh.current;
+    if (!node) return;
+    node.onBeforeRender = (renderer, _scene, _camera, _geometry, material) => {
+      const shader = material as ShaderMaterial;
+      shader.uniforms.uHidden.value = renderer.getRenderTarget() === null ? 1 : 0;
+      shader.uniformsNeedUpdate = true;
+    };
+  }, []);
   const scale = useMemo(() => new Vector3(), []);
 
   useFrame((state, dt) => {
     const node = mesh.current;
     if (!node) return;
     const step = Math.min(dt, 0.1);
-    const want = GALAXY_MOOD[mood];
-    const ease = 1 - Math.exp(-3 * step);
-    const p = pace.current;
-    p.speed += (want.speed - p.speed) * ease;
-    p.cool += ((mood === 'unsure' ? 1 : 0) - p.cool) * ease;
-    p.time += step * p.speed;
-    // His reply streams in as pulses; the orb reads them as a voice.
-    const voice = want.voice + (mood === 'talk' ? 0.6 * motion.current.pulse : 0);
+    const { w, energy, clock } = blend.current;
+    const speed = mix(w, GALAXY_SPEED);
+    pace.current.time += step * speed;
+    // The orb was made to hear a voice: here it hears your typing and his speech.
+    const voice = mix(w, GALAXY_VOICE) + energy * (0.35 * w.listen + 0.6 * w.talk);
     // Write to the material's own uniforms: what it holds can be a copy of ours.
     const u = (node.material as ShaderMaterial).uniforms as typeof uniforms;
-    u.uAudio.value = spin.step(step * p.speed, voice, want.spin);
+    u.uAudio.value = spin.step(step * speed, voice, mix(w, GALAXY_SPIN));
     u.uSpin.value = spin.angle;
-    u.uTime.value = p.time;
-    u.uGlow.value += (want.glow - u.uGlow.value) * ease;
-    u.uAnchor.value.lerpVectors(WARM.anchor, COOL.anchor, p.cool);
-    u.uC0.value.lerpVectors(WARM.a, COOL.a, p.cool);
-    u.uC1.value.lerpVectors(WARM.b, COOL.b, p.cool);
-    u.uC2.value.lerpVectors(WARM.c, COOL.c, p.cool);
+    u.uTime.value = pace.current.time;
+    u.uGlow.value = mix(w, GALAXY_GLOW);
+    u.uWave.value = w.think;
+    u.uClock.value = clock;
+    u.uAnchor.value.lerpVectors(WARM.anchor, COOL.anchor, w.unsure);
+    u.uC0.value.lerpVectors(WARM.a, COOL.a, w.unsure);
+    u.uC1.value.lerpVectors(WARM.b, COOL.b, w.unsure);
+    u.uC2.value.lerpVectors(WARM.c, COOL.c, w.unsure);
     // How many pixels tall the core is on screen: the orb thins its stars when small.
     node.getWorldScale(scale);
     const cam = state.camera as typeof state.camera & { fov?: number };
     const span = 2 * Math.abs(cam.position.z) * Math.tan(((cam.fov ?? 30) * Math.PI) / 360);
-    const px = (2 * 1.08 * scale.y / span) * state.size.height * state.gl.getPixelRatio();
+    const px = (2 * 1.08 * scale.y / span) * state.size.height * state.gl.getPixelRatio() * TRANSMISSION_SCALE;
     u.uRes.value.set(px, px);
   });
 

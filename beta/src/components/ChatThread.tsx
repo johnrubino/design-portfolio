@@ -53,7 +53,7 @@ export function Composer({ chat, onAsk, compact = false, dock = false }: {
         <input
           ref={chat.inputRef} id={id} value={draft} maxLength={800} autoComplete="off"
           placeholder={compact || !dock ? 'Ask me about John…' : 'Ask a follow-up…'}
-          onChange={(e) => { chat.setDraft(e.target.value); listen(e.target); }}
+          onChange={(e) => { chat.setDraft(e.target.value); listen(e.target); chat.typed(); }}
           onFocus={e => listen(e.target)}
           onSelect={e => listen(e.currentTarget)}
           onBlur={() => { if (mood === 'listen') chat.setMood('idle'); }}

@@ -224,16 +224,34 @@ uniform vec3 uLift;
 uniform float uLiftAmt;
 uniform vec3 uTint;
 uniform float uGain;
+uniform float uWave;
+uniform float uClock;
+uniform float uHidden;
 ${SHADER_BODY}
 void main() {
+  // Ours: on the main pass the shell covers the core completely, so skip the work there.
+  if (uHidden > 0.5) discard;
   // The view-space normal is where this point would sit on the orb's disc.
   vec2 p = normalize(vNormalView).xy;
   float r = length(p);
+  // While he thinks, a wave travels across his core and the galaxy folds along it.
+  // The wave's shape is adapted from React Bits' SignalOrb (see creatureBlend.ts).
+  float phase = 5.1 * p.x - 3.2 * uClock + 0.34 * sin(p.x * 2.4 + uClock * 1.6);
+  float crest = sin(phase);
+  float swell = 0.5 + 0.5 * sin(2.2 * uClock);
+  vec2 q = p;
+  q.y -= uWave * (0.05 + 0.03 * swell) * crest;
   // The orb's chromatic lens is left out: its edge would sit under the fade below.
-  vec3 col = shade(p);
+  vec3 col = shade(q);
   col *= uGlow;
   // Ours: deep space is lifted toward his blue (a screen blend), so he stays light.
   col = mix(col, 1.0 - (1.0 - clamp(col, 0.0, 1.0)) * (1.0 - uLift), uLiftAmt);
+  // The crest of the wave is a soft line of light over a deeper band, so it reads as it rolls.
+  float line = q.y + 0.04 - (0.1 + 0.05 * swell) * crest;
+  float reach = uWave * (1.0 - smoothstep(0.4, 0.85, r));
+  float under = smoothstep(0.0, 0.08, -line) * (1.0 - smoothstep(0.12, 0.42, -line));
+  col = mix(col, col * vec3(0.62, 0.74, 0.92), reach * under);
+  col += reach * vec3(0.9, 0.97, 1.0) * exp(-line * line * 140.0) * 0.7;
   // The galaxy melts into his glass toward the edge, so there's no hard rim.
   col = mix(col, uRim, smoothstep(0.55, 0.98, r));
   // The orb writes display colour; three.js expects linear light. The glass tints

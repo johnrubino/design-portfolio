@@ -184,6 +184,10 @@ Locally, put the same variables in `beta/.env.local` (git-ignored) and run `npm 
 
 ### Phase 3: animation and personality
 
+- **Mood blending and the galaxy** (done). Moods ease into each other instead of switching (`src/components/creatureBlend.ts`, adapted from React Bits' SignalOrb). A galaxy from Originkit's Cosmic Orb lives inside his glass (`src/components/galaxy.ts`).
+  - listen: a sky-blue halo comes up behind him, and each keystroke makes him swell slightly and kicks the galaxy.
+  - think: he settles a little wider, and a wave of light rolls across his core.
+  - talk: a syllable rhythm, louder while words are streaming, drives his glow, a small stretch on each beat, and the galaxy.
 - **listen:** he leans slightly toward the input. While the visitor types, his eyes track the caret and he blinks less.
 - **think:** eyes up and to one side, the inner light swirls slowly, and the bob slows.
 - **talk:** glow amplitude follows the stream rate, and small squash-and-stretch lands on sentence ends.

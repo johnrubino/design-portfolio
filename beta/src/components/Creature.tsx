@@ -6,7 +6,8 @@ export type Visit = 'arrive' | 'here' | 'leave' | 'gone';
 export interface RigProps {
   mood: Mood;
   visit: Visit;
-  motion: RefObject<{ x: number; y: number; pulse: number }>;
+  /** Where he looks (x, y), a piece of his reply arriving (pulse), and your recent keystrokes (typing). */
+  motion: RefObject<{ x: number; y: number; pulse: number; typing: number }>;
   onVisitDone: (next: 'here' | 'gone') => void;
 }
 
