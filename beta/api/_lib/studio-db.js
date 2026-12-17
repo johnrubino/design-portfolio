@@ -1,4 +1,5 @@
 import pg from 'pg';
+import ca from './supabase-ca.js';
 
 const env = process.env;
 export function configured() {
@@ -12,8 +13,10 @@ export function database() {
   if (!configured()) throw new Error('Studio not configured');
   if (!pool) {
     const url = new URL(env.POSTGRES_URL);
-    url.searchParams.set('sslmode','verify-full');
-    pool = new pg.Pool({ connectionString: url.href, max: 2, connectionTimeoutMillis: 6000, idleTimeoutMillis: 5000, allowExitOnIdle: true });
+    // pg's URL sslmode supersedes the explicit CA options.
+    for (const name of ['sslmode','sslrootcert','sslcert','sslkey','ssl']) url.searchParams.delete(name);
+    pool = new pg.Pool({ connectionString: url.href, ssl: { ca, rejectUnauthorized:true },
+      max: 2, connectionTimeoutMillis: 6000, idleTimeoutMillis: 5000, allowExitOnIdle: true });
     pool.on('error', () => console.warn('Studio database unavailable'));
   }
   return pool;
