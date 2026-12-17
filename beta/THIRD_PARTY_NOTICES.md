@@ -30,6 +30,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+## GradientASCII (React Bits)
+
+The Labs banner in `src/components/GradientASCII.tsx` is this component as published (JavaScript + CSS variant), with the site's warm colours passed in as props. Source: https://reactbits.dev. Same licence as SignalOrb below.
+
 ## SignalOrb (React Bits)
 
 The mood blending, speech rhythm and thinking wave in `src/components/creatureBlend.ts` and `src/components/galaxy.ts` are adapted from it. Source: https://reactbits.dev

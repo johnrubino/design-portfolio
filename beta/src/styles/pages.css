@@ -52,6 +52,8 @@
 .cta-in .page-body { margin-top: 8px; }
 
 /* ---------- Labs ---------- */
+/* Labs banner: React Bits GradientASCII, drawn on paper in the site's warm line colours. */
+.labs-ascii { margin-top: 24px; height: 240px; border-radius: var(--r-lg); background: var(--paper); box-shadow: var(--tray-in); }
 .labs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 32px; }
 .lab { display: flex; flex-direction: column; gap: 10px; padding: 16px 18px 18px; border-radius: var(--r-md); background: var(--sheet); box-shadow: var(--raise-1); }
 .lab-head { display: flex; align-items: center; justify-content: space-between; }
@@ -141,6 +143,7 @@
   .facts { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 760px) {
+  .labs-ascii { height: 180px; }
   .page { padding: 24px 20px; min-height: 0; }
   .page-t { font-size: var(--t-72); }
   .about-hero { grid-template-columns: 1fr; gap: 0; }
