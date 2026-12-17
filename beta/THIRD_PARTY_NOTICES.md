@@ -4,7 +4,7 @@ Code adapted from these projects ships in this site. Their licences ask that the
 
 ## Arc Bands background (Opensource UI)
 
-Used in `src/styles/hero.css` for the "Currently shipping for" cards. Source: https://opensourceui.in/components/arc-bands-background
+Its banding and grain are adapted in `src/styles/hero.css` for the "Currently shipping for" cards. Source: https://opensourceui.in/components/arc-bands-background
 
 ```
 MIT License

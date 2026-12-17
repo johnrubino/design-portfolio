@@ -112,48 +112,30 @@
 .now-list::-webkit-scrollbar { display: none; }
 .now-list:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; border-radius: var(--r-md); }
 /*
- * Each card sits on soft poster arcs rising from its base: sky, teal, amber and rose.
- * Adapted from "Arc Bands" by Opensource UI (https://opensourceui.in/components/arc-bands-background),
+ * Each card is washed in bands of its own line's colour, richest at the base and
+ * running straight across so they fill the card. The banding and the grain are
+ * adapted from "Arc Bands" by Opensource UI (https://opensourceui.in/components/arc-bands-background),
  * copyright (c) 2026 Bidyut Kundu, MIT licence: see THIRD_PARTY_NOTICES.md.
  */
 .now-item {
-  --arc-1: 56, 189, 248;   /* sky */
-  --arc-2: 45, 212, 191;   /* teal */
-  --arc-3: 245, 158, 11;   /* amber */
-  --arc-4: 244, 63, 94;    /* rose */
-  position: relative; isolation: isolate; overflow: hidden;
+  --band-1: 222, 160, 80; --band-2: 212, 192, 154; --band-3: 230, 200, 140; --band-4: 240, 222, 190;
   flex: 0 0 340px; scroll-snap-align: start;
   display: flex; flex-direction: column; padding: 20px 20px 18px; border-radius: 22px;
-  /* A faint dot grain over a warm cream base. */
   background:
     radial-gradient(circle at center, rgba(0, 0, 0, .03) 1px, transparent 1px) 0 0 / 4px 4px,
-    linear-gradient(180deg, #FFFCF7 0%, #FFF8F0 100%);
+    linear-gradient(0deg,
+      rgba(var(--band-1), .5) 0%, rgba(var(--band-2), .4) 34%,
+      rgba(var(--band-3), .3) 67%, rgba(var(--band-4), .22) 100%),
+    #FFFCF7;
   box-shadow: var(--raise-1), 0 6px 12px rgba(60, 40, 20, .05);
   transition: box-shadow .25s var(--ease-out), transform .25s var(--ease-out);
 }
-.now-item::before, .now-item::after {
-  content: ""; position: absolute; left: 50%; z-index: -1; pointer-events: none;
-  border-radius: 100%; transform: translateX(-50%);
-}
-/* The crisp arcs. Raised and narrowed from the original, which was made for a
-   full-height section, so all four bands curve up into a short card. */
-.now-item::before {
-  bottom: -6%; width: 108%; height: 74%;
-  background: radial-gradient(ellipse 120% 88% at 50% 100%,
-    rgba(var(--arc-1), .52) 0%, rgba(var(--arc-2), .44) 18%, rgba(var(--arc-3), .38) 40%,
-    rgba(var(--arc-4), .30) 62%, rgba(255, 252, 247, 0) 82%);
-}
-/* The same arcs, blurred, with a white glow at the base on top. */
-.now-item::after {
-  bottom: -4%; width: 96%; height: 60%;
-  background:
-    radial-gradient(ellipse 100% 72% at 50% 100%, rgba(255, 255, 255, .55) 0%, rgba(255, 252, 247, .18) 38%, transparent 72%) 50% 72% / 84% 82% no-repeat,
-    radial-gradient(ellipse 110% 80% at 50% 100%,
-      rgba(var(--arc-1), .28) 0%, rgba(var(--arc-2), .24) 22%, rgba(var(--arc-3), .2) 46%,
-      rgba(var(--arc-4), .16) 68%, transparent 86%);
-  filter: blur(44px);
-}
-.l-fowa { --c: var(--fowa); } .l-fpl { --c: var(--fpl); } .l-ppr { --c: var(--ppr); } .l-labs { --c: var(--labs); } .l-write { --c: var(--write); }
+/* Bands from the base up. The middle-low band is the line colour itself. */
+.l-fowa  { --c: var(--fowa);  --band-1: 244, 63, 94;   --band-2: 255, 107, 74;  --band-3: 251, 146, 60;  --band-4: 253, 196, 140; }
+.l-fpl   { --c: var(--fpl);   --band-1: 234, 120, 30;  --band-2: 232, 163, 23;  --band-3: 240, 200, 60;  --band-4: 248, 226, 150; }
+.l-ppr   { --c: var(--ppr);   --band-1: 79, 96, 232;   --band-2: 91, 140, 255;  --band-3: 56, 189, 248;  --band-4: 186, 222, 252; }
+.l-labs  { --c: var(--labs);  --band-1: 124, 108, 246; --band-2: 181, 123, 255; --band-3: 226, 128, 240; --band-4: 246, 182, 222; }
+.l-write { --c: var(--write); --band-1: 222, 160, 80; --band-2: 212, 192, 154; --band-3: 230, 200, 140; --band-4: 240, 222, 190; }
 .now-item:hover { box-shadow: var(--raise-2); transform: translateY(-1px); }
 .now-foot { display: flex; align-items: center; gap: 12px; padding-top: 16px; }
 .now-foot .tile-paint { width: 58px; height: 58px; border-radius: 12px; background: var(--white); box-shadow: 0 0 0 1px rgba(20, 20, 19, .08), 0 2px 6px rgba(20, 20, 19, .08); }
