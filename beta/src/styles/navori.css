@@ -1,4 +1,6 @@
-/* A bottom sheet at rest, a full-height reader once the visitor scrolls. */
+/* A bottom sheet at rest, a full-height reader once the visitor scrolls.
+   The section stepper is a row of keycaps joined by a groove: keys sink once
+   read, the groove fills with graphite, and the current key stands tallest. */
 html:has(.story-overlay:not([inert])), body:has(.story-overlay:not([inert])) { overflow: hidden; }
 .story-overlay {
   position: fixed; inset: 0; z-index: 45; isolation: isolate;
@@ -52,10 +54,11 @@ html:has(.story-overlay:not([inert])), body:has(.story-overlay:not([inert])) { o
 .story-steps li { position: relative; }
 .story-steps li + li { margin-top: 4px; }
 .story-steps li:not(:last-child)::after {
-  content: ''; position: absolute; height: 24px; width: 2px; left: 24px; top: 39px;
-  background: rgba(20,20,19,.1); pointer-events: none;
+  content: ''; position: absolute; height: 24px; width: 4px; left: 24px; top: 39px; border-radius: 2px;
+  background: var(--groove); box-shadow: var(--groove-in); pointer-events: none;
+  transition: background .3s, box-shadow .3s;
 }
-.story-steps li.past::after { background: var(--labs); }
+.story-steps li.past::after { background: var(--groove-fill); box-shadow: var(--groove-fill-in); }
 .story-steps button {
   display: flex; align-items: center; gap: 12px; width: 100%; height: 48px;
   border: 0; padding: 0 12px; border-radius: 16px; color: var(--body); background: transparent;
@@ -66,12 +69,20 @@ html:has(.story-overlay:not([inert])), body:has(.story-overlay:not([inert])) { o
   color: var(--ink); background: var(--white); box-shadow: var(--raise-2); font-weight: 500; z-index: 1;
 }
 .step-number {
-  display: grid; place-items: center; width: 26px; height: 26px;
-  font-size: var(--t-12); font-weight: 600; font-variant-numeric: tabular-nums; border-radius: 50%;
-  background: var(--sheet); box-shadow: var(--raise-1);
+  position: relative; display: grid; place-items: center; flex: none; width: 28px; height: 26px; border-radius: 8px;
+  font-size: var(--t-12); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--body);
+  background: var(--key-light); box-shadow: var(--key-up); transform: translateY(-1px);
+  transition: transform .18s var(--ease-spring), box-shadow .18s, background .18s;
 }
-.story-steps .past .step-number { background: var(--labs); color: var(--ink); }
-.story-steps button[aria-current] .step-number { background: var(--key-dark); color: var(--white); box-shadow: var(--key-edge); }
+.story-steps button:active .step-number { transform: translateY(1px); box-shadow: var(--key-down); }
+.story-steps .past .step-number { color: var(--ink); background: var(--key-sunk); box-shadow: var(--key-down); transform: translateY(1px); }
+.story-steps button[aria-current] .step-number {
+  color: var(--white); background: var(--key-dark); box-shadow: var(--key-dark-up); transform: translateY(-2px);
+}
+.story-steps button[aria-current] .step-number::after {
+  content: ''; position: absolute; top: 4px; right: 4px; width: 4px; height: 4px; border-radius: 50%;
+  background: var(--key-lamp); box-shadow: var(--key-lamp-glow);
+}
 
 .story { min-width: 0; }
 .story-sec { padding: 56px 0; }
@@ -119,17 +130,20 @@ html:has(.story-overlay:not([inert])), body:has(.story-overlay:not([inert])) { o
     display: block; z-index: 2;
   }
   .story-picker {
-    padding: 7px 14px 7px 8px; gap: 9px; font-size: var(--t-12); font-weight: 500;
+    padding: 7px 14px 7px 7px; gap: 10px; font-size: var(--t-12); font-weight: 500;
     max-width: calc(100vw - 136px); box-shadow: var(--raise-3);
   }
   .story-picker[aria-expanded="true"] > svg { transform: rotate(180deg); }
-  .story-counter {
-    position: relative; flex: none; width: 34px; height: 34px; display: grid;
-    place-items: center; font-variant-numeric: tabular-nums;
+  /* The current step's key, then its name over a strip of six segments. */
+  .story-key {
+    flex: none; display: grid; place-items: center; width: 32px; height: 30px; border-radius: 10px;
+    font-weight: 600; font-variant-numeric: tabular-nums; color: var(--white);
+    background: var(--key-dark); box-shadow: var(--key-dark-up);
   }
-  .story-counter svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
-  .story-counter circle { fill: none; stroke: var(--tray); stroke-width: 3px; }
-  .story-counter circle + circle { stroke: var(--labs); stroke-linecap: round; }
+  .story-now { display: grid; gap: 4px; min-width: 0; text-align: left; }
+  .story-segs { display: flex; gap: 3px; }
+  .story-segs span { width: 12px; height: 4px; border-radius: 2px; background: var(--groove-off); box-shadow: var(--groove-in); transition: background .3s; }
+  .story-segs .on { background: var(--groove-on); }
   #story-menu {
     position: absolute; bottom: calc(100% + 12px); left: 0; border-radius: 22px; overflow-y: auto;
     width: min(254px, calc(100vw - 56px)); max-height: calc(80dvh - 106px); box-shadow: var(--raise-3);
@@ -145,5 +159,6 @@ html:has(.story-overlay:not([inert])), body:has(.story-overlay:not([inert])) { o
 }
 @media (prefers-reduced-motion: reduce) {
   .story-overlay, .story-overlay[inert], .story-pane, .story-overlay[inert] .story-pane { transition: none; }
+  .step-number, .story-steps li::after, .story-segs span { transition: none; }
   #story-menu:not([hidden]) { animation: none; }
 }

@@ -143,7 +143,6 @@
 .now-t { font-family: var(--display); font-size: var(--t-22); font-weight: 600; letter-spacing: -.015em; line-height: 1.2; color: var(--ink); }
 .now-d { font-size: var(--t-16); line-height: 1.45; color: var(--ink); margin-top: 8px; }
 .now-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 16px; font-family: var(--mono); font-size: var(--t-12); color: var(--muted); }
-.now-tags li { border-radius: 999px; padding: 1px 8px; background: var(--tray); box-shadow: inset 0 1px 1px rgba(20, 20, 19, .07); }
 
 /* Writing: the latest essays as feed cards. The Substack subtitle is underlined in coral. */
 .feed .sec { margin-top: 0; }

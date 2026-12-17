@@ -147,14 +147,15 @@ export function NavoriSheet({ target, close }: { target: string | null; close: (
         <nav className="story-mobile" ref={menu} aria-label="Case study sections">
           <button ref={toggle} className="story-picker" type="button" aria-expanded={menuOpen}
             aria-controls="story-menu" onClick={() => setMenuOpen(!menuOpen)}>
-            <span className="story-counter">
-              <svg viewBox="0 0 36 36" aria-hidden="true">
-                <circle cx="18" cy="18" r="16" pathLength="100" />
-                <circle cx="18" cy="18" r="16" pathLength="100" strokeDasharray={100 * (active + 1) / sections.length + ' 100'} />
-              </svg>
+            <span className="story-key">
               {active + 1}<span className="sr-only"> of {sections.length}</span>
             </span>
-            {labels[sections[active].id]}
+            <span className="story-now">
+              {labels[sections[active].id]}
+              <span className="story-segs" aria-hidden="true">
+                {sections.map((s, i) => <span key={s.id} className={i <= active ? 'on' : undefined} />)}
+              </span>
+            </span>
             <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
               <path d="m4 10 4-4 4 4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
             </svg>

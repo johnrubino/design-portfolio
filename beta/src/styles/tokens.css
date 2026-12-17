@@ -38,6 +38,31 @@
   --key-dark: linear-gradient(#3A3A38, #1C1C1B);
   --key-edge: inset 0 1px 0 rgba(255, 255, 255, .14), 0 0 0 1px #111, 0 2px 4px rgba(0, 0, 0, .22);
 
+  /* Keycaps (the Navori stepper): keys stand on a lip, sink once done, and the
+     current one stands tallest with a small warm light. */
+  --key-light: linear-gradient(#FFFFFF, #F1EFEB);
+  --key-sunk: linear-gradient(#D9D6D0, #E4E1DC);
+  --key-up: inset 0 1px 0 #fff, 0 0 0 1px rgba(20, 20, 19, .1), 0 2px 0 #D3CFC8, 0 3px 5px rgba(20, 20, 19, .1);
+  --key-down: inset 0 1px 2px rgba(20, 20, 19, .24), 0 0 0 1px rgba(20, 20, 19, .1), 0 1px 0 rgba(255, 255, 255, .8);
+  --key-dark-up: inset 0 1px 0 rgba(255, 255, 255, .14), 0 0 0 1px #111, 0 3px 0 #000, 0 5px 8px rgba(0, 0, 0, .25);
+  --key-lamp: #FFF4DC;
+  --key-lamp-glow: 0 0 5px 1px rgba(255, 232, 190, .85);
+  /* Grooves: a channel cut into a tray, filled with graphite as you progress. */
+  --groove: #D9D6D0;
+  --groove-in: inset 0 1px 1px rgba(20, 20, 19, .2), 0 1px 0 rgba(255, 255, 255, .75);
+  --groove-fill: linear-gradient(#5A5853, #2E2D2B);
+  --groove-fill-in: inset 0 1px 1px rgba(0, 0, 0, .4), 0 1px 0 rgba(255, 255, 255, .75);
+  --groove-off: #E1DED9;
+  --groove-on: #3A3A38;
+
+  /* Tags: debossed glass. Sunk into the surface with a lit bottom lip, and
+     frosted inside so a coloured card shows through. */
+  --tag-fill: linear-gradient(rgba(20, 20, 19, .06), rgba(255, 255, 255, .55));
+  --tag-in: inset 0 1px 2px rgba(20, 20, 19, .15), inset 0 -1px 0 rgba(255, 255, 255, .95), inset 0 0 0 1px rgba(20, 20, 19, .04), 0 1px 0 rgba(255, 255, 255, .9);
+  --tag-fill-on-colour: linear-gradient(rgba(20, 20, 19, .07), rgba(255, 255, 255, .45));
+  --tag-in-on-colour: inset 0 1px 2px rgba(20, 20, 19, .2), inset 0 -1px 0 rgba(255, 255, 255, .75), inset 0 0 0 1px rgba(255, 255, 255, .3), 0 1px 0 rgba(255, 255, 255, .55);
+  --tag-frost: blur(8px) saturate(1.4);
+
   /* Focus: a crisp ring with a soft glow, visible on every surface. */
   --focus: #2F63D6;
   --focus-glow: 0 0 0 5px rgba(47, 99, 214, .2);
