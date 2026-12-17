@@ -55,7 +55,7 @@
 /* Labs arrival: React Bits GradientASCII filling the sheet, under its content and clipped to its
    corners; it lifts away once the reveal has played. */
 .sheet:has(> .labs-sky) { position: relative; isolation: isolate; }
-.labs-sky { position: absolute; inset: 0; z-index: -1; border-radius: inherit; overflow: hidden; pointer-events: none; transition: opacity 1200ms ease; }
+.labs-sky { position: absolute; inset: 0; z-index: -1; border-radius: inherit; overflow: hidden; pointer-events: none; transition: opacity 3000ms cubic-bezier(.45, 0, .25, 1); }
 .labs-sky.out { opacity: 0; }
 .labs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 32px; }
 .lab { display: flex; flex-direction: column; gap: 10px; padding: 16px 18px 18px; border-radius: var(--r-md); background: var(--sheet); box-shadow: var(--raise-1); }

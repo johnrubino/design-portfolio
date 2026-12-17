@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import GradientASCII from './GradientASCII';
 
 const HOLD_MS = 3600;   // the reveal takes 2.4s; let it glow a moment
-const FADE_MS = 1200;
+const FADE_MS = 3000;   // keep in step with .labs-sky in pages.css
 
 /** The Labs arrival: React Bits' GradientASCII filling the whole sheet, behind the
  *  title, intro and cards, in the site's warm line colours. It reveals each time Labs opens,
