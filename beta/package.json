@@ -9,6 +9,7 @@
     "build:artifact": "NODE_USE_ENV_PROXY=1 node --no-warnings scripts/fetch-posts.mjs && tsc --noEmit && vite build --mode artifact --outDir dist-artifact && vite build --mode artifact --ssr src/entry-server.tsx --outDir dist-ssr && node scripts/prerender.mjs dist-artifact",
     "preview": "vite preview",
     "test": "vitest run",
+    "eval:creature": "node scripts/eval-creature.mjs",
     "test:e2e": "playwright test",
     "typecheck": "tsc --noEmit",
     "prebuild": "NODE_USE_ENV_PROXY=1 node --no-warnings scripts/fetch-posts.mjs"

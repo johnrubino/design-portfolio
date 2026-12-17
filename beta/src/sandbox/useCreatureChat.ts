@@ -6,6 +6,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import type { Mood, Visit } from '../components/Creature';
+import { pageContext, splitReply, type PortfolioPage, type Destination } from './guide';
 import { pieces, withoutOpenLink } from './links';
 import { streamReply, type Turn } from './live';
 import { loadConversation, loadVisit, saveConversation, saveVisit, type Line } from './memory';
@@ -37,9 +38,11 @@ export function reducedMotion() {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
-export function useCreatureChat() {
+export function useCreatureChat(page?: PortfolioPage) {
+  const motion = useRef({ x: 0, y: 0, pulse: 0 });
   const lookRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const restored = useRef(false);
   const nextId = useRef(1);
   const [mood, setMood] = useState<Mood>('idle');
   const [visit, setVisitState] = useState<Visit>('arrive');
@@ -65,6 +68,8 @@ export function useCreatureChat() {
   // whether he has already arrived (the saucer plays once per session).
   // Pages are prerendered without either, so this runs after hydration.
   useEffect(() => {
+    if (restored.current) return;
+    restored.current = true;
     const saved = loadConversation();
     if (saved.length) {
       setLines([OPENING, ...saved]);
@@ -72,7 +77,11 @@ export function useCreatureChat() {
     }
     const seen = loadVisit();
     if (seen) setVisitState(seen);
-    else if (reducedMotion()) setVisitState('here');
+    else {
+      // Claim the arrival immediately so navigating mid-flight never repeats it.
+      saveVisit('here');
+      if (reducedMotion()) setVisitState('here');
+    }
     setReady(true);
   }, []);
 
@@ -102,14 +111,20 @@ export function useCreatureChat() {
     stops.current.push(() => window.clearTimeout(id));
   };
 
-  const stopAll = () => {
+  const cancelPending = () => {
     for (const stop of stops.current) stop();
     stops.current = [];
+  };
+
+  const stopAll = () => {
+    cancelPending();
     setLines(finish);
   };
 
   /** Where he looks, from -1 to 1 on each axis. */
   const face = (x: number, y: number) => {
+    motion.current.x = x;
+    motion.current.y = y;
     const el = lookRef.current;
     if (!el) return;
     el.style.setProperty('--lx', x.toFixed(3));
@@ -118,7 +133,7 @@ export function useCreatureChat() {
 
   /** Follow the pointer, unless he's busy thinking or talking. */
   const look = (x: number, y: number) => {
-    if (mood === 'think' || mood === 'talk') return;
+    if (mood !== 'idle' || reducedMotion()) return;
     face(x, y);
   };
 
@@ -131,8 +146,7 @@ export function useCreatureChat() {
 
   /** The visitor cut him off: keep what's on screen, cancel the rest, and let him settle. */
   const stop = () => {
-    for (const s of stops.current) s();
-    stops.current = [];
+    cancelPending();
     setLines((prev) => {
       const next = prev.map((line) => {
         if (line.done !== false) return line;
@@ -146,6 +160,7 @@ export function useCreatureChat() {
     setHeard('Stopped.');
     setMood('idle');
     // A small glance down and back: he heard you.
+    motion.current.pulse = 0;
     face(0, 0.35);
     later(() => face(0, 0), 260);
   };
@@ -157,7 +172,7 @@ export function useCreatureChat() {
   /** Think, then write out the reply to `text`. `before` is the conversation up to and including the question. */
   const respond = (text: string, before: Line[]) => {
     const history: Turn[] = before
-      .filter((l) => l.id !== OPENING.id && l.done !== false && l.text)
+      .filter((l) => l.id !== OPENING.id && l.done !== false && !l.stopped && !l.interrupted && !l.failed && l.text)
       .slice(-HISTORY)
       .map((l) => ({ role: l.role === 'you' ? 'user' : 'assistant', content: l.text }));
 
@@ -169,7 +184,12 @@ export function useCreatureChat() {
     const ctrl = new AbortController();
     stops.current.push(() => ctrl.abort());
     const asked = performance.now();
+    const context = page ? pageContext(page) : undefined;
+    let raw = '';
     let full = '';
+    let fallback: Line['fallback'];
+    let destination: Destination | undefined;
+    let uncertain = false;
     let links: AgentLink[] | undefined;
     let written = 0;
     let started = false;
@@ -180,23 +200,28 @@ export function useCreatureChat() {
     const tick = () => {
       const behind = full.length - written;
       if (behind > 0) {
-        written += reduce ? behind : Math.max(1, Math.ceil(behind / 24));
+        const count = reduce ? behind : Math.min(behind, Math.max(2, Math.ceil(behind / 14)));
+        written += count;
+        motion.current.pulse = Math.min(1, count / 8 + (full[written - 1] === ' ' ? 0.35 : 0));
         const shown = full.slice(0, written);
         update(replyId, { text: full, shown: written < full.length || !ended ? withoutOpenLink(shown) : shown });
         return;
       }
       if (!ended) return;
       window.clearInterval(timer);
-      update(replyId, { text: full, shown: undefined, done: true, links, failed: failed || undefined });
-      setHeard(pieces(full).map((p) => p.text).join('') + (failed ? ' You can retry.' : ''));
+      update(replyId, { text: full, shown: undefined, done: true, links, fallback, destination, failed: failed || undefined });
+      motion.current.pulse = 0;
+      if (uncertain || failed) setMood('unsure');
+      const status = fallback === 'offline' ? 'Offline. Saved answer. ' : fallback === 'limited' ? 'Live chat busy. Saved answer. ' : '';
+      setHeard(status + pieces(full).map((p) => p.text).join('') + (failed ? ' You can retry.' : ''));
       later(() => {
         setMood('idle');
         face(0, 0);
-      }, 240);
+      }, uncertain || failed ? 1450 : 240);
     };
 
     const begin = () => {
-      if (started) return;
+      if (started || ctrl.signal.aborted) return;
       started = true;
       setLines((prev) => [...prev, { id: replyId, role: 'creature', text: '', shown: '', done: false }]);
       setMood('talk');
@@ -213,17 +238,29 @@ export function useCreatureChat() {
     };
 
     const onText = (chunk: string) => {
-      if (!full) beginSoon();
-      full += chunk;
+      if (ctrl.signal.aborted) return;
+      raw += chunk;
+      const visible = splitReply(raw).text;
+      if (!full && visible) beginSoon();
+      full = visible;
     };
 
-    streamReply(history, onText, ctrl.signal)
+    streamReply(history, onText, ctrl.signal, context)
       .then((result) => {
-        if (result === 'offline') {
-          const scripted = answer(text);
+        if (ctrl.signal.aborted) return;
+        if (result !== 'live') {
+          const scripted = answer(text, context);
+          fallback = result;
           full = scripted.say;
           links = scripted.links;
+          destination = scripted.destination;
+          uncertain = !!scripted.uncertain;
           beginSoon();
+        } else {
+          const parsed = splitReply(raw);
+          if (!parsed.text.trim()) throw new Error('empty reply');
+          destination = parsed.destination;
+          uncertain = !!parsed.uncertain;
         }
       })
       .catch(() => {
@@ -239,7 +276,7 @@ export function useCreatureChat() {
 
   const ask = (raw: string) => {
     const text = raw.trim();
-    if (!text || mood === 'think' || !canTalk) return;
+    if (!text || busy || !canTalk) return;
     setDraft('');
     stopAll();
     const you: Line = { id: nextId.current++, role: 'you', text };
@@ -263,6 +300,7 @@ export function useCreatureChat() {
   /** Forget this conversation and start a new one. */
   const startOver = () => {
     stopAll();
+    setDraft('');
     setLines([OPENING]);
     nextId.current = 1;
     setMood('idle');
@@ -291,8 +329,8 @@ export function useCreatureChat() {
         : mood === 'think' ? 'Thinking.' : mood === 'talk' ? 'Answering.' : 'The eyes follow the pointer.';
 
   return {
-    lookRef, inputRef, mood, setMood, visit, setVisit, draft, setDraft, lines, heard, ready, busy, canTalk, last, note,
-    ask, retry, stop, startOver, fly, face, look, lookFrom,
+    motion, lookRef, inputRef, mood, setMood, visit, setVisit, draft, setDraft, lines, heard, ready, busy, canTalk, last, note,
+    ask, retry, stop, startOver, fly, face, look, lookFrom, cancelPending,
   };
 }
 

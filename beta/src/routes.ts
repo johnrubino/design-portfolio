@@ -1,3 +1,5 @@
+import { SITE } from './content/site';
+
 /**
  * The site's pages. Each is prerendered to its own HTML file
  * (scripts/prerender.mjs) and the sidebar links them in this order.
@@ -26,6 +28,10 @@ export const ROUTES: Route[] = [
 ];
 
 export const ROUTE = Object.fromEntries(ROUTES.map((r) => [r.id, r])) as Record<RouteId, Route>;
+
+export function titleFor(id: RouteId) {
+  return id === 'home' ? SITE.title : ROUTE[id].label + ' · ' + SITE.title;
+}
 
 /**
  * Link to a page. The preview build is served from a sub-path, so it links

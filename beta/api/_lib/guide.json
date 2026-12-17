@@ -1,0 +1,20 @@
+{
+  "pages": {
+    "home": "/",
+    "labs": "/labs",
+    "writing": "/writing",
+    "about": "/about",
+    "board": "/board",
+    "resume": "/resume"
+  },
+  "destinations": {
+    "navori-system": { "page": "labs", "title": "Navori’s four agents and routing", "action": "Show me the four agents" },
+    "navori-chat": { "page": "labs", "title": "Why John moved beyond chat", "action": "Show me why chat fell short" },
+    "navori-design": { "page": "labs", "title": "Navori’s native app and interface decisions", "action": "Show me how he designed it" },
+    "navori-reflection": { "page": "labs", "title": "Lessons and limits of Navori", "action": "Show me what he learned" },
+    "howai": { "page": "home", "title": "How John uses AI", "action": "Show me his AI process" },
+    "current-work": { "page": "home", "title": "Current work", "action": "Show me his current work" },
+    "essays": { "page": "writing", "title": "Design Thinker essays", "action": "Show me his writing" },
+    "experience": { "page": "resume", "title": "Work experience and outcomes", "action": "Show me his experience" }
+  }
+}

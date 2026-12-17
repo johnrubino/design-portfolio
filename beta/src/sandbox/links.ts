@@ -1,3 +1,5 @@
+import guide from '../../api/_lib/guide.json';
+
 /**
  * Replies may end with markdown links, [text](url). Only links to this site,
  * John's email, Substack and LinkedIn become anchors; anything else stays text,
@@ -5,15 +7,19 @@
  */
 export type Piece = { text: string; href?: string };
 
-const HOSTS = new Set(['johnrubino.design', 'www.johnrubino.design', 'johnrubino.substack.com', 'www.linkedin.com', 'linkedin.com']);
+const pages = new Set(Object.values(guide.pages));
 
 export function safeHref(href: string): string | null {
   const h = href.trim();
-  if (/^\/(?!\/)[\w\-./#?=&%]*$/.test(h)) return h;
+  if (pages.has(h)) return h;
   if (/^mailto:johnrubinodesign@gmail\.com$/i.test(h)) return h;
   try {
     const url = new URL(h);
-    return url.protocol === 'https:' && HOSTS.has(url.hostname) ? url.href : null;
+    if (url.protocol !== 'https:' || url.username || url.password || url.port || url.search || url.hash) return null;
+    if (url.hostname === 'johnrubino.substack.com' && /^\/(?:p\/[a-z0-9-]+\/?)?$/.test(url.pathname)) return url.href;
+    if (/^(www\.)?linkedin\.com$/.test(url.hostname) && /^\/in\/john-rubino\/?$/.test(url.pathname)) return url.href;
+    if (/^(www\.)?johnrubino\.design$/.test(url.hostname) && pages.has(url.pathname)) return url.pathname;
+    return null;
   } catch {
     return null;
   }

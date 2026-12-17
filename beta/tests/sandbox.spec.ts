@@ -1,10 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
 
-// The preview build has no /api/creature, so he answers from the scripted
-// replies: same timing and moods as a live reply, and predictable text.
+// Keep scripted replies predictable even with a real preview credential.
+test.beforeEach(async ({ context }) => {
+  await context.route('**/api/creature', route => route.fulfill({ status: 503 }));
+});
 
 const STARTER = 'What has he written?';
-const FULL = 'Design Thinker is John’s Substack, short essays on design practice and AI. The latest is “Figma isn’t always the starting line.”';
+const PREFIX = 'Design Thinker is John’s Substack, with essays on design practice and AI.';
 
 async function arrived(page: Page) {
   await page.goto('/sandbox');
@@ -26,8 +28,7 @@ test('Stop cuts a reply short, keeps what was written, and hands Send back', asy
 
   const kept = await reply(page).locator('p').first().innerText();
   expect(kept.endsWith('…')).toBe(true);
-  expect(kept.length).toBeLessThan(FULL.length);
-  expect(FULL.startsWith(kept.slice(0, -1))).toBe(true);
+  expect(kept.slice(0, -1).slice(0, PREFIX.length)).toBe(PREFIX.slice(0, kept.length - 1));
   await expect(reply(page).locator('.bubble-note')).toHaveText('Stopped');
   await expect(page.locator('.creature-bob')).toHaveAttribute('data-mood', 'idle');
   await expect(action(page)).toHaveText('Send');
@@ -62,7 +63,7 @@ test('Escape stops him while he is still thinking, before any reply', async ({ p
   await expect(page.locator('.bubble-you')).toHaveCount(1);
   await expect(page.locator('.bubble-creature')).toHaveCount(2);
   await expect(reply(page)).toContainText('Bank of New York');
-  await expect(reply(page).locator('.bubble-note')).toHaveCount(0);
+  await expect(reply(page).locator('.bubble-note')).toHaveText('Offline · Saved answer');
 });
 
 test('a dropped reply offers Retry, and Retry asks again', async ({ page }) => {

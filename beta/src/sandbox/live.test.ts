@@ -20,13 +20,18 @@ describe('streamReply', () => {
     expect(got.join('')).toBe('Hello there.');
   });
 
-  it('goes offline (scripted replies) when the endpoint is missing, unset or busy', async () => {
-    for (const status of [404, 429, 503]) {
+  it('goes offline (scripted replies) when the endpoint is missing or unset', async () => {
+    for (const status of [404, 503]) {
       serve(new Response('{}', { status, headers: { 'content-type': 'application/json' } }));
       await expect(streamReply(ASK, () => {}, new AbortController().signal)).resolves.toBe('offline');
     }
     serve(new Response('<!doctype html>', { headers: { 'content-type': 'text/html' } }));
     await expect(streamReply(ASK, () => {}, new AbortController().signal)).resolves.toBe('offline');
+  });
+
+  it('distinguishes a rate limit from static preview', async () => {
+    serve(new Response('{}', { status: 429 }));
+    await expect(streamReply(ASK, () => {}, new AbortController().signal)).resolves.toBe('limited');
   });
 
   it('throws (Retry) on no connection, a host error, or a stream that breaks partway', async () => {

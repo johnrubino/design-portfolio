@@ -13,47 +13,60 @@ import {
   PMREMGenerator,
   PointLight,
   SphereGeometry,
+  ShaderMaterial,
   SpotLight,
   Sprite,
   SpriteMaterial,
   SRGBColorSpace,
   Vector3,
 } from 'three';
-import type { Mood, Visit } from './Creature';
+import type { Mood, RigProps } from './Creature';
 
 /** How long the ship takes to bring him in, or to take him home. */
-const PASS = 5.6;
+const PASS = 3;
 const HOVER = 2.55;
 const AWAY = 3.85;
 
-function makeBeam() {
-  const canvas = document.createElement('canvas');
-  canvas.width = 256;
-  canvas.height = 512;
-  const g = canvas.getContext('2d');
-  if (!g) return null;
-  const img = g.createImageData(256, 512);
-  for (let y = 0; y < 512; y += 1) {
-    const down = y / 511;
-    const half = 22 + down * 100;
-    const fade = 1 - down * 0.12;
-    for (let x = 0; x < 256; x += 1) {
-      const t = Math.min(1, Math.abs(x - 128) / half);
-      const u = t <= 0.58 ? 0 : (t - 0.58) / 0.42;
-      const edge = t >= 1 ? 0 : u <= 0 ? 1 : 1 - u * u * (3 - 2 * u);
-      const a = Math.round(edge * fade * 255);
-      const i = (y * 256 + x) * 4;
-      img.data[i] = 255;
-      img.data[i + 1] = 250;
-      img.data[i + 2] = 236;
-      img.data[i + 3] = a;
-    }
+// Render a cone of illuminated mist back-to-front in one instanced draw.
+// Every slice depth-tests against the shell, eyes and ship. Only the mist
+// between the viewer and each visible surface contributes to that pixel.
+const SLICES = 40;
+const beamVertex = `
+  varying vec3 samplePoint;
+  void main() {
+    float z = ((float(gl_InstanceID) + 0.5) / ${SLICES}.0 - 0.5) * 3.4;
+    vec3 point = vec3(position.xy, z);
+    samplePoint = vec3(point.x, 1.0 - uv.y, point.z);
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(point, 1.0);
   }
-  g.putImageData(img, 0, 0);
-  const tex = new CanvasTexture(canvas);
-  tex.colorSpace = SRGBColorSpace;
-  return tex;
-}
+`;
+const beamFragment = `
+  uniform float strength;
+  uniform float bodyDepth;
+  uniform float bodyRadius;
+  varying vec3 samplePoint;
+  void main() {
+    float down = samplePoint.y;
+    float radius = 0.58 + 1.08 * pow(down, 0.42);
+    float r = length(samplePoint.xz) / radius;
+    if (r > 1.0) discard;
+    float edge = 1.0 - smoothstep(0.80, 1.0, r);
+    float core = exp(-3.0 * r * r);
+    float falloff = 1.0 - smoothstep(0.92, 1.0, down);
+    // A translucent pebble leaves a soft penumbra below it. It moves with
+    // the descent, leaving more light along the outside of the column.
+    float below = smoothstep(bodyDepth, bodyDepth + 0.15, down);
+    float shade = below * (1.0 - smoothstep(bodyRadius * 0.55, bodyRadius + 0.18, length(samplePoint.xz)));
+    float density = (0.64 + 0.35 * core) * (1.0 - 0.55 * shade) * edge * falloff / (0.72 + down);
+    float opacity = 1.0 - exp(-density * strength * (3.4 / ${SLICES}.0));
+    // Dither sub-byte opacity to avoid rings when the slices accumulate.
+    float noise = fract(52.982 * fract(dot(gl_FragCoord.xy, vec2(0.06711, 0.00584)) + samplePoint.z * 0.37));
+    opacity = floor(opacity * 255.0 + noise) / 255.0;
+    vec3 light = mix(vec3(1.0, 0.72, 0.34), vec3(1.0, 0.96, 0.79), core);
+    gl_FragColor = vec4(light, opacity);
+    #include <colorspace_fragment>
+  }
+`;
 
 function makePool() {
   const canvas = document.createElement('canvas');
@@ -63,7 +76,7 @@ function makePool() {
   if (!g) return null;
   const rad = g.createRadialGradient(128, 128, 8, 128, 128, 120);
   rad.addColorStop(0, 'rgba(255,255,255,0.95)');
-  rad.addColorStop(0.4, 'rgba(255,252,246,0.4)');
+  rad.addColorStop(0.5, 'rgba(255,218,138,0.62)');
   rad.addColorStop(1, 'rgba(255,252,246,0)');
   g.fillStyle = rad;
   g.fillRect(0, 0, 256, 256);
@@ -83,70 +96,60 @@ function ramp(p: number, from: number, to: number) {
  * driven by the page: where he looks, and when a reply is being written.
  * A metal saucer brings him in and takes him home.
  */
-export function CreatureGlass({
-  mood,
-  visit,
-  onVisitDone,
-}: {
-  mood: Mood;
-  visit: Visit;
-  onVisitDone?: (next: 'here' | 'gone') => void;
-}) {
+export function CreatureGlass(props: RigProps) {
   return (
     <div className="creature-live" aria-hidden="true">
       <Canvas
+        frameloop="demand"
+        resize={{ offsetSize: true }}
         dpr={[1.5, 2]}
         gl={{ antialias: true, alpha: true }}
         camera={{ position: [0, 1.1, 9], fov: 30 }}
         onCreated={({ gl }) => {
-          gl.setClearColor('#E7EBEC', 1);
+          gl.setClearColor(0x000000, 0);
           gl.toneMapping = ACESFilmicToneMapping;
-          gl.toneMappingExposure = 1.22;
+          gl.toneMappingExposure = 1.05;
         }}
       >
-        <Frame visit={visit} />
+        <FrameRate active={props.visit !== 'here' || props.mood === 'talk' || props.mood === 'navigate'} />
         <Studio />
         <hemisphereLight args={['#c5f1f8', '#d7f3f6', 0.95]} />
         <directionalLight position={[2.4, 3.2, 4]} intensity={1.15} color="#ffffff" />
         <directionalLight position={[-2.2, 1.4, 3.2]} intensity={0.55} color="#f4fbff" />
         <directionalLight position={[-2.6, -0.4, 1.5]} intensity={0.4} color="#9adff0" />
-        <Visit mood={mood} visit={visit} onVisitDone={onVisitDone} />
+        <Visit {...props} />
       </Canvas>
     </div>
   );
 }
 
-function Frame({ visit }: { visit: Visit }) {
-  const { camera } = useThree();
-  const visitRef = useRef(visit);
-  const zoom = useRef(visit === 'here' ? 1 : 0);
-  visitRef.current = visit;
-
-  useFrame((_, dt) => {
-    const want = visitRef.current === 'here' ? 1 : 0;
-    zoom.current += (want - zoom.current) * (1 - Math.exp(-2.4 * Math.min(dt, 0.05)));
-    const y = 1.1 * (1 - zoom.current);
-    camera.position.set(0, y, 9 - zoom.current * 3.15);
-    camera.lookAt(0, y, 0);
-  });
+/** A small idle character needs far fewer redraws than a moving ship. */
+function FrameRate({ active }: { active: boolean }) {
+  const invalidate = useThree(state => state.invalidate);
+  useEffect(() => {
+    let timer: number | undefined;
+    const schedule = () => {
+      window.clearInterval(timer);
+      if (!document.hidden) {
+        invalidate();
+        timer = window.setInterval(() => invalidate(), active ? 1000 / 60 : 1000 / 20);
+      }
+    };
+    schedule();
+    document.addEventListener('visibilitychange', schedule);
+    return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', schedule); };
+  }, [active, invalidate]);
   return null;
 }
 
-function Visit({
-  mood,
-  visit,
-  onVisitDone,
-}: {
-  mood: Mood;
-  visit: Visit;
-  onVisitDone?: (next: 'here' | 'gone') => void;
-}) {
+function Visit({ mood, visit, motion, onVisitDone }: RigProps) {
   const ship = useRef<Group>(null);
   const hull = useRef<Group>(null);
-  const beamMap = useMemo(makeBeam, []);
-  const beamMat = useRef<MeshBasicMaterial>(null);
-  const beamCore = useRef<MeshBasicMaterial>(null);
-  const beamFront = useRef<MeshBasicMaterial>(null);
+  const beam = useRef<ShaderMaterial>(null);
+  const uniforms = useMemo(() => ({
+    strength: { value: 0 }, bodyDepth: { value: 0 }, bodyRadius: { value: 0 },
+  }), []);
+  const birth = useRef(visit === 'arrive' ? 0 : 1);
   const poolMap = useMemo(makePool, []);
   const pool = useRef<MeshBasicMaterial>(null);
   const shadow = useRef<MeshBasicMaterial>(null);
@@ -157,43 +160,49 @@ function Visit({
   const progress = useRef(visit === 'arrive' ? 0 : 1);
   const clock = useRef(0);
   const finished = useRef(false);
-  const visitRef = useRef(visit);
-  const doneRef = useRef(onVisitDone);
-  visitRef.current = visit;
-  doneRef.current = onVisitDone;
-
-  useFrame((_, dt) => {
+  useFrame(({ camera }, dt) => {
     const stepDt = Math.min(dt, 0.1);
-    const mode = visitRef.current;
-    const dir = mode === 'arrive' ? 1 : mode === 'leave' ? -1 : 0;
-    if (dir === 0) finished.current = false;
-    else {
+    const dir = visit === 'arrive' ? 1 : visit === 'leave' ? -1 : 0;
+    if (dir === 0) {
+      progress.current = 1;
+      finished.current = false;
+    } else {
       progress.current = Math.min(1, Math.max(0, progress.current + (dir * stepDt) / PASS));
       clock.current += stepDt * dir;
     }
     const p = progress.current;
-    const enter = ramp(p, 0, 0.26);
-    const emerge = ramp(p, 0.34, 0.46);
-    const lower = ramp(p, 0.42, 0.8);
-    const beamOut = ramp(p, 0.78, 0.88);
-    const exit = ramp(p, 0.86, 1);
-    const beamIn = ramp(p, 0.28, 0.4);
-    const beamAmt = beamIn * (1 - beamOut);
-    const shipY = AWAY + (HOVER - AWAY) * enter + (AWAY - HOVER) * exit;
-    const inside = shipY - 0.06;
-    const under = HOVER - 1.5;
-    lift.current = inside * (1 - emerge) + under * emerge * (1 - lower);
-
-    if (ship.current) ship.current.position.y = shipY;
+    const enter = 1 - Math.pow(1 - Math.min(p / 0.29, 1), 2.5);
+    const emerge = ramp(p, 0.33, 0.52);
+    const lower = ramp(p, 0.44, 0.75);
+    const exit = ramp(p, 0.77, 0.98);
+    const beamAmt = ramp(p, 0.25, 0.36) * (1 - ramp(p, 0.74, 0.86));
+    const shipY = -2.2 + (HOVER + 2.2) * enter + (AWAY - HOVER) * exit;
+    const land = Math.max(0, p - 0.72);
+    const bounce = -0.14 * Math.sin(land * 36) * Math.exp(-land * 13);
+    // Keep the pebble under the aperture as it materializes and widens.
+    birth.current = 0.78 * emerge + 0.22 * lower;
+    lift.current = (HOVER - 0.23) * (1 - emerge) + (HOVER - 1.5) * emerge * (1 - lower) + bounce;
+    const zoom = ramp(p, 0.76, 1);
+    const y = 1.1 * (1 - zoom);
+    camera.position.set(0, y, 9 - zoom * 3.15);
+    camera.lookAt(0, y, 0);
+    if (ship.current) {
+      ship.current.visible = p < 1;
+      ship.current.position.y = shipY;
+      ship.current.rotation.z = (1 - enter) * -0.18 + exit * 0.22;
+    }
     if (hull.current) hull.current.rotation.y = clock.current * 3.2;
-    if (beamMat.current) beamMat.current.opacity = beamAmt * 0.9;
-    if (beamCore.current) beamCore.current.opacity = beamAmt * 0.4;
-    if (beamFront.current) beamFront.current.opacity = beamAmt * 0.34;
+    if (beam.current) {
+      beam.current.visible = beamAmt > 0;
+      beam.current.uniforms.strength.value = beamAmt;
+      beam.current.uniforms.bodyDepth.value = (shipY - 0.21 - lift.current) / 3.4;
+      beam.current.uniforms.bodyRadius.value = 0.84 * birth.current;
+    }
     if (spot.current && spotTarget.current) {
       spot.current.target = spotTarget.current;
-      spot.current.intensity = beamAmt * 11;
+      spot.current.intensity = beamAmt * 7;
     }
-    if (pool.current) pool.current.opacity = beamAmt * 0.7;
+    if (pool.current) pool.current.opacity = beamAmt * (0.94 - birth.current * 0.27);
     if (shadow.current) shadow.current.opacity = 0.55 * (1 - Math.min(1, Math.max(0, lift.current) / 0.4));
     const bulbs = lights.current;
     if (bulbs) {
@@ -208,7 +217,7 @@ function Visit({
     const ended = dir > 0 ? p >= 0.999 : dir < 0 ? p <= 0.001 : false;
     if (ended && !finished.current) {
       finished.current = true;
-      doneRef.current?.(dir > 0 ? 'here' : 'gone');
+      onVisitDone(dir > 0 ? 'here' : 'gone');
     }
   });
 
@@ -219,10 +228,10 @@ function Visit({
         <meshBasicMaterial ref={shadow} color="#c5d6da" transparent opacity={visit === 'arrive' ? 0 : 0.55} />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.01, 0]}>
-        <circleGeometry args={[0.95, 40]} />
+        <circleGeometry args={[1.65, 64]} />
         <meshBasicMaterial ref={pool} map={poolMap} transparent opacity={0} depthWrite={false} toneMapped={false} />
       </mesh>
-      <group ref={ship} position={[0, visit === 'arrive' ? AWAY : AWAY, 0]}>
+      <group ref={ship} visible={visit !== 'here'} position={[0, AWAY, 0]}>
         <group ref={hull} scale={0.92}>
           <mesh scale={[1.32, 0.34, 1.32]}>
             <sphereGeometry args={[1, 80, 40, 0, Math.PI * 2, 0, Math.PI / 2]} />
@@ -303,24 +312,17 @@ function Visit({
             })}
           </group>
         </group>
-        <group position={[0, -1.48, 0]}>
-          <mesh position={[0, 0, -0.85]} renderOrder={0}>
-            <planeGeometry args={[2.7, 2.6]} />
-            <meshBasicMaterial ref={beamMat} map={beamMap} transparent opacity={0} depthWrite={false} toneMapped={false} />
-          </mesh>
-          <mesh position={[0, 0, -0.8]} renderOrder={0} scale={[0.5, 0.98, 1]}>
-            <planeGeometry args={[2.7, 2.6]} />
-            <meshBasicMaterial ref={beamCore} map={beamMap} transparent opacity={0} depthWrite={false} toneMapped={false} />
-          </mesh>
-          <mesh position={[0, 0, 0.95]} renderOrder={4}>
-            <planeGeometry args={[2.7, 2.6]} />
-            <meshBasicMaterial ref={beamFront} map={beamMap} transparent opacity={0} depthWrite={false} toneMapped={false} />
-          </mesh>
-          <spotLight ref={spot} position={[0, 1.22, 0.2]} angle={0.58} penumbra={0.8} decay={2} distance={3.6} color="#fff6ea" intensity={0} />
-          <object3D ref={spotTarget} position={[0, -1.5, 0.2]} />
-        </group>
+        <instancedMesh args={[undefined, undefined, SLICES]} position={[0, -1.91, 0]}
+          renderOrder={12} frustumCulled={false}>
+          <planeGeometry args={[3.4, 3.4]} />
+          <shaderMaterial ref={beam} uniforms={uniforms} vertexShader={beamVertex} fragmentShader={beamFragment}
+            transparent depthTest depthWrite={false} toneMapped={false} />
+        </instancedMesh>
+        <spotLight ref={spot} position={[0, -0.22, 0.12]} angle={0.76} penumbra={0.72}
+          decay={2} distance={4.7} color="#ffeac0" intensity={0} />
+        <object3D ref={spotTarget} position={[0, -3.55, 0]} />
       </group>
-      <Pebble mood={mood} lift={lift} />
+      <Pebble mood={mood} lift={lift} birth={birth} motion={motion} />
     </group>
   );
 }
@@ -353,7 +355,7 @@ function Studio() {
     scene.environment = env;
     scene.environmentIntensity = 1.05;
     equirect.dispose();
-    scene.background = new Color('#E7EBEC');
+    scene.background = null;
     return () => {
       scene.environment = null;
       scene.background = null;
@@ -391,7 +393,7 @@ function makeGlow() {
 }
 
 function makePebble() {
-  const geo = new SphereGeometry(1, 96, 96);
+  const geo = new SphereGeometry(1, 56, 48);
   const pos = geo.attributes.position;
   const v = new Vector3();
   for (let i = 0; i < pos.count; i += 1) {
@@ -410,7 +412,9 @@ function makePebble() {
   return geo;
 }
 
-function Pebble({ mood, lift }: { mood: Mood; lift: RefObject<number> }) {
+function Pebble({ mood, lift, birth, motion }: {
+  mood: Mood; lift: RefObject<number>; birth: RefObject<number>; motion: RigProps['motion'];
+}) {
   const body = useRef<Group>(null);
   const shell = useRef<MeshPhysicalMaterial>(null);
   const glow = useRef<PointLight>(null);
@@ -419,36 +423,38 @@ function Pebble({ mood, lift }: { mood: Mood; lift: RefObject<number> }) {
   const cool = useMemo(() => new Color('#8edff2'), []);
   const hot = useMemo(() => new Color('#f4d4c2'), []);
   const glowMap = useMemo(makeGlow, []);
-  const moodRef = useRef(mood);
-  moodRef.current = mood;
   const geometry = useMemo(makePebble, []);
   const look = useRef({ x: 0, y: 0 });
-  const { gl } = useThree();
 
   useLayoutEffect(() => {
     if (body.current) {
       body.current.position.y = lift.current;
-      body.current.visible = lift.current < HOVER - 0.7;
+      body.current.visible = birth.current > 0.01;
     }
-  }, [lift]);
+  }, [lift, birth]);
 
   useFrame((state, dt) => {
-    const bob = gl.domElement.closest('.creature-bob');
-    if (bob instanceof HTMLElement) {
-      look.current.x = Number(bob.style.getPropertyValue('--lx')) || 0;
-      look.current.y = Number(bob.style.getPropertyValue('--ly')) || 0;
-    }
+    const time = state.clock.elapsedTime;
+    const { x, y, pulse } = motion.current;
+    const glance = mood === 'idle' ? Math.pow(Math.max(0, Math.sin(time * 0.87)), 24) : 0;
+    look.current.x = x + (Math.sin(time * 0.4) - x) * glance;
+    look.current.y = y - 0.24 * glance;
+    const step = 1 - Math.exp(-8 * Math.min(dt, 0.1));
     if (body.current) {
-      const reduce = state.clock.elapsedTime;
-      const bob = lift.current < 0.05 ? Math.sin(reduce * 1.5) * 0.045 : 0;
-      body.current.position.y = lift.current + bob;
-      body.current.visible = lift.current < HOVER - 0.7;
+      const node = body.current;
+      const bob = mood === 'think' ? Math.sin(time) * 0.016 : Math.sin(time * 1.7) * 0.044;
+      node.position.y = lift.current + (lift.current < 0.05 ? bob : 0);
+      node.visible = birth.current > 0.01;
+      node.scale.setScalar(0.9 * birth.current);
+      const tilt = mood === 'unsure' ? 0.23 : mood === 'navigate' ? -x * 0.21 : -x * 0.05;
+      node.rotation.z += (tilt - node.rotation.z) * step;
+      node.rotation.y += (x * (mood === 'listen' ? 0.15 : 0.09) - node.rotation.y) * step;
+      node.rotation.x += (y * 0.09 + (mood === 'listen' ? 0.09 : 0) - node.rotation.x) * step;
+      node.scale.y += birth.current * (Math.sin(time * 2.2) * 0.009 + Math.min(0, lift.current) * 0.9);
     }
-    const talking = moodRef.current === 'talk';
-    const wave = talking ? 0.4 + (Math.sin(state.clock.elapsedTime * (Math.PI * 2) / 2.2) * 0.5 + 0.5) * 0.6 : 0;
-    const step = 1 - Math.exp(-3.2 * dt);
+    const wave = mood === 'talk' ? 0.25 + 0.75 * pulse : mood === 'think' ? 0.2 + 0.08 * Math.sin(time * 3.5) : 0;
+    motion.current.pulse *= Math.exp(-dt * 5);
     if (shell.current) {
-      shell.current.emissive.set('#ffd8c4');
       shell.current.emissiveIntensity += ((wave * 0.04) - shell.current.emissiveIntensity) * step;
       shell.current.attenuationColor.lerpColors(cool, hot, wave * 0.1);
     }
@@ -465,27 +471,27 @@ function Pebble({ mood, lift }: { mood: Mood; lift: RefObject<number> }) {
       <mesh geometry={geometry} renderOrder={1}>
         <meshPhysicalMaterial
           ref={shell}
-          color="#86dff4"
+          color="#82d0ed"
           emissive="#ffd8c4"
           emissiveIntensity={0}
-          roughness={0.16}
+          roughness={0.19}
           metalness={0}
-          transmission={0.22}
+          transmission={0.34}
           thickness={0.5}
           ior={1.12}
           attenuationColor="#8edff2"
           attenuationDistance={2.2}
           clearcoat={0.35}
           clearcoatRoughness={0.25}
-          envMapIntensity={0.1}
+          envMapIntensity={0.36}
         />
       </mesh>
       <sprite ref={emberMesh} position={[0, -0.2, 1.05]} renderOrder={1}>
         <spriteMaterial ref={ember} map={glowMap} transparent depthWrite={false} opacity={0} toneMapped={false} />
       </sprite>
       <pointLight ref={glow} position={[0, -0.2, 0.45]} color="#ffc8a4" intensity={0} distance={1.8} decay={2} />
-      <Eye look={look} position={[-0.3, -0.02, 0]} radius={0.2} />
-      <Eye look={look} position={[0.32, 0.04, 0]} radius={0.175} />
+      <Eye look={look} position={[-0.34, -0.02, 0]} radius={0.2} />
+      <Eye look={look} position={[0.36, 0.04, 0]} radius={0.175} />
       <mesh position={[-0.46, -0.4, 0.48]}>
         <sphereGeometry args={[0.07, 16, 16]} />
         <meshBasicMaterial color="#f0c2b0" />
@@ -534,8 +540,8 @@ function Eye({
     const m = motion.current;
     const lx = look.current.x;
     const ly = look.current.y;
-    const tx = x + lx * 0.06;
-    const ty = y - ly * 0.07;
+    const tx = x + lx * 0.043;
+    const ty = y - ly * 0.049;
     m.vx += ((tx - m.x) * 70 - m.vx * 11) * stepDt;
     m.vy += ((ty - m.y) * 70 - m.vy * 11) * stepDt;
     m.x += m.vx * stepDt;

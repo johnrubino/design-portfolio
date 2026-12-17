@@ -7,15 +7,15 @@
 // this step runs. Rebuild it with `npm run build` after changing copy.
 //
 // Usage: node scripts/build-knowledge.mjs [outDir]   (default: dist)
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import guide from '../api/_lib/guide.json' with { type: 'json' };
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 const root = resolve(import.meta.dirname, '..');
 const out = resolve(root, process.argv[2] ?? 'dist');
 const target = resolve(root, 'api/_lib/knowledge.js');
 
-/** Pages the creature must not learn from. */
-const SKIP = new Set(['sandbox.html']);
+// New pages require an explicit review before they can enter the model context.
 
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', '#39': "'" };
 
@@ -31,6 +31,11 @@ export function pageText(html) {
   const main = /<main\b[^>]*>([\s\S]*?)<\/main>/.exec(html)?.[1] ?? '';
   return decode(
     main
+      // Keep the story itself, excluding the duplicated desktop and mobile controls.
+      .replace(/<nav\b[^>]*class="story-(?:rail|mobile)"[\s\S]*?<\/nav>/gi, '')
+      .replace(/<div class="story-kicker">[\s\S]*?<\/div>/gi, '')
+      // Discard draft annotations and the entire unconfirmed proof item.
+      .replace(/<li class="pf slot">[\s\S]*?<\/li>|<span class="(?:slot|ph3)">[\s\S]*?<\/span>/gi, '')
       // Small labels ("Stack", "Building") become "Label:".
       .replace(/<(script|style|svg|template)\b[\s\S]*?<\/\1>/gi, '')
       .replace(/<span class="(?:sec|status)[^"]*">([^<]*)<\/span>/gi, '\n$1: ')
@@ -50,8 +55,8 @@ export function pageText(html) {
     .trim();
 }
 
-const pages = readdirSync(out)
-  .filter((f) => f.endsWith('.html') && !SKIP.has(f))
+const pages = Object.values(guide.pages)
+  .map(path => path === '/' ? 'index.html' : `${path.slice(1)}.html`)
   .sort((a, b) => (a === 'index.html' ? -1 : b === 'index.html' ? 1 : a.localeCompare(b)))
   .map((file) => {
     const html = readFileSync(join(out, file), 'utf8');
@@ -61,6 +66,7 @@ const pages = readdirSync(out)
   })
   .filter((p) => p.text);
 
+if (pages.some(p => /John to (confirm|rewrite)|TODO\(john\)|placeholder/i.test(p.text))) throw new Error('Unreviewed copy in the guide');
 if (!pages.length) throw new Error(`no pages with a <main> in ${out}`);
 
 // A JS module rather than JSON, so the function bundler always traces it.

@@ -14,7 +14,7 @@ export function Currently() {
     el.scrollBy({ left: dir * (card.getBoundingClientRect().width + 12), behavior: reduce ? 'auto' : 'smooth' });
   };
   return (
-    <section className="now" aria-labelledby="h-now">
+    <section id="current-work" className="now" aria-labelledby="h-now">
       <div className="now-bar">
         <h2 className="sec" id="h-now">{C.heading}</h2>
         <span className="now-nav">

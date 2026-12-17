@@ -46,19 +46,27 @@ export function sseToText(upstream) {
   const decoder = new TextDecoder();
   const encoder = new TextEncoder();
   let buffer = '';
+  let done = false;
+
+  function emit(line, controller) {
+    if (done) return;
+    if (line.trim() === 'data: [DONE]') {
+      done = true;
+      return;
+    }
+    const text = deltaText(line);
+    if (text) controller.enqueue(encoder.encode(text));
+  }
   return upstream.pipeThrough(new TransformStream({
     transform(chunk, controller) {
       buffer += decoder.decode(chunk, { stream: true });
       const lines = buffer.split('\n');
       buffer = lines.pop() ?? '';
-      for (const line of lines) {
-        const text = deltaText(line);
-        if (text) controller.enqueue(encoder.encode(text));
-      }
+      for (const line of lines) emit(line, controller);
     },
     flush(controller) {
-      const text = deltaText(buffer);
-      if (text) controller.enqueue(encoder.encode(text));
+      emit(buffer + decoder.decode(), controller);
+      if (!done) throw new Error('Incomplete model stream');
     },
   }));
 }

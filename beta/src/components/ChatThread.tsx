@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef } from 'react';
+import { destinations, type Destination } from '../sandbox/guide';
 import { pieces } from '../sandbox/links';
 import { STARTERS, TROUBLE, type CreatureChat } from '../sandbox/useCreatureChat';
 import { Creature } from './Creature';
@@ -21,9 +22,62 @@ export function CreatureRig({ chat }: { chat: CreatureChat }) {
     <div className={`creature-rig mood-${chat.mood}`} data-visit={chat.visit}>
       <span className="creature-shadow" aria-hidden="true" />
       <div ref={chat.lookRef} className={`creature-bob mood-${chat.mood}`} data-mood={chat.mood}>
-        <Creature mood={chat.mood} visit={chat.visit} onVisitDone={chat.setVisit} />
+        <Creature motion={chat.motion} mood={chat.mood} visit={chat.visit} onVisitDone={chat.setVisit} />
       </div>
     </div>
+  );
+}
+
+/** One field and the same draft throughout the interaction. */
+export function Composer({ chat, onAsk, compact = false, dock = false }: {
+  chat: CreatureChat; onAsk: (text: string) => void; compact?: boolean; dock?: boolean;
+}) {
+  const id = useId();
+  const { busy, draft, mood } = chat;
+  const listen = (input: HTMLInputElement) => {
+    if (busy || mood === 'talk' || mood === 'unsure') return;
+    chat.setMood('listen');
+    const progress = Math.min(1, (input.selectionStart ?? 0) / Math.max(12, input.clientWidth / 9));
+    chat.face(compact ? -1 + progress * 0.6 : -0.7 + 1.4 * progress, compact ? -0.4 : 0.9);
+  };
+
+  return (
+    <form className="ask" onSubmit={(e) => { e.preventDefault(); if (!busy) onAsk(draft); }}>
+      <div className="ask-head">
+        <label className="sec" htmlFor={id}>Ask</label>
+        {!dock && !compact && chat.lines.length > 1 && !busy ? (
+          <button type="button" className="text-btn" onClick={chat.startOver}>Start over</button>
+        ) : null}
+      </div>
+      <div className="ask-row">
+        <input
+          ref={chat.inputRef} id={id} value={draft} maxLength={800} autoComplete="off"
+          placeholder={compact || !dock ? 'Ask me about John…' : 'Ask a follow-up…'}
+          onChange={(e) => { chat.setDraft(e.target.value); listen(e.target); }}
+          onFocus={e => listen(e.target)}
+          onSelect={e => listen(e.currentTarget)}
+          onBlur={() => { if (mood === 'listen') chat.setMood('idle'); }}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape' && busy) {
+              e.preventDefault();
+              chat.stop();
+            }
+          }}
+        />
+        {busy ? (
+          <button className="btn btn-dark" type="button" aria-label="Stop answering"
+            onClick={(e) => { e.preventDefault(); chat.stop(); }}>
+            <span className="stop-glyph" aria-hidden="true" /><span className="btn-text">Stop</span>
+          </button>
+        ) : (
+          <button className="btn btn-dark" type="submit" aria-label="Send" disabled={!draft.trim()}>
+            <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="M10 16V4m-5.5 5.5L10 4l5.5 5.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg><span className="btn-text">Send</span>
+          </button>
+        )}
+      </div>
+    </form>
   );
 }
 
@@ -32,10 +86,10 @@ export function CreatureRig({ chat }: { chat: CreatureChat }) {
  * `scroll` keeps the log in its own scrolling area that follows the newest
  * line, for the dock; on the sandbox page the log simply grows.
  */
-export function ChatThread({ chat, scroll = false }: { chat: CreatureChat; scroll?: boolean }) {
-  const askId = useId();
+export function ChatThread({ chat, onGuide }: { chat: CreatureChat; onGuide?: (id: Destination) => void }) {
+  const scroll = !!onGuide;
   const logRef = useRef<HTMLOListElement>(null);
-  const { lines, busy, last, draft, mood } = chat;
+  const { lines, busy, last } = chat;
 
   // Follow the newest line, unless the visitor has scrolled up to read.
   useEffect(() => {
@@ -51,14 +105,23 @@ export function ChatThread({ chat, scroll = false }: { chat: CreatureChat; scrol
 
   return (
     <div className={`thread${scroll ? ' thread-scroll' : ''}`}>
-      <p className="sr-only" aria-live="polite">{busy ? '' : chat.heard}</p>
+      <p className="sr-only" aria-live="polite">{busy ? (chat.mood === 'think' ? 'Thinking.' : 'Answering.') : chat.heard}</p>
       <ol className="thread-log" ref={logRef} tabIndex={scroll ? 0 : undefined} aria-label={scroll ? 'Conversation' : undefined}>
         {lines.map((line) => {
+          if (scroll && line.id === 0) return null;
           const typing = line.done === false;
           return (
             <li key={line.id} className={`bubble bubble-${line.role}`}>
               {/* Screen readers hear a reply once, when it's complete, from the live line above. */}
-              {line.text || line.shown ? <p><Rich text={line.shown ?? line.text} /></p> : null}
+              {line.role === 'you' ? <p>{line.text}</p> : line.text || line.shown ? <p><Rich text={line.shown ?? line.text} /></p> : null}
+              {!typing && line.fallback ? (
+                <div className="bubble-foot">
+                  <p className="bubble-note">{line.fallback === 'limited' ? 'Live chat busy · Saved answer' : 'Offline · Saved answer'}</p>
+                  {line.id === last?.id && !busy && line.fallback === 'limited' && (
+                    <button type="button" className="text-btn" onClick={() => chat.retry(line.id)}>Retry</button>
+                  )}
+                </div>
+              ) : null}
               {line.stopped || line.failed || line.interrupted ? (
                 <div className="bubble-foot">
                   {/* A dropped reply with no words already says so; the label is for partial ones. */}
@@ -79,65 +142,21 @@ export function ChatThread({ chat, scroll = false }: { chat: CreatureChat; scrol
                   ))}
                 </p>
               ) : null}
+              {onGuide && !typing && line.role === 'creature' && line.destination && !line.failed && !line.interrupted && !line.stopped && (
+                <button className="guide-action" type="button" disabled={busy} onClick={() => line.destination && onGuide(line.destination)}>
+                  {destinations[line.destination].action} <span aria-hidden="true">→</span>
+                </button>
+              )}
             </li>
           );
         })}
       </ol>
-      <form
-        className="ask"
-        onSubmit={(e) => {
-          e.preventDefault();
-          chat.ask(draft);
-        }}
-      >
-        <div className="ask-head">
-          <label className="sec" htmlFor={askId}>Ask</label>
-          {lines.length > 1 && !busy ? (
-            <button type="button" className="text-btn" onClick={chat.startOver}>Start over</button>
-          ) : null}
-        </div>
-        <div className="ask-row">
-          <input
-            ref={chat.inputRef}
-            id={askId}
-            value={draft}
-            maxLength={800}
-            autoComplete="off"
-            onChange={(e) => chat.setDraft(e.target.value)}
-            onFocus={() => { if (mood === 'idle') chat.setMood('listen'); }}
-            onBlur={() => { if (mood === 'listen') chat.setMood('idle'); }}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape' && busy) {
-                e.preventDefault();
-                chat.stop();
-              }
-            }}
-          />
-          {/* One button that swaps, so focus stays on it. preventDefault keeps a
-              Stop click from submitting once it has turned back into Send. */}
-          {busy ? (
-            <button
-              key="send"
-              className="btn btn-dark"
-              type="button"
-              aria-label="Stop answering"
-              onClick={(e) => {
-                e.preventDefault();
-                chat.stop();
-              }}
-            >
-              <span className="stop-glyph" aria-hidden="true" />Stop
-            </button>
-          ) : (
-            <button key="send" className="btn btn-dark" type="submit">Send</button>
-          )}
-        </div>
-      </form>
-      <ul className="starters">
+      <Composer chat={chat} onAsk={chat.ask} dock={scroll} />
+      {!scroll && <ul className="starters">
         {STARTERS.map((s) => (
-          <li key={s}><button type="button" className="btn" onClick={() => chat.ask(s)}>{s}</button></li>
+          <li key={s}><button type="button" className="btn" disabled={busy || !chat.canTalk} onClick={() => chat.ask(s)}>{s}</button></li>
         ))}
-      </ul>
+      </ul>}
     </div>
   );
 }

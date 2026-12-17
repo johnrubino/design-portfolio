@@ -1,6 +1,32 @@
-# The creature: audit, model and roadmap
+# The portfolio guide
 
-The glass pebble who arrives by saucer is becoming the site's AI guide. This file records what was there and what this branch adds. It also covers which model powers him, and what to build next across animation, chat and site-wide interactions.
+The glass creature lives in the React beta. The static portfolio, private hiring flow and standalone playground are separate.
+
+## Try it
+
+Run `npm run dev` in `beta/` and open Home in a fresh tab. Click the creature to see its greeting. Choose **Ask your own question** to type, or select **What has John built with agents?** to try the suggested question. Choose **Show me how he designed it** to open the Navori story in Labs. Click the character again to resume the thread. The full test stage remains at `/sandbox`.
+
+- One canvas moves between the corner, chat header and featured section. During arrival the ship illuminates a volume of mist. The creature occludes the light behind its body and eyes, so only the portion in front of it softens the face. The ship arrives once per tab. A slow import, missing WebGL or reduced motion leaves the illustrated launcher usable.
+- The Navori worksheet opens at `/labs#navori`. A guide action opens an exact chapter, such as `/labs#navori-system`, and scrolls inside the worksheet. The current chapter supplies context while the visitor reads.
+- The guide waits for a click before opening a section. Escape, scrolling, touch or a pointer press interrupt the flight. Reduced motion jumps to the section and shows a static highlight.
+- `sessionStorage` keeps the most recent 40 lines, visit and open state. Normal navigation, browser history and guided flights share the same mounted character, so a draft or a reply can continue across pages. Start over clears the conversation.
+- The browser sends recent messages and the current page and section to `POST /api/creature`. The app does not save transcripts on the server. Live requests include conversation text sent to the configured model provider.
+- Replies stream as plain text. A single trailing `[[show:navori-design]]` marker offers the registered destination after a complete reply. `[[unsure]]` cues the tilt. Stopped and interrupted replies cannot create guide buttons.
+- Static previews and missing credentials show labelled saved answers. Limits give a separate busy message with Retry. A broken stream preserves the partial text with Retry.
+
+## Updating evidence and actions
+
+The approved public pages and destination names live in `api/_lib/guide.json`. Use a stable section ID, register its route, short description and action label, and ensure hidden sections are expanded before measuring. Never use model text to construct selectors or action URLs.
+
+Run `npm run build` after changing portfolio copy. This updates `api/_lib/knowledge.js` from approved prerendered pages and filters annotations. Review the generated diff before committing. The Writing page and saved answer share the same post list.
+
+## Checks
+
+- `npm test` checks the catalog, prompt boundary, action parsing, stored replies and streaming.
+- `npm run build` followed by `npm run test:e2e` exercises the complete visitor flow. Set `PLAYWRIGHT_CHANNEL=chrome` to use installed Chrome.
+- `npm run eval:creature` uses the real model through the local handler. It requires `CREATURE_API_KEY` in the environment or `.env.local` and makes 30 model calls. Use the printed criteria to review factual grounding, correct attribution and refusals. The script flags unexpected or missing destinations. The fixtures are in `scripts/creature-evals.json`.
+
+The original audit and roadmap below document earlier iterations. The behavior described above supersedes their implementation notes.
 
 ---
 
@@ -19,7 +45,7 @@ The glass pebble who arrives by saucer is becoming the site's AI guide. This fil
 - `hiring.html` carries confidential case-study content and the token flow.
 - An assistant there would also need a separate, much stricter knowledge boundary.
 
-`creature/` at the repo root is a byte-for-byte copy of the beta components, a standalone playground. Treat `beta/src/components/` as the source of truth, or the two copies will drift.
+`creature/` at the repo root is a standalone playground based on an earlier copy of the beta components. Treat `beta/src/components/` as the source of truth, or the two copies will drift.
 
 ### The creature code: what's good
 

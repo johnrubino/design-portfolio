@@ -1,8 +1,10 @@
+import type { PageContext } from './guide';
+
 /**
  * Asks /api/creature and hands back the reply as it arrives.
  *
  * - 'offline' (before any text): the endpoint isn't there or can't take the
- *   question right now (no key, a static preview, the rate limit). The page
+ *   question right now (no key or static preview). The page
  *   answers from the scripted replies in reply.ts instead.
  * - Throws: the reply dropped (no connection, a host error, or the stream broke
  *   partway). The page shows what arrived and offers Retry.
@@ -12,25 +14,26 @@ export interface Turn {
   content: string;
 }
 
-export type LiveResult = 'live' | 'offline';
+export type LiveResult = 'live' | 'offline' | 'limited';
 
 const ENDPOINT = '/api/creature';
 
-export async function streamReply(turns: Turn[], onText: (chunk: string) => void, signal: AbortSignal): Promise<LiveResult> {
+export async function streamReply(turns: Turn[], onText: (chunk: string) => void, signal: AbortSignal, context?: PageContext): Promise<LiveResult> {
   if (import.meta.env.MODE === 'artifact') return 'offline';
   let res: Response;
   try {
     res = await fetch(ENDPOINT, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ messages: turns }),
+      body: JSON.stringify({ messages: turns, context }),
       signal,
     });
   } catch (err) {
     if (signal.aborted) throw err;
     throw new Error('no connection');
   }
-  if ([404, 405, 429, 503].includes(res.status)) return 'offline';
+  if (res.status === 429) return 'limited';
+  if ([404, 405, 503].includes(res.status)) return 'offline';
   if (!res.ok || !res.body) throw new Error(`creature answered ${res.status}`);
   // A host that serves the site's HTML for unknown paths isn't the endpoint.
   if (!(res.headers.get('content-type') ?? '').startsWith('text/plain')) return 'offline';
@@ -52,5 +55,6 @@ export async function streamReply(turns: Turn[], onText: (chunk: string) => void
     any = true;
     onText(tail);
   }
-  return any ? 'live' : 'offline';
+  if (!any) throw new Error('empty response');
+  return 'live';
 }

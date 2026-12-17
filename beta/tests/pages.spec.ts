@@ -27,7 +27,7 @@ test('pages enter in order from the top, and hold still for reduced motion', asy
   expect(delays.length).toBeGreaterThan(3);
   for (let i = 1; i < delays.length; i++) expect(delays[i]).toBeGreaterThanOrEqual(delays[i - 1]);
   // Every block has settled by about a second and a half.
-  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
+  await page.evaluate(() => Promise.all(document.querySelector('main')!.getAnimations({ subtree: true }).map((a) => a.finished)));
   await expect(page.locator('.page-t')).toHaveCSS('opacity', '1');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/about');
@@ -36,13 +36,18 @@ test('pages enter in order from the top, and hold still for reduced motion', asy
 
 test('the page fades out while the pill slides, and the next page opens as it lands', async ({ page }) => {
   await open(page, '/about');
-  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
+  await page.evaluate(() => Promise.all(document.querySelector('main')!.getAnimations({ subtree: true }).map((a) => a.finished)));
+  const original = await page.locator('.bar, .bar-thumb, .cdock, .cdock-avatar').elementHandles();
   await page.locator('.bar-nav a', { hasText: 'Writing' }).click();
   // Before the next page opens, the old one is already on its way out with the pill mid-slide.
   await expect(page.locator('html')).toHaveClass(/is-leaving/);
   await expect(page.locator('.bar-nav')).toHaveClass(/is-moving/);
-  expect(await page.evaluate(() => document.head.querySelector('link[rel="prefetch"][href*="writing"]') !== null)).toBe(true);
   await page.waitForURL(/\/writing/);
+  expect(original).toHaveLength(4);
+  for (const node of original) expect(await node.evaluate(el => el.isConnected)).toBe(true);
+  await expect(page.locator('main')).toHaveAttribute('data-route', 'writing');
+  await expect(page).toHaveTitle('Writing · John Rubino, product designer');
+  await expect(page.locator('.bar-nav [aria-current]')).toHaveText('Writing');
   await expect(page.locator('html')).not.toHaveClass(/is-leaving/);
 });
 
@@ -107,7 +112,7 @@ test.describe('page content', () => {
     await expect(page.locator('.cta .btn', { hasText: 'View Work' })).toHaveAttribute('href', '/');
   });
 
-  test('Labs lists the three projects and opens the Navori story in place', async ({ page }) => {
+  test('Labs lists the three projects and opens the Navori worksheet', async ({ page }) => {
     await open(page, '/labs');
     await expect(page.locator('.lab h2')).toHaveText(['Navori', 'Music Maker', 'AI Knowledge Co-op']);
     const toggle = page.locator('.lab-story');

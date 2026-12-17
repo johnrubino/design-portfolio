@@ -1,14 +1,21 @@
 /**
  * The creature remembers the conversation, and whether he has already arrived,
  * for as long as the tab is open: sessionStorage, so it stays in this tab, ends
- * when the tab closes, and never leaves the browser.
+ * when the tab closes, and only recent turns are sent when asking a question.
  *
  * toSaved/fromSaved are pure (and tested); the load/save helpers only guard
  * the storage calls, which can throw in some private modes or when full.
  */
+import { isDestination, type Destination } from './guide';
+import { safeHref } from './links';
 import type { AgentLink } from './reply';
 
-export interface Line {
+interface ReplyDetails {
+  destination?: Destination;
+  fallback?: 'limited' | 'offline';
+}
+
+export interface Line extends ReplyDetails {
   id: number;
   role: 'you' | 'creature';
   /** Everything received so far. */
@@ -29,7 +36,7 @@ export interface Line {
 
 type Note = 'stopped' | 'failed' | 'interrupted';
 
-export interface Saved {
+export interface Saved extends ReplyDetails {
   role: 'you' | 'creature';
   text: string;
   links?: AgentLink[];
@@ -70,6 +77,8 @@ export function toSaved(lines: Line[]): Saved[] {
       text: line.text,
       ...(line.links?.length ? { links: line.links } : {}),
       ...(note ? { note } : {}),
+      ...(line.destination && !note ? { destination: line.destination } : {}),
+      ...(line.fallback ? { fallback: line.fallback } : {}),
     });
   }
   if (out[out.length - 1]?.role === 'you') out.push({ role: 'creature', text: '', note: 'interrupted' });
@@ -77,7 +86,7 @@ export function toSaved(lines: Line[]): Saved[] {
 }
 
 function isLink(v: unknown): v is AgentLink {
-  return !!v && typeof (v as AgentLink).text === 'string' && typeof (v as AgentLink).href === 'string';
+  return !!v && typeof (v as AgentLink).text === 'string' && typeof (v as AgentLink).href === 'string' && !!safeHref((v as AgentLink).href);
 }
 
 /** Lines from storage, numbered from 1. Anything malformed means a fresh start. */
@@ -95,7 +104,9 @@ export function fromSaved(raw: string | null): Line[] {
     const s = item as Saved;
     if (!s || (s.role !== 'you' && s.role !== 'creature') || typeof s.text !== 'string') return [];
     const line: Line = { id: lines.length + 1, role: s.role, text: s.text.slice(0, MAX_TEXT) };
-    if (Array.isArray(s.links)) line.links = s.links.filter(isLink).slice(0, 4);
+    if (s.role === 'creature' && !s.note && isDestination(s.destination)) line.destination = s.destination;
+    if (s.fallback === 'limited' || s.fallback === 'offline') line.fallback = s.fallback;
+    if (s.role === 'creature' && Array.isArray(s.links)) line.links = s.links.filter(isLink).slice(0, 4);
     if (s.note === 'stopped') line.stopped = true;
     if (s.note === 'failed') line.failed = true;
     if (s.note === 'interrupted') line.interrupted = true;

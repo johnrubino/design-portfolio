@@ -46,7 +46,7 @@ export function Writing() {
       <p className="page-body page-intro">{C.intro}</p>
       <div className="btns"><Button link={{ href: SITE.substack, text: 'Substack' }} /></div>
 
-      <div className="collage">
+      <div id="essays" className="collage">
         {[0, 1].map((col) => (
           <ul key={col}>
             {POSTS.map((p, i) => (i % 2 === col ? <Print key={p.url + p.title} p={p} i={i} /> : null))}

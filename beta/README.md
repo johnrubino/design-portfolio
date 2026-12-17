@@ -66,12 +66,12 @@ grep -rn "TODO(john)" src index.html
 | Page | Path | Content |
 |---|---|---|
 | Home | `/` | Intro, Currently shipping for, How I AI (`src/content/home.ts`) |
-| Labs | `/labs` | Three projects and the Navori story, which opens in place |
+| Labs | `/labs` | Three projects and a six-section Navori worksheet with a desktop stepper and mobile chapter picker |
 | About | `/about` | John's about page (replaces the link out to the old site) |
 | Writing | `/writing` | The latest Design Thinker posts |
 | Resume | `/resume` | Experience and a PDF download (`public/john-rubino-resume.pdf`) |
 
-Routes live in `src/routes.ts`. `npm run build` prerenders each page to its own file (`index.html`, `labs.html`, …); Vercel serves them at clean paths (`cleanUrls` in `vercel.json`). Links between pages are ordinary links, so there's no client-side router.
+Routes live in `src/routes.ts`. `npm run build` prerenders each page to its own file (`index.html`, `labs.html`, …); Vercel serves them at clean paths (`cleanUrls` in `vercel.json`). Direct links and new tabs still work from prerendered HTML. Once hydrated, `src/useNavigation.ts` handles internal links and browser history, replacing the content while the site bar and creature stay mounted.
 
 **Copy is John's, verbatim.** About, Labs (including the Navori story), Writing and Resume copy were extracted from the live johnrubino.design pages into `src/content/pages/*.json` by `scripts/extract-live-pages.py` and `scripts/extract-navori.py`. Edit the JSON directly, or re-run the scripts after changing the live pages (see the notes at the top of each script).
 
@@ -79,11 +79,11 @@ Routes live in `src/routes.ts`. `npm run build` prerenders each page to its own 
 
 ## The creature (AI guide)
 
-`/sandbox` holds the glass creature, and a dock in the bottom-right corner brings him to every other page. He answers from the site's public pages using the open-weight **gpt-oss-20b** through `api/creature.js`. Set `CREATURE_API_KEY` in Vercel (or `beta/.env.local` for `npm run dev`). Without it, he uses the scripted replies in `src/sandbox/reply.ts`. The audit, model choice, setup and roadmap are in [`docs/CREATURE.md`](docs/CREATURE.md).
+`/sandbox` holds the glass creature, and a dock in the bottom-right corner brings him to every other page. He answers from the site's public pages using the open-weight **gpt-oss-20b** through `api/creature.js`. Set `CREATURE_API_KEY` in Vercel (or `beta/.env.local` for `npm run dev` and `npm run preview`). Without it, he uses the scripted replies in `src/sandbox/reply.ts`. The audit, model choice, setup and roadmap are in [`docs/CREATURE.md`](docs/CREATURE.md).
 
-## The sidebar
+## The site bar
 
-`src/components/Sidebar.tsx` is the site navigation: Home, Labs, About, Writing and Resume (from `src/routes.ts`), with the current page raised. Items sit flat in the sheet and lift on hover or focus. On phones the sidebar becomes a sticky bar with a sideways-scrolling strip of page chips.
+`src/components/SiteBar.tsx` is the sticky navigation for Home, Labs, About, Writing, Mind board and Resume. A single glass indicator slides between tabs. The bar scrolls horizontally on small screens.
 
 
 ## The depth system

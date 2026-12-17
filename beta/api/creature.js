@@ -14,7 +14,7 @@
 //   CREATURE_PER_DAY           questions per day across the site (default 2000)
 //   KV_REST_API_URL / _TOKEN   optional Upstash or Vercel KV for shared limits
 import { readConversation, sseToText } from './_lib/chat.js';
-import { SYSTEM_PROMPT } from './_lib/creature-prompt.js';
+import { promptFor } from './_lib/creature-prompt.js';
 import { overLimit } from './_lib/rate-limit.js';
 
 export const maxDuration = 30;
@@ -60,10 +60,10 @@ export async function POST(request) {
       body: JSON.stringify({
         model,
         stream: true,
-        temperature: 0.5,
+        temperature: 0.3,
         max_tokens: 700,
         ...(effort ? { reasoning_effort: effort } : {}),
-        messages: [{ role: 'system', content: SYSTEM_PROMPT }, ...convo.turns],
+        messages: [{ role: 'system', content: promptFor(body.context) }, ...convo.turns],
       }),
       signal: request.signal,
     });
@@ -72,7 +72,7 @@ export async function POST(request) {
     return json(502, { error: 'upstream unreachable' });
   }
   if (!upstream.ok || !upstream.body) {
-    console.error('[creature] upstream error', upstream.status, (await upstream.text().catch(() => '')).slice(0, 300));
+    console.error('[creature] upstream error', upstream.status);
     // The host's own limit (e.g. Groq's tokens per minute): say so, and when to retry.
     if (upstream.status === 429) {
       return json(429, { error: 'busy' }, { 'Retry-After': upstream.headers.get('retry-after') ?? '30' });

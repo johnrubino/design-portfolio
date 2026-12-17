@@ -24,7 +24,7 @@ export function Resume() {
         <p className="page-body resume-summary"><Segs segs={C.summary} /></p>
       </section>
 
-      <section className="resume-sec" aria-labelledby="resume-exp">
+      <section id="experience" className="resume-sec" aria-labelledby="resume-exp">
         <h2 className="sec" id="resume-exp">{C.experienceLabel}</h2>
         <ol className="roles tray">
           {C.roles.map((r) => (

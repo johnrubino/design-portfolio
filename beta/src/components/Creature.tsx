@@ -1,62 +1,70 @@
-import { useEffect, useState, type ComponentType } from 'react';
+import { Component, useEffect, useRef, useState, type ComponentType, type ReactNode, type RefObject } from 'react';
 import '../styles/creature.css';
 
-export type Mood = 'idle' | 'listen' | 'think' | 'talk';
+export type Mood = 'idle' | 'listen' | 'think' | 'talk' | 'unsure' | 'navigate';
 export type Visit = 'arrive' | 'here' | 'leave' | 'gone';
-
-/**
- * The creature on the sandbox stage. In the browser he is a live glass pebble.
- * The vector drawing stays for the first paint, for reduced motion, and when
- * WebGL is missing. Look direction comes from --lx and --ly on a parent.
- * A visit plays the ship that brings him in and takes him away.
- */
-export function Creature({
-  mood,
-  visit = 'here',
-  onVisitDone,
-}: {
+export interface RigProps {
   mood: Mood;
-  visit?: Visit;
-  onVisitDone?: (next: 'here' | 'gone') => void;
-}) {
-  const [Glass, setGlass] = useState<ComponentType<{
-    mood: Mood;
-    visit: Visit;
-    onVisitDone?: (next: 'here' | 'gone') => void;
-  }> | null>(null);
+  visit: Visit;
+  motion: RefObject<{ x: number; y: number; pulse: number }>;
+  onVisitDone: (next: 'here' | 'gone') => void;
+}
 
+class GlassBoundary extends Component<{ children: ReactNode; onFailure: () => void }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  componentDidCatch() { this.props.onFailure(); }
+  render() { return this.state.failed ? null : this.props.children; }
+}
+
+/** The launcher stays usable during import and if the GPU can't draw the scene. */
+export function Creature(props: RigProps) {
+  const [Glass, setGlass] = useState<ComponentType<RigProps> | null>(null);
+  const [fallback, setFallback] = useState(false);
+  const done = useRef(props.onVisitDone);
+  done.current = props.onVisitDone;
+  const { visit, mood } = props;
   useEffect(() => {
-    if (!canUseGlass()) return;
     let gone = false;
-    import('./CreatureGlass').then((mod) => {
-      if (!gone) setGlass(() => mod.CreatureGlass);
-    }).catch(() => {});
-    return () => { gone = true; };
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+    const load = () => {
+      if (reduce.matches || !supportsGlass()) {
+        setFallback(true);
+        return;
+      }
+      import('./CreatureGlass').then(mod => {
+        if (!gone && !reduce.matches) {
+          setGlass(() => mod.CreatureGlass);
+          setFallback(false);
+        }
+      }).catch(() => { if (!gone) setFallback(true); });
+    };
+    load();
+    reduce.addEventListener('change', load);
+    return () => { gone = true; reduce.removeEventListener('change', load); };
   }, []);
 
-  if (Glass) return <Glass mood={mood} visit={visit} onVisitDone={onVisitDone} />;
-  if (visit !== 'here') return <div className="creature-live" aria-hidden="true" />;
-  return <CreatureStill mood={mood} />;
+  useEffect(() => {
+    if (visit === 'here' || visit === 'gone' || (Glass && !fallback)) return;
+    const timer = window.setTimeout(() => done.current(visit === 'arrive' ? 'here' : 'gone'), fallback ? 0 : 1100);
+    return () => window.clearTimeout(timer);
+  }, [Glass, fallback, visit]);
+
+  if (visit === 'gone') return <div className="creature-live" aria-hidden="true" />;
+  if (Glass && !fallback) return (
+    <GlassBoundary onFailure={() => setFallback(true)}><Glass {...props} /></GlassBoundary>
+  );
+  return visit === 'here' || fallback ? <CreatureStill mood={mood} /> : <div className="creature-live" aria-hidden="true" />;
 }
 
-let webgl: boolean | undefined;
-
-/** Whether the live 3D creature will be used here: WebGL, and motion allowed. */
-function canUseGlass() {
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
-  // Probe once: browsers cap how many WebGL contexts a page may hold.
-  if (webgl === undefined) {
-    const probe = document.createElement('canvas');
-    webgl = !!(probe.getContext('webgl2') || probe.getContext('webgl'));
+let supported: boolean | undefined;
+function supportsGlass() {
+  if (supported === undefined) {
+    const gl = document.createElement('canvas').getContext('webgl2');
+    supported = !!gl;
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
   }
-  return webgl;
-}
-
-let preloading: Promise<unknown> | null = null;
-
-/** Start downloading the 3D creature before he's shown (the dock does this on hover). */
-export function preloadGlass() {
-  if (!preloading && canUseGlass()) preloading = import('./CreatureGlass').catch(() => null);
+  return supported;
 }
 
 /** The drawn pebble: the first paint, the reduced-motion creature, and the dock's launcher. */

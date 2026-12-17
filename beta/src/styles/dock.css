@@ -1,69 +1,160 @@
-/* The creature's dock: a launcher in the corner of every page and the chat panel
-   it opens. Named .cdock so it stays apart from any page's own .dock class. */
-.cdock { position: fixed; right: 24px; bottom: 24px; z-index: 40; }
-
+/* One transparent stage crosses between the corner, the header and the page.
+   Only the small real controls intercept clicks. */
+.cdock {
+  --gap: 24px;
+  --bottom: calc(var(--gap) + var(--keyboard, 0px) + env(safe-area-inset-bottom));
+  --visible: 100dvh;
+  --width: min(400px, calc(100vw - 2 * var(--gap)));
+  --height: min(660px, calc(var(--visible) - 116px));
+  --head: 104px;
+  --corner: 38px;
+  position: fixed; inset: 0; pointer-events: none; z-index: 60;
+}
+.cdock-avatar {
+  --x: calc(100vw - var(--gap) - var(--corner));
+  --y: calc(100dvh - var(--bottom) - var(--corner));
+  --scale: .76;
+  position: absolute; top: 0; left: 0; width: 112px; height: 168px; z-index: 2;
+  transform: translate3d(calc(var(--x) - 50%), calc(var(--y) - 50%), 0) scale(var(--scale));
+  transition: transform .5s cubic-bezier(.38, .04, .12, 1.12);
+}
+.cdock-avatar * { pointer-events: none !important; }
+.cdock[data-state="thread"] .cdock-avatar {
+  --x: calc(100vw - var(--gap) - var(--width) / 2);
+  --y: calc(100dvh - var(--bottom) - var(--height) + var(--head) / 2);
+  --scale: .79;
+}
+.cdock-avatar .creature-shadow {
+  height: 14px; bottom: 8%; background: radial-gradient(closest-side, rgba(58, 83, 91, .22), transparent);
+}
+.cdock-avatar .creature-live { filter: drop-shadow(0 5px 6px rgba(54, 89, 96, .1)); }
+.cdock-avatar .creature-bob { height: 168px; display: grid; align-items: center; }
+.cdock-avatar .creature .eye { transform: translate(calc(var(--lx) * 22px), calc(var(--ly) * 18px)); }
+.cdock-avatar .mood-unsure .creature { rotate: -10deg; }
+.cdock-avatar .mood-listen .creature { rotate: calc(var(--lx) * 6deg); }
 .cdock-launch {
-  display: grid; place-items: center; width: 64px; height: 64px; padding: 0; border: 0; border-radius: 50%;
-  color: var(--ink); background: #E7EBEC; box-shadow: var(--raise-3); cursor: pointer;
-  transition: transform .2s var(--ease-out), box-shadow .2s var(--ease-out);
+  pointer-events: auto; position: absolute; right: var(--gap); bottom: var(--bottom);
+  width: calc(2 * var(--corner)); height: calc(2 * var(--corner)); border: 0;
+  cursor: pointer; background: transparent; border-radius: 50%;
 }
-.cdock-launch:hover { transform: translateY(-2px); box-shadow: var(--raise-3), 0 10px 28px rgba(20, 20, 19, .12); }
-.cdock-launch:active { transform: none; box-shadow: var(--press); }
-.cdock-launch:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
-.cdock-eyes { display: block; width: 76px; margin-top: 4px; pointer-events: none; }
-/* At this size the eyes need a bigger swing to read. */
-.cdock-eyes .creature .eye { transform: translate(calc(var(--lx, 0) * 26px), calc(var(--ly, 0) * 20px)); }
+.cdock:has(.cdock-launch:hover) .cdock-avatar { --scale: .81; }
+.cdock-launch span { display: block; padding: 6px; border-radius: var(--r-md); box-shadow: var(--raise-2); background: var(--sheet); font-size: var(--t-12); }
 
+/* A folded paper tail points at the character. */
+.cdock-bubble, .cdock-panel {
+  position: absolute; pointer-events: auto;
+  border-radius: 24px; background: var(--sheet);
+  box-shadow: var(--raise-3), 0 18px 46px rgba(40, 32, 30, .12);
+}
+.cdock-bubble {
+  right: calc(var(--gap) + var(--corner) * 2 + 12px); bottom: var(--bottom);
+  width: min(340px, calc(100vw - 32px)); padding: 18px 14px 8px;
+  transform-origin: right bottom; animation: ask-in .26s var(--ease-spring);
+}
+.cdock-bubble::before {
+  content: ''; position: absolute; right: -6px; bottom: 29px;
+  width: 16px; height: 16px; border-radius: 0 4px 0 0; transform: rotate(45deg);
+  background: var(--sheet); box-shadow: 1px -1px 1px rgba(20, 20, 19, .05);
+}
+@keyframes ask-in { from { opacity: 0; transform: translate(6px, 4px) scale(.93); } }
+.cdock-greeting { margin: 0 6px 14px; font-size: var(--t-16); color: var(--body); }
+.cdock-greeting strong { display: block; font-weight: 600; color: var(--ink); }
+.cdock-bubble .ask { margin-bottom: 6px; }
+.cdock-suggestion, .cdock-custom {
+  display: flex; align-items: center; gap: 8px; min-height: 42px; padding: 8px 12px;
+  border: 0; border-radius: 16px; text-align: left; cursor: pointer;
+}
+.cdock-suggestion {
+  justify-content: space-between; width: 100%; color: var(--name); background: var(--white);
+  font-size: var(--t-16); font-weight: 500; line-height: 1.3; box-shadow: var(--raise-1);
+}
+.cdock-suggestion span:first-child { text-wrap: balance; }
+.cdock-suggestion:hover { box-shadow: var(--raise-2); }
+.cdock-suggestion:active { box-shadow: var(--press); }
+.cdock-custom { margin: 2px auto 0; color: var(--body); background: transparent; font-size: var(--t-12); }
+.cdock-custom:hover, .cdock-icon:hover { background: var(--tray); }
 .cdock-panel {
-  position: absolute; right: 0; bottom: 80px; display: flex; flex-direction: column;
-  width: min(392px, calc(100vw - 48px)); height: min(640px, calc(100dvh - 192px)); /* clear of the site bar */
-  border-radius: 24px; background: var(--sheet); box-shadow: var(--raise-3), 0 24px 64px rgba(20, 20, 19, .16);
-  overflow: hidden; transform-origin: bottom right; animation: cdock-in .22s var(--ease-out);
+  right: var(--gap); bottom: var(--bottom); width: var(--width); height: var(--height);
+  display: flex; flex-direction: column; overflow: hidden; border-radius: 28px;
+  transform-origin: right bottom; transition: opacity .22s, transform .32s var(--ease-expand);
 }
-@keyframes cdock-in {
-  from { opacity: 0; transform: translateY(8px) scale(.98); }
-  to { opacity: 1; transform: none; }
+.cdock-panel[inert] {
+  transition: opacity .22s, transform .32s var(--ease-expand), visibility 0s .32s;
+  pointer-events: none; visibility: hidden; opacity: 0; transform: translateY(16px) scale(.94);
 }
-
+@starting-style {
+  .cdock[data-state="thread"] .cdock-panel { opacity: 0; transform: translateY(24px) scale(.94); }
+}
 .cdock-head {
-  display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; gap: 12px; align-items: center;
-  padding: 10px 12px 10px 14px; background: #E7EBEC; border-bottom: 1px solid var(--hair);
+  display: flex; flex: none; justify-content: space-between; align-items: flex-start;
+  padding: 12px; height: var(--head); background: linear-gradient(var(--tray), transparent);
 }
-.cdock-creature .creature-rig { width: 76px; }
-.cdock-creature .creature-shadow { bottom: 4%; }
-.cdock-t { font-size: var(--t-16); font-weight: 600; color: var(--ink); }
-.cdock-note { margin-top: 2px; font-size: var(--t-12); letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
-.cdock-back { margin-top: 8px; padding: 6px 12px; font-size: var(--t-12); }
-.cdock-actions { display: flex; gap: 4px; align-self: start; }
 .cdock-icon {
-  display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%;
-  color: var(--ink); background: transparent; cursor: pointer;
+  display: grid; place-items: center; width: 42px; height: 42px; padding: 0;
+  border: 0; border-radius: 50%; color: var(--body); background: transparent; cursor: pointer;
 }
-.cdock-icon:hover { background: rgba(255, 255, 255, .7); }
-.cdock-icon:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
-
-/* The conversation fills the panel; only the log scrolls. */
 .cdock-panel .thread {
-  flex: 1; min-height: 0; padding: 12px 14px 14px; border-radius: 0; background: transparent; box-shadow: none;
+  flex: 1; min-height: 0; padding: 0 14px 14px; background: transparent; box-shadow: none; border-radius: 0;
 }
-.thread-scroll .thread-log { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 2px 4px 2px 2px; }
-.thread-scroll .thread-log:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 8px; }
-.cdock-panel .bubble { max-width: 100%; }
+.thread-scroll .thread-log {
+  flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  padding: 6px 6px 10px; gap: 18px; scrollbar-width: thin;
+}
+.thread-scroll .thread-log:focus-visible { outline-offset: 0; border-radius: 8px; }
+.cdock .bubble { overflow-wrap: anywhere; }
+.cdock .bubble p { white-space: pre-wrap; }
+.cdock .bubble-you { max-width: 88%; padding: 10px 15px; border-radius: 20px 20px 6px 20px; }
+.cdock .bubble-creature { background: transparent; padding: 0 4px; max-width: 100%; }
+.cdock .bubble .bubble-note { text-transform: none; letter-spacing: 0; }
+.guide-action {
+  display: inline-flex; align-items: center; gap: 8px; margin: 12px 0 2px;
+  text-align: left; font-size: var(--t-16); color: var(--name); font-weight: 500;
+  background: var(--white); padding: 10px 14px; border: none; border-radius: 18px;
+  box-shadow: var(--raise-1); cursor: pointer; transition: box-shadow .2s;
+}
+.guide-action:hover { box-shadow: var(--raise-2); }
+.guide-action:active { box-shadow: var(--press); }
+.guide-action:disabled { opacity: .65; cursor: default; }
+.cdock .ask-head, .cdock .btn-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.cdock .ask-row {
+  position: relative; align-items: center; padding: 5px; background: var(--white);
+  border-radius: 24px; box-shadow: var(--tray-in);
+}
+.cdock .ask-row:focus-within { box-shadow: var(--tray-in), 0 0 0 1px var(--hair); }
+.cdock .ask-row:has(input:focus-visible) { box-shadow: var(--tray-in), inset 0 0 0 1px color-mix(in srgb, var(--focus) 45%, transparent), var(--focus-glow); }
+.cdock .ask input { padding: 6px 4px 6px 11px; background: transparent; border-radius: 0; outline: none; box-shadow: none; }
+.cdock .ask .btn { flex: none; width: 40px; height: 40px; padding: 0; border-radius: 50%; justify-content: center; }
+.cdock .ask .btn:disabled { opacity: .58; cursor: default; }
+.cdock .ask .btn:focus-visible { outline-offset: 1px; }
+body:has(.cdock) .foot { padding-bottom: 76px; }
 
-/* Leave room under the footer so the launcher never sits on its text. */
-body:has(.cdock) .foot { padding-bottom: 72px; }
-
-/* Phones: a smaller launcher, and the panel becomes a bottom sheet whose own close button replaces it. */
+.guide-reveal .page-in > *, .guide-reveal .hero > section { animation-delay: -2s; }
+.guide-highlight {
+  border-radius: var(--r-sm); outline: 2px solid color-mix(in srgb, var(--labs) 42%, transparent); outline-offset: 5px;
+  box-shadow: 0 0 24px color-mix(in srgb, var(--labs) 18%, transparent);
+  animation: guide-light .32s ease-out;
+}
+.guide-highlight :is(h2, h3)[tabindex="-1"]:focus { outline: none; box-shadow: none; }
+@keyframes guide-light { from { outline-color: transparent; box-shadow: none; } }
 @media (max-width: 760px) {
-  .cdock { right: 12px; bottom: 12px; }
-  .cdock-launch { width: 56px; height: 56px; }
-  .cdock-eyes { width: 66px; }
-  .cdock.is-open { left: 8px; right: 8px; bottom: 8px; }
-  .cdock.is-open .cdock-launch { display: none; }
-  .cdock-panel { position: relative; bottom: 0; width: 100%; height: min(78dvh, 640px); }
+  .cdock {
+    --gap: 10px; --corner: 38px; --still-scale: .65; --head: 90px;
+    --width: calc(100vw - 20px);
+    --height: min(78dvh, 660px, calc(var(--visible) - 28px - env(safe-area-inset-bottom)));
+  }
+  .cdock-avatar { --scale: .65; }
+  .cdock:has(.cdock-launch:hover) .cdock-avatar { --scale: .68; }
+  .cdock[data-state="thread"] .cdock-avatar { --scale: .73; }
+  .cdock-bubble { right: 16px; bottom: calc(var(--bottom) + 88px); }
+  .cdock-bubble::before { right: 23px; bottom: -7px; transform: rotate(135deg); }
 }
-
+@media (max-height: 540px) {
+  .cdock { --head: 68px; --height: calc(var(--visible) - 36px); }
+  .cdock[data-state="thread"] .cdock-avatar { --scale: .61; }
+}
 @media (prefers-reduced-motion: reduce) {
-  .cdock-launch, .cdock-panel { transition: none; animation: none; }
-  .cdock-launch:hover { transform: none; }
+  .cdock-avatar, .cdock-panel, .cdock-bubble, .guide-action, .guide-highlight { animation: none; transition: none; }
+  .cdock:has(.cdock-launch:hover) .cdock-avatar { --scale: var(--still-scale, .76); }
+  .cdock-avatar .creature .eye, .cdock-avatar .creature { transform: none; rotate: none !important; }
+  .cdock-panel[inert] { transition: none; }
 }

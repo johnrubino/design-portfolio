@@ -1,141 +1,183 @@
-import { useEffect, useId, useRef, useState } from 'react';
-import { href } from '../routes';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { guideFlight } from '../sandbox/flight';
+import { destinations, suggestions, type Destination, type PortfolioPage } from '../sandbox/guide';
 import { loadDockOpen, saveDockOpen } from '../sandbox/memory';
 import { clamp, reducedMotion, useCreatureChat } from '../sandbox/useCreatureChat';
-import { ChatThread, CreatureRig } from './ChatThread';
-import { CreatureStill, preloadGlass } from './Creature';
+import { ChatThread, Composer, CreatureRig } from './ChatThread';
 import '../styles/dock.css';
 
-function CloseIcon() {
+function ToolIcon({ reset = false }: { reset?: boolean }) {
   return (
-    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-      <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" fill="none" />
+    <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
+      <path d={reset ? 'M3 3v5h5M3 8a7 7 0 1 1 1 6' : 'M5 5l10 10M15 5L5 15'}
+        stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" fill="none" />
     </svg>
   );
 }
 
-function ExpandIcon() {
-  return (
-    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-      <path d="M9.5 2.5h4v4M13.5 2.5L8.5 7.5M6.5 13.5h-4v-4M2.5 13.5l5-5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-    </svg>
-  );
-}
+type Surface = 'closed' | 'greeting' | 'compose' | 'thread';
 
-/**
- * The creature on every page: a small launcher in the corner whose eyes follow
- * the pointer, and a chat panel that opens from it. The launcher is the drawn
- * pebble; the 3D creature downloads only on hover or focus and shows only
- * once the panel is open. The panel shares the sandbox's tab memory, so the
- * conversation follows the visitor, and it reopens on the next page if it was open.
- */
-export function Dock() {
-  const chat = useCreatureChat();
-  const titleId = useId();
+export function Dock({ route, navigate }: {
+  route: PortfolioPage;
+  navigate: (page: PortfolioPage, signal: AbortSignal) => void;
+}) {
+  const chat = useCreatureChat(route);
   const panelId = useId();
-  const [open, setOpen] = useState(false);
-  const launchRef = useRef<HTMLButtonElement>(null);
-  const eyesRef = useRef<HTMLSpanElement>(null);
-  const stageRef = useRef<HTMLDivElement>(null);
-  const focusOnOpen = useRef(false);
+  const greetingId = useId();
+  const suggestion = useRef<HTMLButtonElement>(null);
+  const [surface, setSurface] = useState<Surface>('closed');
+  const [flight, setFlight] = useState<Destination | null>(null);
+  const root = useRef<HTMLElement>(null);
+  const launch = useRef<HTMLButtonElement>(null);
+  const avatar = useRef<HTMLDivElement>(null);
+  const focus = useRef(false);
+  const hasThread = chat.lines.length > 1;
+  const open = surface !== 'closed';
+  const away = chat.visit === 'gone';
 
-  // Reopen if it was open on the last page (without taking focus from the page).
+  // Internal page changes keep this component mounted. Restore only at initial hydration.
   useEffect(() => {
-    if (loadDockOpen()) setOpen(true);
-  }, []);
+    if (chat.ready && loadDockOpen() && hasThread && !away) setSurface('thread');
+  }, [chat.ready]);
+
+  useLayoutEffect(() => {
+    if (!focus.current) return;
+    focus.current = false;
+    const target = surface === 'closed' ? launch : surface === 'greeting' ? suggestion : chat.inputRef;
+    target.current?.focus({ preventScroll: true });
+  }, [surface, chat.inputRef]);
+
+  useLayoutEffect(() => {
+    if (!flight || !avatar.current) return;
+    return guideFlight({
+      page: route, avatar: avatar.current, face: chat.face, id: flight, navigate,
+      finish: () => { chat.face(0, 0); setFlight(null); },
+    });
+  }, [flight, route, navigate]);
 
   useEffect(() => {
-    if (!open || !focusOnOpen.current) return;
-    focusOnOpen.current = false;
-    chat.inputRef.current?.focus();
-  }, [open, chat.inputRef]);
-
-  // The launcher's eyes follow the pointer around the page.
-  useEffect(() => {
-    if (open || reducedMotion()) return undefined;
+    if (open || flight || reducedMotion() || chat.mood !== 'idle') return;
     let frame = 0;
-    let x = 0;
-    let y = 0;
-    const apply = () => {
-      frame = 0;
-      const el = eyesRef.current;
-      if (!el) return;
-      const r = el.getBoundingClientRect();
-      el.style.setProperty('--lx', clamp((x - (r.left + r.width / 2)) / (window.innerWidth / 2)).toFixed(3));
-      el.style.setProperty('--ly', clamp((y - (r.top + r.height / 2)) / (window.innerHeight / 2)).toFixed(3));
-    };
     const move = (e: PointerEvent) => {
-      x = e.clientX;
-      y = e.clientY;
-      if (!frame) frame = requestAnimationFrame(apply);
+      if (frame || e.pointerType === 'touch') return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        const r = launch.current?.getBoundingClientRect();
+        if (r) chat.face(clamp((e.clientX - r.left - r.width / 2) / (innerWidth / 2)),
+          clamp((e.clientY - r.top - r.height / 2) / (innerHeight / 2)));
+      });
     };
     window.addEventListener('pointermove', move, { passive: true });
+    return () => { window.removeEventListener('pointermove', move); cancelAnimationFrame(frame); };
+  }, [open, flight, chat.mood]);
+
+  useEffect(() => {
+    const view = window.visualViewport;
+    const el = root.current;
+    if (!view || !el || !open) return;
+    const fit = () => {
+      el.style.setProperty('--keyboard', Math.max(0, innerHeight - view.height - view.offsetTop) + 'px');
+      el.style.setProperty('--visible', view.height + 'px');
+    };
+    fit();
+    view.addEventListener('resize', fit);
+    view.addEventListener('scroll', fit);
     return () => {
-      window.removeEventListener('pointermove', move);
-      cancelAnimationFrame(frame);
+      view.removeEventListener('resize', fit);
+      view.removeEventListener('scroll', fit);
+      el.style.removeProperty('--keyboard');
+      el.style.removeProperty('--visible');
     };
   }, [open]);
 
-  const show = (next: boolean) => {
-    setOpen(next);
-    saveDockOpen(next);
-    if (next) focusOnOpen.current = true;
-    else launchRef.current?.focus();
+  useEffect(() => {
+    if (surface !== 'greeting' && surface !== 'compose') return;
+    const dismiss = (e: PointerEvent) => {
+      if (!root.current?.contains(e.target as Node)) {
+        chat.setMood('idle');
+        chat.face(0, 0);
+        setSurface('closed');
+      }
+    };
+    window.addEventListener('pointerdown', dismiss);
+    return () => window.removeEventListener('pointerdown', dismiss);
+  }, [surface]);
+
+  const show = (next: Surface) => {
+    if (away || chat.visit === 'arrive') chat.setVisit('here');
+    if (next === 'greeting' && !reducedMotion()) chat.face(-0.8, -0.6);
+    if (next === 'closed' && !chat.busy) {
+      if (chat.mood === 'listen') chat.setMood('idle');
+      chat.face(0, 0);
+    }
+    focus.current = true;
+    setSurface(next);
+    saveDockOpen(next === 'thread');
+  };
+  const submit = (text: string) => {
+    if (!text.trim() || chat.busy) return;
+    chat.ask(text);
+    show('thread');
+  };
+  const guide = (id: Destination) => {
+    if (chat.busy || flight) return;
+    chat.cancelPending();
+    chat.setMood('idle');
+    saveDockOpen(false);
+    setSurface('closed');
+    setFlight(id);
   };
 
   return (
-    <aside className={`cdock${open ? ' is-open' : ''}`} aria-label="Ask about John">
-      {open ? (
-        <section
-          id={panelId}
-          className="cdock-panel"
-          role="dialog"
-          aria-labelledby={titleId}
-          onKeyDown={(e) => {
-            // Escape in the Ask box stops a reply first (it marks the event handled).
-            if (e.key === 'Escape' && !e.defaultPrevented) {
-              e.preventDefault();
-              show(false);
-            }
-          }}
-          onPointerMove={(e) => chat.lookFrom(stageRef.current, e.clientX, e.clientY)}
-        >
-          <header className="cdock-head">
-            <div className="cdock-creature" ref={stageRef}>
-              <CreatureRig chat={chat} />
-            </div>
-            <div className="cdock-title">
-              <h2 className="cdock-t" id={titleId}>Ask about John</h2>
-              <p className="cdock-note">{chat.note}</p>
-              {chat.visit === 'gone' ? (
-                <button type="button" className="btn cdock-back" onClick={chat.fly}>Bring him back</button>
-              ) : null}
-            </div>
-            <div className="cdock-actions">
-              <a className="cdock-icon" href={href('sandbox')} aria-label="Open the full chat" title="Open the full chat">
-                <ExpandIcon />
-              </a>
-              <button type="button" className="cdock-icon" aria-label="Close the chat" title="Close" onClick={() => show(false)}>
-                <CloseIcon />
+    <aside id="portfolio-guide" ref={root} className="cdock" data-state={surface} data-flight={flight ?? undefined}
+      aria-label="Ask about John" onKeyDown={(e) => {
+        if (e.key !== 'Escape' || e.defaultPrevented || !open) return;
+        e.preventDefault();
+        if (chat.busy) chat.stop();
+        else show('closed');
+      }}>
+      {chat.ready && (
+        <div ref={avatar} className="cdock-avatar" aria-hidden="true">
+          <CreatureRig chat={flight ? { ...chat, mood: 'navigate' } : chat} />
+        </div>
+      )}
+      {surface !== 'thread' && !flight && (
+        <button ref={launch} type="button" className="cdock-launch" aria-expanded={open}
+          aria-controls={open ? panelId : undefined}
+          aria-label={away ? 'Bring him back' : open ? 'Close the greeting' : hasThread ? 'Resume the chat' : 'Ask the creature about John'}
+          onClick={() => show(open ? 'closed' : hasThread ? 'thread' : chat.draft ? 'compose' : 'greeting')}>
+          {away && <span>Bring him back</span>}
+        </button>
+      )}
+      {(surface === 'greeting' || surface === 'compose') && (
+        <section id={panelId} className="cdock-bubble" role="dialog" aria-labelledby={greetingId}>
+          <p id={greetingId} className="cdock-greeting">
+            <strong>Hi there! I’m John’s AI guide.</strong>
+            What are you curious about?
+          </p>
+          {surface === 'greeting' ? (
+            <>
+              <button ref={suggestion} type="button" className="cdock-suggestion" onClick={() => submit(suggestions[route])}>
+                <span>{suggestions[route]}</span> <span aria-hidden="true">→</span>
               </button>
-            </div>
-          </header>
-          <ChatThread chat={chat} scroll />
+              <button type="button" className="cdock-custom" onClick={() => show('compose')}>Ask your own question</button>
+            </>
+          ) : <Composer chat={chat} onAsk={submit} compact />}
         </section>
-      ) : null}
-      <button
-        ref={launchRef}
-        type="button"
-        className="cdock-launch"
-        aria-expanded={open}
-        aria-controls={open ? panelId : undefined}
-        aria-label={open ? 'Close the chat' : 'Ask the creature about John'}
-        onClick={() => show(!open)}
-        onPointerEnter={preloadGlass}
-        onFocus={preloadGlass}
-      >
-        {open ? <CloseIcon /> : <span className="cdock-eyes" ref={eyesRef}><CreatureStill mood="idle" /></span>}
-      </button>
+      )}
+      {hasThread && (
+        <section id={panelId} className="cdock-panel" role="dialog" aria-label="Ask about John"
+          inert={surface !== 'thread'} onPointerMove={e => chat.lookFrom(avatar.current, e.clientX, e.clientY)}>
+          <header className="cdock-head">
+            <button className="cdock-icon" type="button" aria-label="Start over" title="Start over"
+              onClick={() => { chat.startOver(); show('greeting'); }}><ToolIcon reset /></button>
+            <button className="cdock-icon" type="button" aria-label="Close the chat" title="Close"
+              onClick={() => show('closed')}><ToolIcon /></button>
+          </header>
+          <ChatThread chat={chat} onGuide={guide} />
+        </section>
+      )}
+      <p className="sr-only" role="status">{flight ? 'Opening ' + destinations[flight].title : ''}</p>
     </aside>
   );
 }
