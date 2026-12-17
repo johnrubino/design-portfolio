@@ -10,6 +10,12 @@ import react from '@vitejs/plugin-react';
  */
 function creatureApi(mode: string): Plugin {
   function setup(server: ViteDevServer | PreviewServer) {
+    server.middlewares.use((req, _res, next) => {
+      if (req.url && /^\/admin\/creature\/?(\?|$)/.test(req.url)) {
+        req.url = req.url.replace(/^\/admin\/creature\/?/, '/admin/creature.html');
+      }
+      next();
+    });
     const env = loadEnv(mode, process.cwd(), ['CREATURE_', 'KV_']);
     Object.assign(process.env, env);
     server.middlewares.use('/api/creature', async (req, res) => {
@@ -51,6 +57,9 @@ export default defineConfig(({ mode }) => ({
   base: mode === 'artifact' ? './' : '/',
   plugins: [react(), creatureApi(mode)],
   build: {
+    rollupOptions: mode === 'artifact' ? {} : {
+      input: ['index.html', 'admin/creature.html'],
+    },
     target: 'es2022',
     // Serve images and fonts as files, never inlined as base64 (brief §10).
     assetsInlineLimit: 0,
