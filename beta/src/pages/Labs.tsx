@@ -1,5 +1,4 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { Icon3D } from '../components/Icon3D';
 import { LabsSky } from '../components/LabsSky';
 import { NavoriSheet } from '../components/NavoriSheet';
 import { Page } from '../components/Page';
@@ -60,7 +59,6 @@ export function Labs() {
             {C.projects.map(p => (
               <li key={p.name} className={p.story ? 'lab lab-readable' : 'lab'}>
                 <span className="lab-head">
-                  <span className="tile"><Icon3D id="lab" size={22} /></span>
                   <span className={p.status === 'Building' ? 'status live' : 'status'}>{p.status}</span>
                 </span>
                 <h2 className="h-22">{p.name}</h2>
