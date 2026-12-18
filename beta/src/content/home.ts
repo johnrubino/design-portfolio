@@ -118,7 +118,7 @@ export const INTRO: IntroPara[] = [
  * "Work": the three case studies (brief §8), right under the intro so
  * the work is the second thing a visitor sees. Descriptions are verbatim from
  * the live johnrubino.design work cards; sublines follow brief §8, with "Bank of
- * New York" as on the rest of this page. All three are behind a request, as on
+ * New York" as on the rest of this page (John confirmed, Dec 2026). All three are behind a request, as on
  * the live site. TODO(john): confirm copy and the request wording.
  */
 const ask = (name: string) =>

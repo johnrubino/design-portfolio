@@ -5,11 +5,11 @@ import { SIZES, SIZES_LABEL } from './typeScale';
 /** The Labs, About, Writing and Resume pages (run `npm run build` first). */
 
 const PAGES = [
-  { path: '/labs', label: 'Labs', title: 'Labs · John Rubino, product designer' },
-  { path: '/about', label: 'About', title: 'About · John Rubino, product designer' },
-  { path: '/writing', label: 'Writing', title: 'Writing · John Rubino, product designer' },
-  { path: '/board', label: 'Mind board', title: 'Mind board · John Rubino, product designer' },
-  { path: '/resume', label: 'Resume', title: 'Resume · John Rubino, product designer' },
+  { path: '/labs', label: 'Labs', title: 'Labs · John Rubino, senior product designer' },
+  { path: '/about', label: 'About', title: 'About · John Rubino, senior product designer' },
+  { path: '/writing', label: 'Writing', title: 'Writing · John Rubino, senior product designer' },
+  { path: '/board', label: 'Mind board', title: 'Mind board · John Rubino, senior product designer' },
+  { path: '/resume', label: 'Resume', title: 'Resume · John Rubino, senior product designer' },
 ];
 
 async function open(page: Page, path: string, viewport = { width: 1440, height: 900 }) {
@@ -47,7 +47,7 @@ test('the page fades out while the pill slides, and the next page opens as it la
   expect(original).toHaveLength(4);
   for (const node of original) expect(await node.evaluate(el => el.isConnected)).toBe(true);
   await expect(page.locator('main')).toHaveAttribute('data-route', 'writing');
-  await expect(page).toHaveTitle('Writing · John Rubino, product designer');
+  await expect(page).toHaveTitle('Writing · John Rubino, senior product designer');
   await expect(page.locator('.bar-nav [aria-current]')).toHaveText('Writing');
   await expect(page.locator('html')).not.toHaveClass(/is-leaving/);
 });

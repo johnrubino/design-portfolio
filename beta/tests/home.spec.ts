@@ -333,7 +333,7 @@ test.describe('content', () => {
     await open(page);
     await expect(page.locator('nav[aria-label="Site"]')).toHaveCount(1);
     await expect(page.locator('main')).toHaveCount(1);
-    await expect(page.locator('h1')).toHaveText('John Rubino, product designer');
+    await expect(page.locator('h1')).toHaveText('John Rubino, senior product designer');
     // Intro structure: the sentence with the name, then the second paragraph.
     const order = await page.locator('.hero-top p').evaluateAll((els) => els.map((e) => e.className.split(' ')[0] || e.nodeName));
     expect(order.filter((c) => ['stand', 'body'].includes(c))).toEqual(['stand', 'body']);
