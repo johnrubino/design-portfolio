@@ -52,23 +52,11 @@
 .cta-in .page-body { margin-top: 8px; }
 
 /* ---------- Labs ---------- */
-/* Labs arrival: React Bits GradientASCII as a wave inside the sheet, under its content and clipped to
-   its corners. It flows up from the bottom to the top, then sinks slowly back down as it fades.
-   Feathered top and bottom so the moving edge never shows. Keep 7.5s in step with LabsSky.tsx. */
+/* Labs arrival: React Bits GradientASCII filling the sheet, under its content and clipped to its
+   corners; it lifts away once the reveal has played. */
 .sheet:has(> .labs-sky) { position: relative; isolation: isolate; }
-.labs-sky { position: absolute; inset: 0; z-index: -1; border-radius: inherit; overflow: hidden; pointer-events: none; }
-.labs-wave {
-  -webkit-mask-image: linear-gradient(transparent, #000 18%, #000 82%, transparent);
-  mask-image: linear-gradient(transparent, #000 18%, #000 82%, transparent);
-  animation: labs-wave 7.5s both;
-}
-.labs-sky { animation: labs-sky-in .8s ease-out both; }
-@keyframes labs-sky-in { from { opacity: 0; } }
-@keyframes labs-wave {
-  0%   { transform: translateY(80%); animation-timing-function: cubic-bezier(.3, .6, .35, 1); }
-  40%  { transform: translateY(-30%); opacity: 1; animation-timing-function: cubic-bezier(.45, 0, .3, 1); }
-  100% { transform: translateY(55%); opacity: 0; }
-}
+.labs-sky { position: absolute; inset: 0; z-index: -1; border-radius: inherit; overflow: hidden; pointer-events: none; transition: opacity 3000ms cubic-bezier(.45, 0, .25, 1); }
+.labs-sky.out { opacity: 0; }
 .labs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 32px; }
 .lab { display: flex; flex-direction: column; gap: 10px; padding: 16px 18px 18px; border-radius: var(--r-md); background: var(--sheet); box-shadow: var(--raise-1); }
 .lab-head { display: flex; align-items: center; }
