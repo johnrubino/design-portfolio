@@ -16,7 +16,7 @@
 /* Buttons: raised sheets. The main action (.btn-dark) is the chrome-rimmed primary button in primary-button.css. */
 .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
 .btn {
-  display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border: 0; border-radius: 999px; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border: 0; border-radius: 12px; cursor: pointer;  /* 12px corners, as on the primary */
   font: inherit; font-size: var(--t-16); font-weight: 500; color: var(--ink); text-decoration: none;
   background: var(--white); box-shadow: var(--raise-1);
   transition: box-shadow .2s var(--ease-out), transform .2s var(--ease-out);
