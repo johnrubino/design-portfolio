@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { Outcome, Thread } from './sample';
+import { readConfirmation } from './signin';
 
 type Chat = Thread & {created:string; note:string; pairs:[string,string,Outcome][]};
 export interface Live {
@@ -73,24 +74,26 @@ export function Connect({children}:{children:(live?:Live)=>ReactNode}) {
         setBusy(true);
         try {
           if (sent) {
-            const value = String(form.get('code')).trim();
-            const code = value.startsWith('http') ? new URL(value).searchParams.get('code') : value;
-            if (!code) throw new Error('Use the sign-in code from your email.');
-            const {error} = /^\d{6,10}$/.test(code)
-              ? await client.auth.verifyOtp({email,token:code,type:'email'})
-              : await client.auth.exchangeCodeForSession(code);
+            const result = readConfirmation(String(form.get('code')), location.origin);
+            const {error} = result.token
+              ? await client.auth.verifyOtp({email,token:result.token,type:'email'})
+              : await client.auth.exchangeCodeForSession(result.code!);
             if (error) throw error;
           } else {
             const {error} = await client.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+'/admin/creature'}});
             if (error) throw error;
-            setSent(true);setMessage('Check your email. Open the link in this browser. If it opens a localhost address, paste the returned code here.');
+            setSent(true);setMessage('Keep this tab open. Use the button in the newest email once, in this browser. A button-only email is normal.');
           }
         } catch (e) {setMessage(e instanceof Error ? e.message : 'Sign-in failed.');}
         finally {setBusy(false);}
       }}>
         <label>Email<input name="email" required type="email" autoComplete="email" readOnly={sent}/></label>
-        {sent && <label>Verification code<input name="code" type="password" required autoComplete="one-time-code"/></label>}
-        <button className="primary" disabled={busy}>{sent ? 'Verify code' : 'Send sign-in email'}</button>
+        {sent && <>
+          <p>If the page cannot load, look at the address bar. If it contains <b>?code=</b>, paste that address below in this original tab. If it says <b>otp_expired</b>, request a fresh email instead.</p>
+          <label>Redirect address or emailed numeric code<input name="code" type="password" required autoComplete="one-time-code"/></label>
+        </>}
+        <button className="primary" disabled={busy}>{sent ? 'Complete sign-in' : 'Send sign-in email'}</button>
+        {sent && <button type="button" disabled={busy} onClick={()=>{setSent(false);setMessage('Check the owner email, then send a new link. Only use the newest email.');}}>Request a fresh email</button>}
       </form>}
       <button onClick={()=>setSample(true)}>Explore sample data</button>
     </section>
