@@ -96,7 +96,7 @@
   --t-12: 12px;        /* labels, codes, tags */
   --t-16: 16px;        /* body text */
   --t-22: 22px;        /* card titles, ledes on content pages */
-  --t-lead: 32px;      /* the Home intro (hero copy) */
+  --t-lead: 22px;      /* the Home intro (hero copy); tried at 32px, back to 22 at John's request */
   --t-section: 32px;   /* section headers: Work, How I AI */
   --t-page: 48px;      /* page titles: About, Labs, Writing, Resume; the Navori opener */
 

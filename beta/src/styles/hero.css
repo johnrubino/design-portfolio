@@ -46,7 +46,7 @@
 
 /* Intro: one flowing block of text. Greeting, the sentence with the name and
    photo inline, then a second paragraph. */
-.hello, .stand, .body, .xpp { font-size: var(--t-lead); line-height: 1.3; font-weight: 400; letter-spacing: -.01em; color: var(--ink); }
+.hello, .stand, .body, .xpp { font-size: var(--t-lead); line-height: 1.4; font-weight: 400; color: var(--ink); }
 .stand, .body, .xpp { margin-top: .8em; }
 .xpp { opacity: 0; filter: blur(8px); }
 /* The new paragraph fades in from a blur while the space opens (as on emilycampbell.co). */
