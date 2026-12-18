@@ -48,9 +48,9 @@ All copy lives in typed files in `src/content/`. You don't need to touch compone
 | `site.ts` | Name, footer line, Substack and About links, the latest essay |
 | `lines.ts` | The five bodies of work: code, accent colour, name, icon |
 | `home.ts` | Intro paragraphs and their expanding words, Work, Currently shipping for, How I AI |
-| `cases.ts` | Case-study trailers: the public page for each project, in the plan's eight parts |
+| `cases.ts` | Case studies: the facts table and preview for each project, as on the hiring link |
 
-**Case studies.** Each project has a public trailer page (`cases.ts`, rendered by `src/pages/CaseStudy.tsx`) and a full study behind a password. The full study is never in the page or its scripts: it lives in `api/_lib/deep/<slug>.json` with its images in `api/_lib/deep/<slug>/`, and `api/case.js` sends it only after the password. Both are generated from the old `hiring.html` with `python3 scripts/extract-case.py <slug> "<first section title>" "<next case title>"`. Add a new case by adding a route in `src/routes.ts`, a trailer in `cases.ts`, and its deep dive to `DEEP` in `api/case.js`.
+**Case studies.** Each project follows its case study on the hiring link (the old `hiring.html`): the same sections, headings and side nav. The public page shows a preview, a few passages of each section word for word; the full study opens in its place with the case-study password. The full study is never in the page or its scripts: it lives in `api/_lib/deep/<slug>.json` with its images in `api/_lib/deep/<slug>/`, and `api/case.js` sends it only after the password. To build one: `python3 scripts/extract-case.py <slug> "<first section title>" "<next case title>"` copies the full study from `hiring.html`, then `python3 scripts/build-teaser.py <slug>` writes the preview (`src/content/teasers/<slug>.json`) from the passages chosen in that script. Then add a route in `src/routes.ts`, the case in `src/content/cases.ts`, and its full study to `DEEP` in `api/case.js`.
 
 Open items are marked `TODO(john)`. Find them all with:
 
