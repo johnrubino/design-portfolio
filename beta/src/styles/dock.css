@@ -124,7 +124,8 @@
 .cdock .ask-row:focus-within { box-shadow: var(--tray-in), 0 0 0 1px var(--hair); }
 .cdock .ask-row:has(input:focus-visible) { box-shadow: var(--tray-in), inset 0 0 0 1px color-mix(in srgb, var(--focus) 45%, transparent), var(--focus-glow); }
 .cdock .ask input { padding: 6px 4px 6px 11px; background: transparent; border-radius: 0; outline: none; box-shadow: none; }
-.cdock .ask .btn { flex: none; width: 40px; height: 40px; padding: 0; border-radius: 50%; justify-content: center; }
+.cdock .ask .btn { flex: none; width: 40px; height: 40px; min-height: 0; padding: 0; border-radius: 50%; justify-content: center; }
+.cdock .ask .btn::before { border-radius: 50%; }
 .cdock .ask .btn:disabled { opacity: .58; cursor: default; }
 .cdock .ask .btn:focus-visible { outline-offset: 1px; }
 body:has(.cdock) .foot { padding-bottom: 76px; }

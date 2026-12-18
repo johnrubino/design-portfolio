@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import type { Link, Seg } from '../content/pages';
 import { SITE } from '../content/site';
 import { ROUTE, type RouteId } from '../routes';
+import { shine } from './primaryShine';
 
 /** Text with the live page's bold runs kept. */
 export function Segs({ segs }: { segs: Seg[] }) {
@@ -10,10 +11,11 @@ export function Segs({ segs }: { segs: Seg[] }) {
 
 const external = (h: string) => /^https?:/.test(h);
 
-/** A link styled as a raised button; `dark` makes it the page's main action. */
+/** A link styled as a raised button; `dark` makes it the page's main action, with the primary button's finish. */
 export function Button({ link, dark = false }: { link: Link; dark?: boolean }) {
   return (
-    <a className={`btn${dark ? ' btn-dark' : ''}`} href={link.href} {...(external(link.href) ? { target: '_blank', rel: 'noopener' } : {})}>
+    <a className={`btn${dark ? ' btn-dark' : ''}`} href={link.href} {...(external(link.href) ? { target: '_blank', rel: 'noopener' } : {})}
+      {...(dark ? shine<HTMLAnchorElement>() : {})}>
       {link.text}
     </a>
   );

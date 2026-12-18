@@ -3,6 +3,7 @@ import { destinations, type Destination } from '../sandbox/guide';
 import { pieces } from '../sandbox/links';
 import { STARTERS, TROUBLE, type CreatureChat } from '../sandbox/useCreatureChat';
 import { Creature } from './Creature';
+import { PrimaryButton } from './PrimaryButton';
 import '../styles/chat.css';
 
 /** A reply's text with its safe links as anchors. */
@@ -65,16 +66,16 @@ export function Composer({ chat, onAsk, compact = false, dock = false }: {
           }}
         />
         {busy ? (
-          <button className="btn btn-dark" type="button" aria-label="Stop answering"
+          <PrimaryButton aria-label="Stop answering"
             onClick={(e) => { e.preventDefault(); chat.stop(); }}>
             <span className="stop-glyph" aria-hidden="true" /><span className="btn-text">Stop</span>
-          </button>
+          </PrimaryButton>
         ) : (
-          <button className="btn btn-dark" type="submit" aria-label="Send" disabled={!draft.trim()}>
+          <PrimaryButton type="submit" aria-label="Send" disabled={!draft.trim()}>
             <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
               <path d="M10 16V4m-5.5 5.5L10 4l5.5 5.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
             </svg><span className="btn-text">Send</span>
-          </button>
+          </PrimaryButton>
         )}
       </div>
     </form>

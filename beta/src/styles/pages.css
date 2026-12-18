@@ -13,7 +13,7 @@
 .page-intro { margin-top: 12px; }
 .h-22 { font-family: var(--display); font-size: var(--t-22); font-weight: 600; letter-spacing: -.015em; line-height: 1.25; color: var(--ink); }
 
-/* Buttons: raised sheets; the main action is a dark key. */
+/* Buttons: raised sheets. The main action (.btn-dark) is the chrome-rimmed primary button in primary-button.css. */
 .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
 .btn {
   display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border: 0; border-radius: 999px; cursor: pointer;
@@ -23,9 +23,6 @@
 }
 .btn:hover { box-shadow: var(--raise-2); transform: translateY(-1px); }
 .btn:active { box-shadow: var(--press); background: var(--tray); transform: none; }
-.btn-dark { color: var(--paper); background: var(--key-dark); box-shadow: var(--key-edge); }
-.btn-dark:hover { box-shadow: var(--key-edge), 0 6px 14px rgba(20, 20, 19, .2); }
-.btn-dark:active { box-shadow: inset 0 2px 4px rgba(0, 0, 0, .5); background: var(--dark); }
 
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 
