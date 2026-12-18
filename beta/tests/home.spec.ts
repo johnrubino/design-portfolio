@@ -226,7 +226,7 @@ test.describe('typography', () => {
       expect(report.italics).toEqual([]);
       expect(report.families).toEqual(['Google Sans']);
       // Home uses every step but the page-title one (it has no page title).
-      expect(report.sizes).toEqual([TYPE['12'], TYPE['16'], TYPE['22'], TYPE.section].sort());
+      expect(report.sizes).toEqual([...new Set([TYPE['12'], TYPE['16'], TYPE['22'], TYPE.lead, TYPE.section])].sort());
     });
   }
 

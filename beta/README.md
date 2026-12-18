@@ -103,7 +103,7 @@ Shared building blocks in `base.css`: `.tray` (a recessed area), `.tile` (an ico
 ## Type, colour and fonts
 
 - `src/styles/tokens.css` is the only place raw values live (the five accent colours are also in `src/content/lines.ts`).
-- Only five type sizes exist: 12, 16 and 22px, then 32px for section headers (`--t-section`: Work, How I AI) and 48px for page titles (`--t-page`). They live in `src/styles/tokens.css`, and the tests read the allowed sizes from there (`tests/typeScale.ts`), so changing the scale means changing that one block. No italics anywhere. Both are tested.
+- Only five type sizes exist: 12, 16 and 22px, then 32px for the Home intro (`--t-lead`) and section headers (`--t-section`: Work, How I AI), and 48px for page titles (`--t-page`). They live in `src/styles/tokens.css`, and the tests read the allowed sizes from there (`tests/typeScale.ts`), so changing the scale means changing that one block. No italics anywhere. Both are tested.
 - One typeface, self-hosted in `src/assets/fonts/` (OFL-1.1): **Google Sans** 400–600 for headings (600), text (400/500) and labels, codes and tags. Rebuild it with `python3 scripts/subset-fonts.py` (see the notes in that file) if you need a character it doesn't have. Chosen by John in place of the v5 brief's Bricolage Grotesque, Public Sans and JetBrains Mono.
 - Quiet text is slightly darker than the reference (68% ink instead of 56% and 40%), because the spec asks for WCAG AA contrast and the reference values fail it at 12px.
 
