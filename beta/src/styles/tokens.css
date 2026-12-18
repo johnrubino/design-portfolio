@@ -89,11 +89,16 @@
   --measure: 760px;
   --side-w: 252px;
 
-  /* Type scale: only these four sizes exist (brief §5). */
-  --t-12: 12px;
-  --t-16: 16px;
-  --t-22: 22px;
-  --t-72: 72px;
+  /* Type scale: the only font sizes on the site. Tests read the allowed sizes
+     from this block, so to change the scale, change it here.
+     Was 12/16/22/72 (brief §5); the 72px headers were cut down at John's
+     request (Dec 2026) into two header steps. */
+  --t-12: 12px;        /* labels, codes, tags */
+  --t-16: 16px;        /* body text */
+  --t-22: 22px;        /* card titles, ledes on content pages */
+  --t-lead: 22px;      /* the Home intro (hero copy); tried at 32px, back to 22 at John's request */
+  --t-section: 32px;   /* section headers: Work, How I AI */
+  --t-page: 48px;      /* page titles: About, Labs, Writing, Resume; the Navori opener */
 
   --r-sm: 10px;
   --r-md: 14px;

@@ -1,13 +1,11 @@
-import { Fragment, useEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import type { Expansion, IntroPara, Seg } from '../content/home';
-import { LINE } from '../content/lines';
-
-const INK = '#141413';
 
 /**
  * Inline word expansion, modelled on emilycampbell.co (at John's request).
  *
- * Some words are pills. Clicking one turns it into plain text for good and a
+ * Some words carry a dotted underline (one quiet treatment, after the portfolio
+ * plan's 2.2; they were coloured pills). Clicking one turns it into plain text for good and a
  * new paragraph fades in under its paragraph. That paragraph can hold more
  * pills, so the intro unfolds layer by layer. Nothing folds back up.
  *
@@ -61,13 +59,10 @@ export function ExpandText({ paragraphs, portrait }: { paragraphs: IntroPara[]; 
         <button
           key={i}
           type="button"
-          className={`hl${seg.line ? '' : ' n'}`}
-          style={{ '--c': seg.line ? LINE[seg.line].colour : INK } as CSSProperties}
+          className="hl"
           aria-expanded="false"
           aria-controls={`xp-${seg.word}`}
           onClick={() => expand(seg.word)}
-          onMouseEnter={flood}
-          onMouseLeave={flood}
         >
           {seg.text}
         </button>
@@ -104,24 +99,4 @@ export function ExpandText({ paragraphs, portrait }: { paragraphs: IntroPara[]; 
       ))}
     </>
   );
-}
-
-/** The greeting: each click swaps in the next one, as on emilycampbell.co. */
-export function Greeting({ greetings }: { greetings: string[] }) {
-  const [i, setI] = useState(0);
-  return (
-    <p className="hello">
-      <button type="button" className="greet" onClick={() => setI((n) => (n + 1) % greetings.length)} aria-label={`${greetings[i]} (say it another way)`}>
-        <span aria-live="polite">{greetings[i]}</span>
-      </button>
-    </p>
-  );
-}
-
-/** The pill's fill grows from (and shrinks back to) where the pointer crossed its edge. */
-function flood(e: MouseEvent<HTMLButtonElement>) {
-  const el = e.currentTarget;
-  const r = el.getBoundingClientRect();
-  el.style.setProperty('--x', `${e.clientX - r.left}px`);
-  el.style.setProperty('--y', `${e.clientY - r.top}px`);
 }

@@ -21,8 +21,6 @@
 
 .page-in > *,
 .page-foot,
-.screen > .prof,
-.hero-top > .hello,
 .hero-top > .stand,
 .hero-top > .body,
 .hero > section,
@@ -31,7 +29,7 @@
 .stats > li,
 .roles > *,
 .feed-list > li,
-.now-list > li {
+.work-list > li {
   animation: enter .8s var(--ease-expand) backwards;
   animation-delay: calc(40ms + var(--en, 0) * 90ms + var(--sub, 0) * 55ms);
 }
@@ -55,20 +53,19 @@
 .page-in > :nth-child(n + 7) { --en: 6; }
 .page-foot { --en: 7; }
 
-/* Home: profile, then the three lines of the intro, then each section. */
-.hero-top > .hello { --en: 1; }
-.hero-top > .stand { --en: 2; }
-.hero-top > .body { --en: 3; }
-.hero > section:nth-of-type(1) { --en: 4; }
-.hero > section:nth-of-type(n + 2) { --en: 5; }
+/* Home: the two lines of the intro, then Work, then the rest. */
+.hero-top > .stand { --en: 1; }
+.hero-top > .body { --en: 2; }
+.hero > section:nth-of-type(1) { --en: 3; }
+.hero > section:nth-of-type(n + 2) { --en: 4; }
 
 /* Items in a list, after their block. */
-:is(.posts, .labs, .stats, .roles, .feed-list, .now-list) > :nth-child(1) { --sub: 1; }
-:is(.posts, .labs, .stats, .roles, .feed-list, .now-list) > :nth-child(2) { --sub: 2; }
-:is(.posts, .labs, .stats, .roles, .feed-list, .now-list) > :nth-child(3) { --sub: 3; }
-:is(.posts, .labs, .stats, .roles, .feed-list, .now-list) > :nth-child(4) { --sub: 4; }
-:is(.posts, .labs, .stats, .roles, .feed-list, .now-list) > :nth-child(5) { --sub: 5; }
-:is(.posts, .labs, .stats, .roles, .feed-list, .now-list) > :nth-child(n + 6) { --sub: 6; }
+:is(.posts, .labs, .stats, .roles, .feed-list, .work-list) > :nth-child(1) { --sub: 1; }
+:is(.posts, .labs, .stats, .roles, .feed-list, .work-list) > :nth-child(2) { --sub: 2; }
+:is(.posts, .labs, .stats, .roles, .feed-list, .work-list) > :nth-child(3) { --sub: 3; }
+:is(.posts, .labs, .stats, .roles, .feed-list, .work-list) > :nth-child(4) { --sub: 4; }
+:is(.posts, .labs, .stats, .roles, .feed-list, .work-list) > :nth-child(5) { --sub: 5; }
+:is(.posts, .labs, .stats, .roles, .feed-list, .work-list) > :nth-child(n + 6) { --sub: 6; }
 
 /* Leaving: the page fades out under the bar while the pill slides. */
 .is-leaving .main {
@@ -78,7 +75,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .page-in > *, .page-foot, .screen > .prof, .hero-top > *, .hero > section,
-  :is(.posts, .labs, .stats, .roles, .feed-list, .now-list, .collage) > * { animation: none; }
+  .page-in > *, .page-foot, .hero-top > *, .hero > section,
+  :is(.posts, .labs, .stats, .roles, .feed-list, .work-list, .collage) > * { animation: none; }
   .is-leaving .main { opacity: 1; transform: none; filter: none; transition: none; }
 }

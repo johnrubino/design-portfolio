@@ -4,7 +4,9 @@ import { reducedMotion } from './useCreatureChat';
 function tabPosition(page: PortfolioPage) {
   const link = Array.from(document.querySelectorAll<HTMLAnchorElement>('.bar-nav a'))
     .find(a => a.dataset.tab === page);
-  const r = link?.getBoundingClientRect();
+  // On phones the tabs sit in a menu, so he flies to the menu button instead.
+  const box = link?.getBoundingClientRect();
+  const r = box && box.width > 2 ? box : document.querySelector('.bar-menu')?.getBoundingClientRect() ?? box;
   const x = r ? r.left + r.width / 2 : innerWidth / 2;
   return { x: Math.min(innerWidth - 44, Math.max(44, x)), y: (r?.bottom ?? 50) + 26 };
 }

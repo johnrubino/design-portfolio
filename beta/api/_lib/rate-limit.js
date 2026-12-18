@@ -51,3 +51,10 @@ export async function overLimit(request) {
   if (await bump(day, PER_DAY.seconds) > PER_DAY.max) return PER_DAY.seconds - (now % PER_DAY.seconds);
   return null;
 }
+
+/** Wrong case-study passwords: 10 per visitor per 10 minutes. Null, or seconds to wait. */
+export async function tooManyGuesses(request) {
+  const now = Math.floor(Date.now() / 1000);
+  const key = `case:guess:${visitorId(request)}:${Math.floor(now / 600)}`;
+  return await bump(key, 600) > 10 ? 600 - (now % 600) : null;
+}

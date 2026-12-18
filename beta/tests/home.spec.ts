@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { SIZES, SIZES_LABEL, TYPE } from './typeScale';
 
 /**
  * Acceptance checks from the v5 brief (design/v5/CLAUDE_CODE_HANDOFF.md §11, §12).
@@ -14,7 +15,7 @@ async function open(page: Page, viewport = DESKTOP) {
   await page.evaluate(() => document.fonts.ready);
   // Wait for React to attach, so clicks are handled.
   await page.waitForFunction(() => {
-    const el = document.querySelector('.greet');
+    const el = document.querySelector('button.hl');
     return !!el && Object.keys(el).some((k) => k.startsWith('__reactProps'));
   });
 }
@@ -26,7 +27,7 @@ test.describe('site bar', () => {
     const nav = page.locator('header.bar nav[aria-label="Site"] a');
     await expect(nav).toHaveText(['Home', 'Labs', 'About', 'Writing', 'Mind board', 'Resume']);
     expect(await nav.evaluateAll((els) => els.map((e) => e.getAttribute('href')))).toEqual(['/', '/labs', '/about', '/writing', '/board', '/resume']);
-    await expect(page.locator('header.bar a[aria-current="page"]')).toHaveText('Home');
+    await expect(page.locator('header.bar .bar-nav a[aria-current="page"]')).toHaveText('Home');
     await expect(page.locator('header.bar .bar-me')).toHaveAttribute('href', '/');
     await expect(page.locator('header.bar .bar-pic img')).toHaveCount(1);
     await expect(page.locator('header.bar .bar-mail')).toHaveAttribute('href', /^mailto:/);
@@ -54,9 +55,25 @@ test.describe('site bar', () => {
     expect(await page.locator('.bar').evaluate((e) => getComputedStyle(e, '::after').backdropFilter)).toContain('blur');
   });
 
-  test('card icons stay in the cards', async ({ page }) => {
-    await open(page);
-    await expect(page.locator('.now-item .tile img.pi')).toHaveCount(3);
+  test('phones get a page menu, with Resume and the creature in the bar', async ({ page }) => {
+    await open(page, { width: 390, height: 844 });
+    const menu = page.locator('.bar-menu');
+    const sheet = page.locator('nav.bar-sheet');
+    await expect(menu).toBeVisible();
+    await expect(menu).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.locator('.bar-resume')).toBeVisible();
+    await expect(page.locator('.bar-ask')).toBeVisible();
+    await expect(page.locator('.bar-nav')).not.toBeVisible();
+    await menu.click();
+    await expect(menu).toHaveAttribute('aria-expanded', 'true');
+    await expect(sheet.locator('a')).toHaveText(['Home', 'Labs', 'About', 'Writing', 'Mind board', 'Resume']);
+    await page.keyboard.press('Escape');
+    await expect(sheet).toBeHidden();
+    // Desktop keeps the page links and hides the phone controls.
+    await page.setViewportSize(DESKTOP);
+    await expect(page.locator('.bar-nav')).toBeVisible();
+    await expect(page.locator('.bar-menu, .bar-resume, .bar-ask')).toHaveCount(3);
+    for (const el of await page.locator('.bar-menu, .bar-resume, .bar-ask').all()) await expect(el).toBeHidden();
     await expect(page.locator('nav img')).toHaveCount(0);
   });
 });
@@ -94,8 +111,8 @@ test.describe('word expansions', () => {
     await word(page, 'fowa').click();
     // The pill is gone: the words are plain text in the sentence, with no underline.
     await expect(word(page, 'fowa')).toHaveCount(0);
-    await expect(page.locator('p.stand')).toContainText('working on wealth advisory for wealth');
-    expect(await page.locator('p.stand').evaluate((p) => [...p.querySelectorAll('*')].some((e) => e.textContent === 'wealth advisory'))).toBe(false);
+    await expect(page.locator('p.stand')).toContainText('designing how advisors open accounts, move assets and lend');
+    expect(await page.locator('p.stand').evaluate((p) => [...p.querySelectorAll('*')].some((e) => e.textContent === 'open accounts'))).toBe(false);
 
     expect(await isInert(page, 'fowa')).toBe(false);
     await expect(panel(page, 'fowa').locator('.xpp')).toHaveCSS('opacity', '1');
@@ -161,15 +178,11 @@ test.describe('word expansions', () => {
     await expect(panel(page, 'wove').locator('.xpp')).toBeFocused();
   });
 
-  test('the greeting cycles on each click', async ({ page }) => {
+  test('words read as dotted underlines, not pills, and the greeting is gone', async ({ page }) => {
     await open(page);
-    const greet = page.locator('.hello button');
-    const first = (await greet.innerText()).trim();
-    await greet.click();
-    const second = (await greet.innerText()).trim();
-    expect(second).not.toBe(first);
-    for (let n = 0; n < 10; n++) await greet.click();
-    expect((await greet.innerText()).trim()).toBeTruthy();
+    const style = await word(page, 'fowa').evaluate((e) => { const c = getComputedStyle(e); return [c.backgroundColor, c.textDecorationStyle, c.borderTopWidth]; });
+    expect(style).toEqual(['rgba(0, 0, 0, 0)', 'dotted', '0px']);
+    await expect(page.locator('.hello, .greet, .prof')).toHaveCount(0);
   });
 
   test('the tools toggle opens its list', async ({ page }) => {
@@ -195,14 +208,14 @@ test.describe('word expansions', () => {
 
 test.describe('typography', () => {
   for (const viewport of [DESKTOP, { width: 390, height: 844 }]) {
-    test(`only 12/16/22/72px, one typeface and no italics at ${viewport.width}px`, async ({ page }) => {
+    test(`only ${SIZES_LABEL}, one typeface and no italics at ${viewport.width}px`, async ({ page }) => {
       await open(page, viewport);
       // Open everything so hidden paragraphs are measured too.
       const hl = page.locator('.hero-top button.hl');
       while (await hl.count()) await hl.first().click();
       await page.locator('.tools-b').click();
 
-      const report = await page.evaluate(() => {
+      const report = await page.evaluate((allowed) => {
         const sizes = new Set<string>();
         const families = new Set<string>();
         const italics: string[] = [];
@@ -217,14 +230,15 @@ test.describe('typography', () => {
           sizes.add(cs.fontSize);
           const family = cs.fontFamily.split(',')[0].replace(/["']/g, '').trim();
           families.add(family);
-          if (!['12px', '16px', '22px', '72px'].includes(cs.fontSize)) odd.push(`${el.nodeName}.${el.getAttribute('class')} ${cs.fontSize}`);
+          if (!allowed.includes(cs.fontSize)) odd.push(`${el.nodeName}.${el.getAttribute('class')} ${cs.fontSize}`);
         }
         return { sizes: [...sizes].sort(), families: [...families].sort(), italics, odd };
-      });
+      }, SIZES);
       expect(report.odd).toEqual([]);
       expect(report.italics).toEqual([]);
       expect(report.families).toEqual(['Google Sans']);
-      expect(report.sizes).toEqual(['12px', '16px', '22px', '72px']);
+      // Home uses every step but the page-title one (it has no page title).
+      expect(report.sizes).toEqual([...new Set([TYPE['12'], TYPE['16'], TYPE['22'], TYPE.lead, TYPE.section])].sort());
     });
   }
 
@@ -240,11 +254,13 @@ test.describe('typography', () => {
 });
 
 test.describe('content', () => {
-  test('placeholder tags and both slots are present and untouched', async ({ page }) => {
+  test('the How I AI tag is gone and both slots are present and untouched', async ({ page }) => {
     await open(page);
     // The sign-off slot was removed at John's request.
     await expect(page.locator('.signoff')).toHaveCount(0);
-    await expect(page.locator('.ph3')).toHaveText('Placeholder · John to rewrite');
+    // How I AI was rewritten (Batch 2): the placeholder tag is gone and an opening line sits under the heading.
+    await expect(page.locator('.ph3')).toHaveCount(0);
+    await expect(page.locator('#howai .ai-open')).toHaveText('I use AI in two modes: inside a locked design system at work, and to invent outside it on my own.');
     await expect(page.locator('.pf.slot')).toHaveText('An AI-first vision prototype with four designers. [Project name · link · John to confirm]');
     await expect(page.locator('.tools-p .slot')).toHaveText('[daily stack · John to confirm]');
   });
@@ -258,7 +274,8 @@ test.describe('content', () => {
     expect(text).not.toMatch(/founder of Colllective|co-founder/i);
     expect(text).not.toContain('New Account Opening');
     expect(text).not.toContain('AI-first advisor workspace');
-    expect(text).not.toMatch(/\$\s?\d|\d\+?\s+years/i);
+    // The one dollar figure John approved (Batch 2): the Fully Paid Lending beta result. No others, and no years of experience.
+    expect(text.replaceAll('$27M lent in a day', '')).not.toMatch(/\$\s?\d|\d\+?\s+years/i);
 
     // The legend, the latest-essay card and the Case studies key were removed from the hero at John's request.
     await expect(page.locator('.legend, .dt, .continue')).toHaveCount(0);
@@ -269,8 +286,8 @@ test.describe('content', () => {
     const head = await page.evaluate(() => document.head.innerHTML);
     expect(head).toContain('3D icons: 3dicons by Vijay Verma (realvjy), https://3dicons.co — CC0 1.0 (github.com/realvjy/3dicons). Clay style, dynamic angle; recoloured.');
     const imgs = await page.locator('img').evaluateAll((els) => els.map((i) => ({ src: i.getAttribute('src')!, w: i.getAttribute('width'), h: i.getAttribute('height') })));
-    // Headshots plus 3D icons (sidebar and Currently shipping for).
-    expect(imgs.length).toBeGreaterThan(8);
+    // The bar's photo plus the Work screens and icon.
+    expect(imgs.length).toBeGreaterThanOrEqual(4);
     for (const i of imgs) {
       expect(i.src).toMatch(/\.webp$/);
       expect(i.src.startsWith('data:')).toBe(false);
@@ -280,60 +297,58 @@ test.describe('content', () => {
     expect(await page.locator('.xw img, #howai img').count()).toBe(0);
   });
 
-  test('home is one centred sheet: profile, carousel, essays with their Substack subtitles', async ({ page }) => {
+  test('home is one centred sheet: intro, Work, Currently, How I AI, then three essays', async ({ page }) => {
     await open(page);
     const sheet = (await page.locator('.sheet').boundingBox())!;
     const content = (await page.locator('.desk').boundingBox())!;
     expect(Math.abs((sheet.x - content.x) - (content.x + content.width - sheet.x - sheet.width))).toBeLessThan(2);
     expect(Math.round(sheet.width)).toBe(1040);
-    // How I AI is part of the sheet, under the essays.
     await expect(page.locator('.sheet #howai')).toHaveCount(1);
     const how = (await page.locator('#howai').boundingBox())!;
     expect(how.y).toBeGreaterThan(sheet.y);
     expect(how.y + how.height).toBeLessThanOrEqual(sheet.y + sheet.height + 1);
-    await expect(page.locator('.prof h1')).toHaveText('John Rubino');
-    const pic = (await page.locator('.prof-pic img').boundingBox())!;
-    expect([pic.width, pic.height].map(Math.round)).toEqual([110, 110]);   // rounded: it may still be rising in on load
-    // Email lives in the site bar only (John's request).
-    await expect(page.locator('.prof a')).toHaveCount(0);
-    // The carousel scrolls sideways inside the sheet, not the page.
-    const list = page.locator('.now-list');
-    expect(await list.evaluate((e) => e.scrollWidth > e.clientWidth)).toBe(true);
-    await page.getByRole('button', { name: 'Next' }).click();
-    await expect.poll(() => list.evaluate((e) => e.scrollLeft)).toBeGreaterThan(0);
-    // Each essay card links to Substack and shows a subtitle.
-    const cards = page.locator('.fc');
-    expect(await cards.count()).toBeGreaterThan(0);
-    for (const c of await cards.all()) {
-      await expect(c.locator('a')).toHaveAttribute('href', /substack\.com/);
-      expect(((await c.locator('.fc-s').textContent()) ?? '').trim().length).toBeGreaterThan(0);
-    }
-    expect(await page.locator('.fc-s span').first().evaluate((e) => getComputedStyle(e).textDecorationLine)).toBe('underline');
+    // Work comes straight after the intro (portfolio plan 2.1).
+    const y = (s: string) => page.locator(s).evaluate((e) => e.getBoundingClientRect().top);
+    const order = [await y('.hero-top'), await y('#h-work'), await y('#current-work'), await y('#howai'), await y('.feed')];
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    await expect(page.locator('.now-list, .prof')).toHaveCount(0);
+    // Three essays, each linking to Substack, then a link to the rest.
+    const posts = page.locator('.feed li.fc a');
+    await expect(posts).toHaveCount(3);
+    for (const a of await posts.all()) await expect(a).toHaveAttribute('href', /substack\.com/);
+    await expect(page.locator('a.fc-more')).toHaveAttribute('href', '/writing');
     await expect(page.locator('.dock, .topbar')).toHaveCount(0);
   });
 
-  test('card icons are pixel art in tiles, and decorative', async ({ page }) => {
-    await open(page);
-    await expect(page.locator('.now-item .tile img.pi')).toHaveCount(3);
-    expect(await page.locator('.now-item img.pi').first().evaluate((e) => getComputedStyle(e).imageRendering)).toBe('pixelated');
-    const named = await page.locator('img.i3, img.pi').evaluateAll((els) => els.filter((e) => e.getAttribute('alt') !== '').length);
-    expect(named).toBe(0);
+  test('the first work screen shows in the first screen, and each card ends on a real button', async ({ page }) => {
+    await open(page, { width: 1280, height: 800 });
+    await expect(page.locator('#h-work')).toHaveText('Work');
+    const shot = (await page.locator('.work-shot').first().boundingBox())!;
+    expect(shot.y).toBeLessThan(800);
+    const ctas = page.locator('a.btn.work-go');
+    await expect(ctas).toHaveCount(3);
+    // FoWA opens its public case study; the others still ask by email until theirs exist.
+    await expect(ctas.first()).toHaveAttribute('href', '/future-of-wealth-advisory');
+    await expect(ctas.first()).toContainText('Read the case study');
+    for (const a of (await ctas.all()).slice(1)) await expect(a).toHaveAttribute('href', /^mailto:/);
+    await open(page, { width: 390, height: 844 });
+    expect((await page.locator('#h-work').boundingBox())!.y).toBeLessThan(844);
   });
 
   test('landmarks, headings and link names', async ({ page }) => {
     await open(page);
     await expect(page.locator('nav[aria-label="Site"]')).toHaveCount(1);
     await expect(page.locator('main')).toHaveCount(1);
-    await expect(page.locator('h1')).toHaveText('John Rubino');
-    // Intro structure: greeting, the sentence with the name, second paragraph.
-    const order = await page.locator('.hero-top > *').evaluateAll((els) => els.map((e) => e.className.split(' ')[0] || e.nodeName));
-    expect(order.filter((c) => ['hello', 'stand', 'body'].includes(c))).toEqual(['hello', 'stand', 'body']);
+    await expect(page.locator('h1')).toHaveText('John Rubino, senior product designer');
+    // Intro structure: the sentence with the name, then the second paragraph.
+    const order = await page.locator('.hero-top p').evaluateAll((els) => els.map((e) => e.className.split(' ')[0] || e.nodeName));
+    expect(order.filter((c) => ['stand', 'body'].includes(c))).toEqual(['stand', 'body']);
     await expect(page.locator('p.stand .nm')).toHaveText('John Rubino');
     // The photo sits in the profile header only, not inline in the intro (John's request).
     await expect(page.locator('.hero-top img, .portrait')).toHaveCount(0);
     // The contact links were removed from the intro at John's request.
     await expect(page.locator('.contact')).toHaveCount(0);
-    // "Currently shipping for" sits right under the intro.
+    // "Currently shipping for" is one line under the work.
     await expect(page.locator('#h-now')).toHaveText('Currently shipping for');
     await expect(page.locator('.now-t')).toHaveText(['Bank of New York', 'Colllective Design', 'Design Thinker']);
     const y = (s: string) => page.locator(s).evaluate((e) => e.getBoundingClientRect().top);
@@ -400,17 +415,16 @@ test.describe('layout', () => {
     });
   }
 
-  test('mobile: no horizontal page scroll; the pages in the bar scroll sideways if needed', async ({ page }) => {
+  test('mobile: no horizontal page scroll; the pages sit behind a menu', async ({ page }) => {
     await open(page, { width: 390, height: 844 });
     const m = await page.evaluate(() => ({
       pageW: document.documentElement.scrollWidth,
-      navOverflow: getComputedStyle(document.querySelector('.bar-nav')!).overflowX,
-      // The carousel and the bar's page links scroll sideways inside themselves, so their items may run past the edge.
-      wide: [...document.querySelectorAll('body *')].filter((e) => !e.closest('.now-list, .bar-nav') && e.getBoundingClientRect().right > 390.5).map((e) => `${e.nodeName}.${e.getAttribute('class')}`),
+      // The bar's tab links stay in the page for the creature, visually hidden.
+      wide: [...document.querySelectorAll('body *')].filter((e) => !e.closest('.bar-nav') && e.getBoundingClientRect().right > 390.5).map((e) => `${e.nodeName}.${e.getAttribute('class')}`),
     }));
     expect(m.pageW).toBe(390);
     expect(m.wide).toEqual([]);
-    expect(m.navOverflow).toBe('auto');
+    await expect(page.locator('.bar-menu')).toBeInViewport();
     await expect(page.locator('.bar-mail')).toBeInViewport();
 
     // The page itself can't be scrolled sideways.

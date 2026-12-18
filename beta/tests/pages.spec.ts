@@ -1,14 +1,15 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { SIZES, SIZES_LABEL } from './typeScale';
 
 /** The Labs, About, Writing and Resume pages (run `npm run build` first). */
 
 const PAGES = [
-  { path: '/labs', label: 'Labs', title: 'Labs · John Rubino, product designer' },
-  { path: '/about', label: 'About', title: 'About · John Rubino, product designer' },
-  { path: '/writing', label: 'Writing', title: 'Writing · John Rubino, product designer' },
-  { path: '/board', label: 'Mind board', title: 'Mind board · John Rubino, product designer' },
-  { path: '/resume', label: 'Resume', title: 'Resume · John Rubino, product designer' },
+  { path: '/labs', label: 'Labs', title: 'Labs · John Rubino, senior product designer' },
+  { path: '/about', label: 'About', title: 'About · John Rubino, senior product designer' },
+  { path: '/writing', label: 'Writing', title: 'Writing · John Rubino, senior product designer' },
+  { path: '/board', label: 'Mind board', title: 'Mind board · John Rubino, senior product designer' },
+  { path: '/resume', label: 'Resume', title: 'Resume · John Rubino, senior product designer' },
 ];
 
 async function open(page: Page, path: string, viewport = { width: 1440, height: 900 }) {
@@ -46,7 +47,7 @@ test('the page fades out while the pill slides, and the next page opens as it la
   expect(original).toHaveLength(4);
   for (const node of original) expect(await node.evaluate(el => el.isConnected)).toBe(true);
   await expect(page.locator('main')).toHaveAttribute('data-route', 'writing');
-  await expect(page).toHaveTitle('Writing · John Rubino, product designer');
+  await expect(page).toHaveTitle('Writing · John Rubino, senior product designer');
   await expect(page.locator('.bar-nav [aria-current]')).toHaveText('Writing');
   await expect(page.locator('html')).not.toHaveClass(/is-leaving/);
 });
@@ -62,7 +63,7 @@ for (const p of PAGES) {
       await open(page, p.path);
       await expect(page).toHaveTitle(p.title);
       await expect(page.locator('h1')).toHaveText(p.label);
-      await expect(page.locator('header.bar nav a[aria-current="page"]')).toHaveText(p.label);
+      await expect(page.locator('header.bar .bar-nav a[aria-current="page"]')).toHaveText(p.label);
       await expect(page.locator('main section').first()).toHaveAttribute('aria-labelledby', /.+/);
     });
 
@@ -76,20 +77,20 @@ for (const p of PAGES) {
       expect(results.violations.flatMap((v) => v.nodes.map((n) => n.target.join(' ')))).toEqual([]);
     });
 
-    test('type: only 12/16/22/72px, one typeface, no italics', async ({ page }) => {
+    test(`type: only ${SIZES_LABEL}, one typeface, no italics`, async ({ page }) => {
       await open(page, p.path);
       if (p.path === '/labs') await page.locator('.lab-story').click();
-      const r = await page.evaluate(() => {
+      const r = await page.evaluate((allowed) => {
         const odd: string[] = []; const fam = new Set<string>(); let italic = 0;
         for (const el of document.body.querySelectorAll('*')) {
           const cs = getComputedStyle(el);
           if (cs.fontStyle !== 'normal') italic++;
           if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim())) continue;
           fam.add(cs.fontFamily.split(',')[0].replace(/["']/g, '').trim());
-          if (!['12px', '16px', '22px', '72px'].includes(cs.fontSize)) odd.push(`${el.nodeName}.${el.getAttribute('class')} ${cs.fontSize}`);
+          if (!allowed.includes(cs.fontSize)) odd.push(`${el.nodeName}.${el.getAttribute('class')} ${cs.fontSize}`);
         }
         return { odd, fam: [...fam], italic };
-      });
+      }, SIZES);
       expect(r.odd).toEqual([]);
       expect(r.fam).toEqual(['Google Sans']);
       expect(r.italic).toBe(0);

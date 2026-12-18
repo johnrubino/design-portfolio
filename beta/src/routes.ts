@@ -4,7 +4,7 @@ import { SITE } from './content/site';
  * The site's pages. Each is prerendered to its own HTML file
  * (scripts/prerender.mjs) and the sidebar links them in this order.
  */
-export type RouteId = 'home' | 'labs' | 'about' | 'writing' | 'board' | 'resume' | 'sandbox';
+export type RouteId = 'home' | 'labs' | 'about' | 'writing' | 'board' | 'resume' | 'sandbox' | 'fowa';
 
 export interface Route {
   id: RouteId;
@@ -15,6 +15,8 @@ export interface Route {
   file: string;
   /** False keeps a page out of the site bar. The sandbox is one of those. */
   nav?: boolean;
+  /** A page that sits under another in the bar: a case study under Home. */
+  under?: RouteId;
 }
 
 export const ROUTES: Route[] = [
@@ -25,6 +27,8 @@ export const ROUTES: Route[] = [
   { id: 'board', label: 'Mind board', path: '/board', file: 'board.html' },
   { id: 'resume', label: 'Resume', path: '/resume', file: 'resume.html' },
   { id: 'sandbox', label: 'Sandbox', path: '/sandbox', file: 'sandbox.html', nav: false },
+  // Case studies (src/content/cases.ts), reached from the Work cards on Home.
+  { id: 'fowa', label: 'Future of Wealth Advisory', path: '/future-of-wealth-advisory', file: 'future-of-wealth-advisory.html', nav: false, under: 'home' },
 ];
 
 export const ROUTE = Object.fromEntries(ROUTES.map((r) => [r.id, r])) as Record<RouteId, Route>;

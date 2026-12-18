@@ -1,35 +1,9 @@
-/* Home as one centred sheet (after delphi.co): profile, intro, a carousel of
-   what John is doing now, the latest essays, and a contact pill. As tall as its
+/* Home as one centred sheet (after delphi.co): the intro, Work, a line on what
+   John is doing now, How I AI and the latest essays. As tall as its
    content; sections move down as expanding paragraphs open. */
 .screen { display: block; }
-.hero { display: flex; flex-direction: column; gap: 44px; margin-top: 28px; }
+.hero { display: flex; flex-direction: column; gap: 44px; margin-top: 8px; }
 .hero-top { min-width: 0; max-width: var(--measure); }
-
-/* Profile header: photo, name, role, and a round email button. */
-.prof { display: flex; align-items: center; gap: 20px; }
-.prof { gap: 24px; }
-/* The photo, as on delphi.co: a 112px squircle with a hairline, a soft stacked
-   shadow, and a glass bezel (white light on the top and bottom inner edges).
-   The bezel is drawn on a layer above the photo so the photo can't cover it. */
-.prof-pic {
-  /* 112px frame = a 110 × 110 photo inside a 1px hairline. */
-  position: relative; flex: none; width: 112px; height: 112px; overflow: hidden;
-  border-radius: 28%; border: 1px solid rgba(20, 20, 19, .12); background: var(--white);
-  box-shadow:
-    0 32px 32px rgba(0, 0, 0, .1), 0 17px 17px -8.6px rgba(0, 0, 0, .1), 0 8.6px 8.6px -4.3px rgba(0, 0, 0, .03),
-    0 4.3px 4.3px -2.15px rgba(0, 0, 0, .05), 0 1px 1px -.5px rgba(0, 0, 0, .05);
-}
-@supports (corner-shape: squircle) {
-  .prof-pic, .prof-pic::after { corner-shape: squircle; border-radius: 80px; }
-}
-.prof-pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.prof-pic::after {
-  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-  box-shadow: inset 0 2px 4px rgba(255, 255, 255, .5), inset 0 -2px 4px rgba(255, 255, 255, .4), inset 0 0 0 1px rgba(255, 255, 255, .25);
-}
-.prof-txt { flex: 1; min-width: 0; }
-.prof-name { font-family: var(--display); font-size: var(--t-22); font-weight: 600; letter-spacing: -.015em; line-height: 1.2; color: var(--ink); }
-.prof-role { font-size: var(--t-16); color: var(--muted); margin-top: 2px; }
 
 /* Round buttons: raised white discs. */
 .round {
@@ -46,16 +20,12 @@
 
 /* Intro: one flowing block of text. Greeting, the sentence with the name and
    photo inline, then a second paragraph. */
-.hello, .stand, .body, .xpp { font-size: var(--t-22); line-height: 1.4; font-weight: 400; color: var(--ink); }
-.stand, .body, .xpp { margin-top: .8em; }
+.stand, .body, .xpp { font-size: var(--t-lead); line-height: 1.4; font-weight: 400; color: var(--ink); }
+.body, .xpp { margin-top: .8em; }
 .xpp { opacity: 0; filter: blur(8px); }
 /* The new paragraph fades in from a blur while the space opens (as on emilycampbell.co). */
 .xw.open .xpp { opacity: 1; filter: none; transition: opacity .7s ease-out, filter .7s ease-out; }
 .xpp:focus { outline: none; }
-
-/* Greeting: plain text; click it for another greeting. */
-.greet { border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; text-decoration: underline dotted transparent; text-decoration-thickness: 1.5px; text-underline-offset: 5px; transition: text-decoration-color .2s; }
-.greet:hover { text-decoration-color: rgba(20, 20, 19, .4); }
 
 /* The name carries the display face and the name colour, at text size. */
 .nm { font-family: var(--display); font-weight: 600; letter-spacing: -.02em; color: var(--name); white-space: nowrap; }
@@ -75,97 +45,106 @@
 }
 
 
-/* Expanding words: a tinted pill that floods from where the pointer enters. */
+/* Expanding words: plain text with a dotted underline that firms up on hover.
+   One quiet treatment for every word (they were coloured pills). */
 .hl {
-  position: relative; isolation: isolate; display: inline; cursor: pointer; white-space: nowrap;
-  border: 0; border-radius: 999px; padding: 0 .34em; margin: 0 -.04em;
+  display: inline; cursor: pointer; border: 0; padding: 0; margin: 0; background: none;
   font: inherit; line-height: inherit; letter-spacing: inherit; color: inherit;
-  background: color-mix(in srgb, var(--c) 18%, transparent);
-  /* A soft raised chip: lit top edge and a hairline. */
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 0 0 1px rgba(20, 20, 19, .06), 0 1px 1px rgba(20, 20, 19, .06);
-  transition: color .26s var(--ease-out), background-color .22s ease, padding .22s ease, box-shadow .12s ease, transform .12s ease;
+  text-decoration: underline dotted rgba(20, 20, 19, .45); text-decoration-thickness: 2px; text-underline-offset: .22em;
+  transition: text-decoration-color .2s ease;
 }
-/* Pressed: pushed into the page for the moment before it turns into plain text. */
-.hl:active { box-shadow: var(--press); transform: translateY(1px); }
-.hl.n { background: rgba(20, 20, 19, .08); }
-.hl::before {
-  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--c);
-  clip-path: circle(0px at var(--x, 50%) var(--y, 50%)); transition: clip-path .3s var(--ease-out);
-}
-.hl:hover::before { clip-path: circle(160% at var(--x, 50%) var(--y, 50%)); }
-.hl:hover { color: var(--ink); }
-.hl.n:hover { color: var(--paper); }
-.hl:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; box-shadow: var(--focus-glow); }
+.hl:hover { text-decoration-color: var(--ink); text-decoration-style: solid; }
+.hl:active { color: var(--body); }
+.hl:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 4px; box-shadow: var(--focus-glow); }
 /* Section labels: small mono caps. */
 .sec { font-family: var(--mono); font-size: var(--t-12); font-weight: 400; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; margin: 20px 0 8px; }
 
-/* Currently shipping for: a row of cards that runs past the sheet's right edge. */
-.now { min-width: 0; }
-.now-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
-.now .sec { margin: 0; }
-.now-nav { display: flex; gap: 8px; }
-.now-list {
-  display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
-  /* Bleed to the sheet's edge so the next card peeks out; room above and below for shadows. */
-  margin: 0 -48px; padding: 8px 48px 12px; scroll-padding: 0 48px;
-}
-.now-list::-webkit-scrollbar { display: none; }
-.now-list:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; border-radius: var(--r-md); }
-/*
- * Each card is washed in bands of its own line's colour, richest at the base and
- * running straight across so they fill the card. The banding and the grain are
- * adapted from "Arc Bands" by Opensource UI (https://opensourceui.in/components/arc-bands-background),
- * copyright (c) 2026 Bidyut Kundu, MIT licence: see THIRD_PARTY_NOTICES.md.
- */
-.now-item {
-  --band-1: 222, 160, 80; --band-2: 212, 192, 154; --band-3: 230, 200, 140; --band-4: 240, 222, 190;
-  flex: 0 0 340px; scroll-snap-align: start;
-  display: flex; flex-direction: column; padding: 20px 20px 18px; border-radius: 22px;
-  background:
-    radial-gradient(circle at center, rgba(0, 0, 0, .03) 1px, transparent 1px) 0 0 / 4px 4px,
-    linear-gradient(0deg,
-      rgba(var(--band-1), .5) 0%, rgba(var(--band-2), .4) 34%,
-      rgba(var(--band-3), .3) 67%, rgba(var(--band-4), .22) 100%),
-    #FFFCF7;
-  box-shadow: var(--raise-1), 0 6px 12px rgba(60, 40, 20, .05);
+/* Work: the second focal point, right under the intro. The first case
+   study is the feature and spans the sheet; the other two share a row. Each
+   screen rests on a tray washed in its line's colour (the .l-* bands below). */
+.work { min-width: 0; }
+/* The section header, the same step as How I AI. */
+.work-h { font-family: var(--display); font-size: var(--t-section); line-height: 1.05; font-weight: 600; letter-spacing: -.025em; color: var(--ink); margin: 8px 0 20px; }
+.work-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.work-item {
+  display: flex; flex-direction: column; min-width: 0; padding: 10px; border-radius: 22px;
+  background: var(--sheet); box-shadow: var(--raise-1), 0 6px 12px rgba(60, 40, 20, .05);
   transition: box-shadow .25s var(--ease-out), transform .25s var(--ease-out);
 }
+.work-item:hover { box-shadow: var(--raise-2), 0 10px 20px rgba(60, 40, 20, .07); transform: translateY(-1px); }
+.work-item.is-feature { grid-column: 1 / -1; }
+.work-media {
+  position: relative; overflow: hidden; aspect-ratio: 16 / 10; border-radius: var(--r-md);
+  padding: 24px 24px 0; box-shadow: var(--tray-in);
+  background:
+    radial-gradient(circle at center, rgba(0, 0, 0, .03) 1px, transparent 1px) 0 0 / 4px 4px,
+    linear-gradient(0deg, rgba(var(--band-1), .5) 0%, rgba(var(--band-2), .4) 34%, rgba(var(--band-3), .3) 67%, rgba(var(--band-4), .22) 100%),
+    #FFFCF7;
+}
+.is-feature .work-media { aspect-ratio: 2 / 1; padding: 32px 32px 0; }
+/* The screen: a raised sheet with an even inset on both sides, rising from the
+   bottom of the tray. It fills its frame; each crop is cut to the card's idea. */
+.work-frame {
+  display: block; height: 100%; overflow: hidden; border-radius: var(--r-sm) var(--r-sm) 0 0;
+  box-shadow: var(--raise-3); transition: transform .5s var(--ease-expand);
+}
+.work-shot { display: block; width: 100%; height: 100%; object-fit: cover; object-position: left top; }
+.work-item:hover .work-frame { transform: translateY(-4px); }
+.work-media.is-icon { display: grid; place-items: center; padding: 0; }
+.work-icon { width: 96px; height: 96px; filter: drop-shadow(0 8px 12px rgba(20, 20, 19, .14)); transition: transform .5s var(--ease-spring); }
+.work-item:hover .work-icon { transform: translateY(-4px) rotate(-3deg); }
+.work-txt { display: flex; flex-direction: column; flex: 1; padding: 16px 10px 8px; }
+.is-feature .work-txt { max-width: var(--measure); }
+.work-k { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-family: var(--mono); font-size: var(--t-12); color: var(--muted); }
+.work-status { display: inline-flex; align-items: center; gap: 6px; }
+.work-status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--c); }
+.work-t { font-family: var(--display); font-size: var(--t-22); font-weight: 600; letter-spacing: -.015em; line-height: 1.2; color: var(--ink); margin-top: 6px; }
+.work-d { font-size: var(--t-16); line-height: 1.45; color: var(--body); margin: 8px 0 16px; }
+/* The card's action: a real button (the secondary .btn from pages.css), set at the card's foot. */
+.work-go { align-self: flex-start; margin-top: auto; }
+.work-go .ic { width: 14px; height: 14px; flex-basis: 14px; transition: transform .25s; }
+.work-go:hover .ic { transform: translateX(3px); }
+.work-go:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* Currently shipping for: one quiet line under the work. */
+.now { min-width: 0; }
+.now .sec { margin: 0 0 8px; }
+.now-line { display: flex; flex-wrap: wrap; gap: 6px 24px; font-size: var(--t-16); line-height: 1.45; }
+.now-line li { display: inline-flex; gap: 8px; align-items: baseline; }
+.now-t { font-weight: 500; color: var(--ink); }
+.now-k { color: var(--muted); }
+
+/* Line colours: each body of work's --c, and bands of it for the Work trays,
+   richest at the base. The banding and the grain are adapted from "Arc Bands"
+   by Opensource UI (https://opensourceui.in/components/arc-bands-background),
+   copyright (c) 2026 Bidyut Kundu, MIT licence: see THIRD_PARTY_NOTICES.md. */
 /* Bands from the base up. The middle-low band is the line colour itself. */
 .l-fowa  { --c: var(--fowa);  --band-1: 244, 63, 94;   --band-2: 255, 107, 74;  --band-3: 251, 146, 60;  --band-4: 253, 196, 140; }
 .l-fpl   { --c: var(--fpl);   --band-1: 234, 120, 30;  --band-2: 232, 163, 23;  --band-3: 240, 200, 60;  --band-4: 248, 226, 150; }
 .l-ppr   { --c: var(--ppr);   --band-1: 79, 96, 232;   --band-2: 91, 140, 255;  --band-3: 56, 189, 248;  --band-4: 186, 222, 252; }
 .l-labs  { --c: var(--labs);  --band-1: 124, 108, 246; --band-2: 181, 123, 255; --band-3: 226, 128, 240; --band-4: 246, 182, 222; }
 .l-write { --c: var(--write); --band-1: 222, 160, 80; --band-2: 212, 192, 154; --band-3: 230, 200, 140; --band-4: 240, 222, 190; }
-.now-item:hover { box-shadow: var(--raise-2); transform: translateY(-1px); }
-.now-foot { display: flex; align-items: center; gap: 12px; padding-top: 16px; }
-.now-foot .tile-paint { width: 58px; height: 58px; border-radius: 12px; background: var(--white); box-shadow: 0 0 0 1px rgba(20, 20, 19, .08), 0 2px 6px rgba(20, 20, 19, .08); }
-.now-k { font-family: var(--mono); font-size: var(--t-12); color: var(--muted); }
-.now-t { font-family: var(--display); font-size: var(--t-22); font-weight: 600; letter-spacing: -.015em; line-height: 1.2; color: var(--ink); }
-.now-d { font-size: var(--t-16); line-height: 1.45; color: var(--ink); margin-top: 8px; }
-.now-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 16px; font-family: var(--mono); font-size: var(--t-12); color: var(--muted); }
-
-/* Writing: the latest essays as feed cards. The Substack subtitle is underlined in coral. */
+/* Writing: the latest three essays as a compact list. Title, date, arrow. */
 .feed .sec { margin-top: 0; }
-.feed-list { display: grid; gap: 12px; }
-.fc {
-  position: relative; padding: 18px 20px 16px; border-radius: 22px; background: var(--white);
-  box-shadow: 0 0 0 1px var(--hair); transition: box-shadow .25s var(--ease-out);
+.feed-list { display: grid; border-top: 1px solid var(--hair); }
+.fc { border-bottom: 1px solid var(--hair); }
+.fc a {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto 14px; align-items: baseline; gap: 16px;
+  padding: 14px 4px; color: var(--ink); text-decoration: none; border-radius: 6px;
 }
-.fc:hover { box-shadow: 0 0 0 1px var(--hair), 0 6px 16px rgba(60, 40, 20, .07); }
-.fc-meta { display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: var(--t-12); color: var(--muted); }
-.fc-av { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; }
-.fc-t { font-family: var(--display); font-size: var(--t-22); font-weight: 600; letter-spacing: -.015em; line-height: 1.25; margin-top: 12px; color: var(--ink); }
-.fc-t a { color: inherit; text-decoration: none; }
-/* The whole card opens the essay. */
-.fc-t a::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
-.fc-t a:focus-visible { outline: none; }
-.fc:has(a:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
-.fc-s { font-size: var(--t-16); line-height: 1.5; color: var(--body); margin-top: 8px; }
-.fc-s span { text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--fowa) 70%, transparent); text-decoration-thickness: 2px; text-underline-offset: 5px; text-decoration-skip-ink: auto; }
-.fc-go { display: inline-flex; align-items: center; gap: 6px; margin-top: 14px; font-family: var(--mono); font-size: var(--t-12); color: var(--muted); transition: color .2s; }
-.fc-go .ic { width: 12px; height: 12px; transition: transform .25s var(--ease-out); }
-.fc:hover .fc-go { color: var(--ink); }
-.fc:hover .fc-go .ic { transform: translateX(3px); }
+.fc-t { font-size: var(--t-16); font-weight: 500; line-height: 1.4; }
+.fc-d { font-size: var(--t-12); color: var(--muted); white-space: nowrap; }
+.fc .ic { width: 14px; height: 14px; color: var(--muted); align-self: center; transition: transform .25s var(--ease-out), color .2s; }
+.fc a:hover .ic { transform: translateX(3px); color: var(--ink); }
+.fc a:hover .fc-t { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.fc a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.fc-more {
+  display: inline-flex; align-items: center; gap: 6px; margin-top: 14px; font-size: var(--t-16); font-weight: 500;
+  color: var(--ink); text-decoration: none;
+}
+.fc-more .ic { width: 14px; height: 14px; transition: transform .25s var(--ease-out); }
+.fc-more:hover .ic { transform: translateX(3px); }
+.fc-more:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 4px; }
 
 /* How I AI, inside the sheet: no band of its own, a hairline above it. */
 .sheet #howai { padding: 44px 0 0; background: none; border-top: 1px solid var(--hair); grid-template-columns: 360px minmax(0, 1fr); gap: 56px; }
@@ -176,17 +155,15 @@
 .foot { margin-top: 40px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .xw, .xpp, .hl, .hl::before, .portrait img, .now-item, .round, .fc, .fc-go .ic { transition: none !important; }
-  .now-item:hover, .round:hover, .fc:hover .fc-go .ic { transform: none; }
+  .xw, .xpp, .hl, .portrait img, .work-item, .work-frame, .work-icon, .work-go .ic, .round, .fc .ic, .fc-more .ic { transition: none !important; }
+  .work-item:hover, .work-item:hover .work-frame, .work-item:hover .work-icon, .round:hover, .fc a:hover .ic, .fc-more:hover .ic { transform: none; }
   .xpp { filter: none !important; }
   .portrait:hover img { transform: none; }
 }
 
 @media (max-width: 760px) {
-  .prof { gap: 16px; }
-  .prof-pic { width: 72px; height: 72px; }
   .sheet #howai { padding-top: 32px; gap: 40px; }
   .hero { gap: 36px; margin-top: 22px; }
-  .now-list { margin: 0 -20px; padding: 8px 20px 12px; scroll-padding: 0 20px; }
-  .now-item { flex-basis: 82%; }
+  .work-list { grid-template-columns: 1fr; gap: 12px; }
+  .work-media, .is-feature .work-media { aspect-ratio: 16 / 10; padding: 20px 20px 0; }
 }

@@ -8,6 +8,7 @@
 import type { LineId } from './lines';
 import { ESSAY_URL } from './lines';
 import { SITE } from './site';
+import { href } from '../routes';
 
 /** A run of text: plain, an expanding word, a link, or John's name with his photo beside it. */
 export type Seg =
@@ -41,11 +42,6 @@ export interface IntroPara {
  * then his focus as a design engineer, builder and systems thinker. The second
  * sentence's wording is Claude's draft from his words. TODO(john): rewrite.
  */
-/**
- * Clicking the greeting cycles through these. The first one shows on load.
- * TODO(john): placeholder list; swap in your own.
- */
-export const GREETINGS = ['Hello.', 'Hi there.', 'Good day.', 'Hey.', 'Welcome.'];
 
 export const INTRO: IntroPara[] = [
   {
@@ -53,11 +49,13 @@ export const INTRO: IntroPara[] = [
     segs: [
       'I’m ',
       { name: SITE.name },
-      ', a senior ',
+      ', a senior\u00a0',
       { word: 'designer', text: 'product designer' },
-      ' at the Bank of New York, working on ',
-      { word: 'fowa', text: 'wealth advisory', line: 'fowa' },
-      ' for wealth and clearing firms.',
+      ' at the Bank of New York, designing how advisors ',
+      // Only "open accounts" is the button: a button can't wrap, and the longer
+      // phrase left "advisors" alone on a line on phones.
+      { word: 'fowa', text: 'open accounts', line: 'fowa' },
+      ', move assets and lend\u00a0securities.',
     ],
     expansions: [
       {
@@ -72,7 +70,7 @@ export const INTRO: IntroPara[] = [
         id: 'wove',
         parent: 'designer',
         body: [
-          'Wove is a complete rebuild of the bank’s financial platform. Years of bridging legacy software with modern UX taught me how to design systems that scale.',
+          'Wove was the bank’s ground-up rebuild of its advisor platform, and I was there from the start. Years of bridging legacy software with modern UX taught me how to design systems that scale.',
         ],
       },
       {
@@ -86,11 +84,11 @@ export const INTRO: IntroPara[] = [
   {
     kind: 'body',
     segs: [
-      'At heart I’m a ',
+      'At heart I’m a\u00a0',
       { word: 'handoff', text: 'design engineer' },
-      ', a ',
+      ', a\u00a0',
       { word: 'labs', text: 'builder', line: 'labs' },
-      ' and a ',
+      ' and a\u00a0',
       { word: 'systems', text: 'systems thinker' },
       '.',
     ],
@@ -106,7 +104,7 @@ export const INTRO: IntroPara[] = [
       {
         id: 'labs',
         body: [
-          'I’m an advisor to Colllective Design, an AI-native product and brand studio focused on venture design, product strategy and 0-to-1 product development, helping founders build intelligent, human-centered products.',
+          'I’m an advisor to Colllective Design, an AI-native product and brand studio.',
         ],
       },
       {
@@ -118,6 +116,57 @@ export const INTRO: IntroPara[] = [
     ],
   },
 ];
+
+/**
+ * "Work": the three case studies (brief §8), right under the intro so
+ * the work is the second thing a visitor sees. Descriptions are verbatim from
+ * the live johnrubino.design work cards; sublines follow brief §8, with "Bank of
+ * New York" as on the rest of this page (John confirmed, Dec 2026). All three are behind a request, as on
+ * the live site. TODO(john): confirm copy and the request wording.
+ */
+const ask = (name: string) =>
+  `mailto:johnrubinodesign@gmail.com?subject=${encodeURIComponent(`Portfolio access request: ${name}`)}`
+  + `&body=${encodeURIComponent(`Hi John,\n\nI'd like to request access to your case study: ${name}.\n`)}`;
+
+export const WORK = {
+  heading: 'Work',
+  cta: 'Request access',
+  items: [
+    {
+      line: 'fowa' as LineId,
+      name: 'Future of Wealth Advisory',
+      sub: 'Bank of New York · Wealth Services',
+      status: 'NDA',
+      text: 'Reimagined account opening and asset movement for a two-platform consolidation, and delivered validated, development-ready designs for both.',
+      media: 'fowa' as const,
+      alt: 'Future of Wealth Advisory: the To-Do List design',
+      // The public trailer (portfolio plan 1.1); the full study is behind a password there.
+      href: href('fowa'),
+      cta: 'Read the case study',
+    },
+    {
+      line: 'fpl' as LineId,
+      name: 'Fully Paid Lending',
+      sub: 'Bank of New York · Wealth Services',
+      status: 'NDA',
+      text: 'Turned an underused NetX360 tool into one advisors act on. Shipped February 2026. In beta, one opportunity it surfaced was $27M lent in a day.',
+      media: 'fpl' as const,
+      alt: 'Fully Paid Lending: the final design',
+      href: ask('Fully Paid Lending'),
+    },
+    {
+      line: 'ppr' as LineId,
+      name: 'Purple Panda Rentals',
+      sub: 'Founder project · Mobile',
+      status: 'In progress',
+      text: 'Founded a rental marketplace for college students and designed the mobile app from research to tested prototypes, with 270 survey respondents and 17 usability testers.',
+      // TODO(john): no Purple Panda screen is in the repo yet; it shows its icon until one is added.
+      media: 'ppr' as const,
+      alt: '',
+      href: ask('Purple Panda Rentals'),
+    },
+  ],
+};
 
 /**
  * "Currently shipping for": what John is doing now, right under the intro.
@@ -141,7 +190,7 @@ export const CURRENTLY = {
       icon: 'lab' as const, line: 'labs' as LineId,
       // One sentence, at John's request; kept verbatim from the original two. Dropped:
       // 'Helping founders build intelligent, human-centered products.'
-      text: 'AI-native product and brand studio focused on venture design, product strategy, and 0-to-1 product development.',
+      text: 'Advisor to Colllective Design, an AI-native product and brand studio.',
       tags: ['AI-Native', 'Venture Design', 'Product Strategy', '0-to-1'],
     },
     {
@@ -154,18 +203,14 @@ export const CURRENTLY = {
   ],
 };
 
-export const HERO = {
-  footRight: 'Home',
-};
-
 /* ---------- How I AI ---------- */
 
 const S = 'https://johnrubino.substack.com/p/';
 
 export const HOW_I_AI = {
   label: 'How I AI',
-  tag: 'Placeholder · John to rewrite',
   title: 'How I AI',
+  opener: 'I use AI in two modes: inside a locked design system at work, and to invent outside it on my own.',
   quote: '“Figma isn’t done. It just isn’t always the starting line anymore.”',
   thinkHeading: 'What I think',
   principles: [
@@ -246,7 +291,7 @@ export const HOW_I_AI = {
         {
           line: 'labs' as const,
           href: 'https://johnrubino.design',
-          text: 'Advisor to Colllective Design, an AI-native product and brand studio for founders.',
+          text: 'Advisor to Colllective Design, an AI-native product and brand studio.',
         },
         {
           line: 'write' as const,

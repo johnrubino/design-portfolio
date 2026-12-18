@@ -47,7 +47,10 @@ All copy lives in typed files in `src/content/`. You don't need to touch compone
 |---|---|
 | `site.ts` | Name, footer line, Substack and About links, the latest essay |
 | `lines.ts` | The five bodies of work: code, accent colour, name, icon |
-| `home.ts` | Intro paragraphs and their expanding words, Currently shipping for, How I AI |
+| `home.ts` | Intro paragraphs and their expanding words, Work, Currently shipping for, How I AI |
+| `cases.ts` | Case studies: the facts table and preview for each project, as on the hiring link |
+
+**Case studies.** Each project follows its case study on the hiring link (the old `hiring.html`): the same sections, headings and side nav. The public page shows a preview, a few passages of each section word for word; the full study opens in its place with the case-study password. The full study is never in the page or its scripts: it lives in `api/_lib/deep/<slug>.json` with its images in `api/_lib/deep/<slug>/`, and `api/case.js` sends it only after the password. To build one: `python3 scripts/extract-case.py <slug> "<first section title>" "<next case title>"` copies the full study from `hiring.html`, then `python3 scripts/build-teaser.py <slug>` writes the preview (`src/content/teasers/<slug>.json`) from the passages chosen in that script. Then add a route in `src/routes.ts`, the case in `src/content/cases.ts`, and its full study to `DEEP` in `api/case.js`.
 
 Open items are marked `TODO(john)`. Find them all with:
 
@@ -103,7 +106,7 @@ Shared building blocks in `base.css`: `.tray` (a recessed area), `.tile` (an ico
 ## Type, colour and fonts
 
 - `src/styles/tokens.css` is the only place raw values live (the five accent colours are also in `src/content/lines.ts`).
-- Only four type sizes exist: 12, 16, 22 and 72px. No italics anywhere. Both are tested.
+- Only five type sizes exist: 12, 16 and 22px, with the Home intro at 22px (`--t-lead`), then 32px for section headers (`--t-section`: Work, How I AI), and 48px for page titles (`--t-page`). They live in `src/styles/tokens.css`, and the tests read the allowed sizes from there (`tests/typeScale.ts`), so changing the scale means changing that one block. No italics anywhere. Both are tested.
 - One typeface, self-hosted in `src/assets/fonts/` (OFL-1.1): **Google Sans** 400–600 for headings (600), text (400/500) and labels, codes and tags. Rebuild it with `python3 scripts/subset-fonts.py` (see the notes in that file) if you need a character it doesn't have. Chosen by John in place of the v5 brief's Bricolage Grotesque, Public Sans and JetBrains Mono.
 - Quiet text is slightly darker than the reference (68% ink instead of 56% and 40%), because the spec asks for WCAG AA contrast and the reference values fail it at 12px.
 
@@ -117,7 +120,7 @@ The beta is its **own Vercel project**, so production isn't affected.
 
 1. In Vercel: **Add New → Project**, import `johnrubino/design-portfolio`.
 2. Set **Root Directory** to `beta`. The framework (Vite), build command and output come from `beta/vercel.json`.
-3. Under **Settings → Environment Variables**, add `BETA_PASSWORD` (required; without it every request gets 503).
+3. Under **Settings → Environment Variables**, add `BETA_PASSWORD` (required; without it every request gets 503) and `CASE_STUDY_PASSWORD` (the password for the full case studies; without it they stay locked). Changing `CASE_STUDY_PASSWORD` signs out everyone who entered the old one.
 4. Deploy the branch. Visitors get a browser password prompt; any username works.
 
 **Private beta protections**, all to be removed when the site goes live:

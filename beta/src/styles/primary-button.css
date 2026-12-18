@@ -1,6 +1,6 @@
 /* Primary button: satin black face with a continuous chrome rim (4px top, 3px sides and bottom)
    that catches a moving reflection under the pointer. From the "Primary button" implementation
-   handoff; its values are kept exactly as specified, so they live here rather than in tokens.css.
+   handoff; its values are kept as specified (except the type size, below), so they live here rather than in tokens.css.
    Applies to the primary variant (.btn-dark, alias .primary-button), as a <button> or a link.
    Pointer handlers: src/components/primaryShine.ts. Secondary .btn styles stay in pages.css. */
 
@@ -14,7 +14,9 @@
   appearance: none; box-sizing: border-box; display: inline-flex;
   align-items: center; justify-content: center; gap: 10px;
   padding: 12px 22px; min-height: 44px; border: 0; border-radius: 12px;
-  font: 500 14px/1.45 "Google Sans", "Google Sans Fallback", Arial, sans-serif;
+  /* The handoff gave 14px; set to the 16px body step at John's request (Dec 2026), so the
+     button sits on the type scale like everything else. */
+  font: 500 var(--t-16)/1.45 "Google Sans", "Google Sans Fallback", Arial, sans-serif;
   cursor: pointer;
   position: relative;
   color: white;

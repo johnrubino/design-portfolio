@@ -21,12 +21,14 @@ async function ask(page: Page, question: string) {
 for (const viewport of [{ width: 1366, height: 820 }, { width: 390, height: 844 }]) {
   test(`arrival, first question, guided flight, return and resume at ${viewport.width}px`, async ({ page }) => {
     await page.setViewportSize(viewport);
+    // Phones keep the closed creature out of the way; the bar's Talk to Zee button opens it.
+    const opener = viewport.width <= 760 ? page.locator('.bar-ask') : launch(page);
     await page.goto('/');
     await expect(rig(page)).toHaveAttribute('data-visit', 'here', { timeout: 15000 });
     await expect(page.locator('.creature-live canvas')).toHaveCount(1);
     const canvas = await page.locator('.creature-live canvas').elementHandle();
     await expect(page.getByRole('dialog')).toHaveCount(0);
-    await launch(page).click();
+    await opener.click();
     await expect(page.locator('.cdock-greeting')).toContainText('I’m Zee');
     await expect(input(page)).toHaveCount(0);
     await expect(page.locator('.cdock-suggestion').first()).toBeFocused();
@@ -50,6 +52,7 @@ for (const viewport of [{ width: 1366, height: 820 }, { width: 390, height: 844 
     await expect(page.locator('.story-pane')).toHaveAttribute('data-expanded', 'true');
     expect(await canvas?.evaluate(el => el.isConnected)).toBe(true);
     await expect(thread(page)).toBeHidden();
+    // On Labs the Navori sheet covers the bar, so his own button shows at every width.
     await expect(launch(page)).toBeVisible();
     await expect(rig(page)).toHaveAttribute('data-visit', 'here');
     await launch(page).click();
