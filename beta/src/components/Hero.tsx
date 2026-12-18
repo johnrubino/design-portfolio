@@ -5,11 +5,12 @@ import { Currently } from './Currently';
 import { ExpandText, Greeting } from './ExpandText';
 import { Feed } from './Feed';
 import { HowIAI } from './HowIAI';
+import { Work } from './Work';
 
 /**
  * Home, laid out as one centred sheet (after delphi.co): a profile header, the
- * intro with its expanding words, "Currently shipping for" as a carousel, How
- * I AI, then the latest essays.
+ * intro with its expanding words, then Selected work (the second focal point),
+ * "Currently shipping for" as a carousel, How I AI, then the latest essays.
  */
 export function Hero() {
   return (
@@ -27,6 +28,7 @@ export function Hero() {
           <Greeting greetings={GREETINGS} />
           <ExpandText paragraphs={INTRO} />
         </div>
+        <Work />
         <Currently />
         <HowIAI />
         <Feed />

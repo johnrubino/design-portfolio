@@ -120,6 +120,55 @@ export const INTRO: IntroPara[] = [
 ];
 
 /**
+ * "Selected work": the three case studies (brief §8), right under the intro so
+ * the work is the second thing a visitor sees. Descriptions are verbatim from
+ * the live johnrubino.design work cards; sublines follow brief §8, with "Bank of
+ * New York" as on the rest of this page. All three are behind a request, as on
+ * the live site. TODO(john): confirm copy and the request wording.
+ */
+const ask = (name: string) =>
+  `mailto:johnrubinodesign@gmail.com?subject=${encodeURIComponent(`Portfolio access request: ${name}`)}`
+  + `&body=${encodeURIComponent(`Hi John,\n\nI'd like to request access to your case study: ${name}.\n`)}`;
+
+export const WORK = {
+  heading: 'Selected work',
+  cta: 'Request access',
+  items: [
+    {
+      line: 'fowa' as LineId,
+      name: 'Future of Wealth Advisory',
+      sub: 'Bank of New York · Wealth Services',
+      status: 'NDA',
+      text: 'Reimagined account opening and asset movement workflows for a platform consolidation, designing the To-Do List pattern and collapsing stepper.',
+      media: 'fowa' as const,
+      alt: 'Future of Wealth Advisory: the To-Do List design',
+      href: ask('Future of Wealth Advisory'),
+    },
+    {
+      line: 'fpl' as LineId,
+      name: 'Fully Paid Lending',
+      sub: 'Bank of New York · Wealth Services',
+      status: 'NDA',
+      text: 'Streamlined the fully paid lending program experience, enabling advisors to unlock liquidity for clients while maintaining compliance.',
+      media: 'fpl' as const,
+      alt: 'Fully Paid Lending: the final design',
+      href: ask('Fully Paid Lending'),
+    },
+    {
+      line: 'ppr' as LineId,
+      name: 'Purple Panda Rentals',
+      sub: 'Founder project · Mobile',
+      status: 'In progress',
+      text: 'Founded a rental platform for college students, designing the mobile app from research through validated prototypes with 270 survey respondents.',
+      // TODO(john): no Purple Panda screen is in the repo yet; it shows its icon until one is added.
+      media: 'ppr' as const,
+      alt: '',
+      href: ask('Purple Panda Rentals'),
+    },
+  ],
+};
+
+/**
  * "Currently shipping for": what John is doing now, right under the intro.
  * Copy is verbatim from the live johnrubino.design home page.
  */
