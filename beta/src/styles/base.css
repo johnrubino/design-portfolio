@@ -25,7 +25,7 @@ h1, h2, h3, h4 { font-size: inherit; font-weight: inherit; }
 .main { flex: 1; min-width: 0; }
 
 /* Tags: air bubbles, the same on every page. */
-.now-tags li, .chips li {
+.chips li {
   --s: var(--tag-tint);
   position: relative; display: inline-flex; align-items: center; height: 24px; padding: 0 11px; border-radius: 999px;
   font-size: var(--t-12); color: var(--body);
@@ -35,18 +35,14 @@ h1, h2, h3, h4 { font-size: inherit; font-weight: inherit; }
     inset 0 -6px 9px -4px rgba(var(--s), .24), inset 0 0 4px rgba(var(--s), .1),
     var(--tag-halo), 0 1px 1px rgba(var(--s), .1), 0 4px 8px -3px rgba(var(--s), .16);
 }
-.now-tags li::before, .now-tags li::after, .chips li::before, .chips li::after {
+.chips li::before, .chips li::after {
   content: ""; position: absolute; border-radius: 50%; background: var(--tag-shine); pointer-events: none;
 }
-.now-tags li::before, .chips li::before { left: 7px; top: 3px; width: 14px; height: 5px; }
-.now-tags li::after, .chips li::after { right: 7px; bottom: 3px; width: 9px; height: 3px; opacity: .95; }
+.chips li::before { left: 7px; top: 3px; width: 14px; height: 5px; }
+.chips li::after { right: 7px; bottom: 3px; width: 9px; height: 3px; opacity: .95; }
 /* On plain surfaces (Labs stacks, About) there's nothing behind the glass to
    magnify, so the bubble carries a faint tint of its own to read as a pill. */
 .chips li { background: var(--tag-fill-plain); }
-/* On the colour-banded home cards, shadows take the card's colour. */
-.l-fowa .now-tags li { --s: var(--tag-tint-fowa); }
-.l-labs .now-tags li { --s: var(--tag-tint-labs); }
-.l-write .now-tags li { --s: var(--tag-tint-write); }
 
 /* Icon tile: an icon set in its own small raised white square. */
 .tile {

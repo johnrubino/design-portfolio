@@ -5,6 +5,7 @@ import { destinations, suggestions, type Destination, type PortfolioPage } from 
 import { loadDockOpen, saveDockOpen } from '../sandbox/memory';
 import { clamp, reducedMotion, useCreatureChat } from '../sandbox/useCreatureChat';
 import { ChatThread, Composer, CreatureRig } from './ChatThread';
+import { OPEN_GUIDE } from './SiteBar';
 import '../styles/dock.css';
 
 function ToolIcon({ reset = false }: { reset?: boolean }) {
@@ -45,7 +46,10 @@ export function Dock({ route, navigate }: {
     if (!focus.current) return;
     focus.current = false;
     const target = surface === 'closed' ? launch : surface === 'greeting' ? suggestion : chat.inputRef;
-    target.current?.focus({ preventScroll: true });
+    // On phones he waits out of sight while closed, so focus goes back to the bar's Ask button.
+    const askInBar = surface === 'closed' && launch.current && !launch.current.checkVisibility?.({ visibilityProperty: true })
+      ? document.querySelector<HTMLElement>('.bar-ask') : null;
+    (askInBar ?? target.current)?.focus({ preventScroll: true });
   }, [surface, chat.inputRef]);
 
   useLayoutEffect(() => {
@@ -115,6 +119,16 @@ export function Dock({ route, navigate }: {
     setSurface(next);
     saveDockOpen(next === 'thread');
   };
+  // The phone bar's Ask button opens him the same way the corner launcher does.
+  const openFromBar = useRef(() => {});
+  openFromBar.current = () => {
+    if (!open && !flight) show(hasThread ? 'thread' : chat.draft ? 'compose' : 'greeting');
+  };
+  useEffect(() => {
+    const listener = () => openFromBar.current();
+    window.addEventListener(OPEN_GUIDE, listener);
+    return () => window.removeEventListener(OPEN_GUIDE, listener);
+  }, []);
   const submit = (text: string) => {
     if (!text.trim() || chat.busy) return;
     chat.ask(text);

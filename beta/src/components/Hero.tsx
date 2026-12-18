@@ -1,31 +1,23 @@
-import headshot from '../assets/headshot.webp';
-import { GREETINGS, HERO, INTRO } from '../content/home';
+import { INTRO } from '../content/home';
 import { SITE } from '../content/site';
 import { Currently } from './Currently';
-import { ExpandText, Greeting } from './ExpandText';
+import { ExpandText } from './ExpandText';
 import { Feed } from './Feed';
 import { HowIAI } from './HowIAI';
 import { Work } from './Work';
 
 /**
- * Home, laid out as one centred sheet (after delphi.co): a profile header, the
- * intro with its expanding words, then Work (the second focal point),
- * "Currently shipping for" as a carousel, How I AI, then the latest essays.
+ * Home, as one centred sheet: the intro with its expanding words, then Work
+ * (the second focal point), "Currently shipping for" as one line, How I AI,
+ * then the latest essays. The site bar already shows John's photo and name,
+ * so the page opens straight on the intro and the work reaches the first screen.
  */
 export function Hero() {
   return (
     <section className="screen" id="home" aria-labelledby="h-name">
-      <header className="prof">
-        <span className="prof-pic"><img src={headshot} alt="" width={110} height={110} /></span>
-        <div className="prof-txt">
-          <h1 id="h-name" className="prof-name">{SITE.name}</h1>
-          <p className="prof-role">{SITE.role}</p>
-        </div>
-      </header>
-
+      <h1 id="h-name" className="sr-only">{SITE.name}, {SITE.role.toLowerCase()}</h1>
       <div className="hero">
         <div className="hero-top">
-          <Greeting greetings={GREETINGS} />
           <ExpandText paragraphs={INTRO} />
         </div>
         <Work />
@@ -34,7 +26,7 @@ export function Hero() {
         <Feed />
       </div>
 
-        <div className="foot"><span>{SITE.footer}</span><span>{HERO.footRight}</span></div>
+      <div className="foot"><span>{SITE.footer}</span><span>Home</span></div>
     </section>
   );
 }

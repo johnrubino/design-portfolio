@@ -41,11 +41,6 @@ export interface IntroPara {
  * then his focus as a design engineer, builder and systems thinker. The second
  * sentence's wording is Claude's draft from his words. TODO(john): rewrite.
  */
-/**
- * Clicking the greeting cycles through these. The first one shows on load.
- * TODO(john): placeholder list; swap in your own.
- */
-export const GREETINGS = ['Hello.', 'Hi there.', 'Good day.', 'Hey.', 'Welcome.'];
 
 export const INTRO: IntroPara[] = [
   {
@@ -53,7 +48,7 @@ export const INTRO: IntroPara[] = [
     segs: [
       'I’m ',
       { name: SITE.name },
-      ', a senior ',
+      ', a senior\u00a0',
       { word: 'designer', text: 'product designer' },
       ' at the Bank of New York, working on ',
       { word: 'fowa', text: 'wealth advisory', line: 'fowa' },
@@ -86,11 +81,11 @@ export const INTRO: IntroPara[] = [
   {
     kind: 'body',
     segs: [
-      'At heart I’m a ',
+      'At heart I’m a\u00a0',
       { word: 'handoff', text: 'design engineer' },
-      ', a ',
+      ', a\u00a0',
       { word: 'labs', text: 'builder', line: 'labs' },
-      ' and a ',
+      ' and a\u00a0',
       { word: 'systems', text: 'systems thinker' },
       '.',
     ],
@@ -201,10 +196,6 @@ export const CURRENTLY = {
       tags: ['Design Thinking', 'AI & Future of Work', 'Career'],
     },
   ],
-};
-
-export const HERO = {
-  footRight: 'Home',
 };
 
 /* ---------- How I AI ---------- */

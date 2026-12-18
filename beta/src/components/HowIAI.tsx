@@ -37,7 +37,8 @@ export function HowIAI() {
   return (
     <section id="howai" aria-labelledby="howai-h" ref={ref}>
       <div className="ai-l">
-        <div className="ai-k rv">{C.label}<span className="ph3">{C.tag}</span></div>
+        {/* The heading names the section, so no small label repeats it above. */}
+        <div className="ai-k rv"><span className="ph3">{C.tag}</span></div>
         <h2 id="howai-h" className="rv">{C.title}</h2>
         <p className="ai-lead rv">{C.quote}</p>
         <p className="ai-cite rv">

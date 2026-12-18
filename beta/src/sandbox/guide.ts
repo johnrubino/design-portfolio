@@ -32,14 +32,20 @@ export function pageContext(page: PortfolioPage): PageContext {
     return isDestination(id) && destinationPage(id) === page ? { page, section: id } : { page };
   }
   const readingLine = window.innerHeight * 0.36;
+  // The site bar covers the top of the window; what sits under it isn't read.
+  const barBottom = document.querySelector('.bar')?.getBoundingClientRect().bottom ?? 0;
+  let reading: Destination | undefined;
   for (const id of Object.keys(destinations)) {
     if (!isDestination(id) || destinationPage(id) !== page) continue;
     const el = document.getElementById(id);
     if (!el || el.closest('[inert]')) continue;
     const rect = el.getBoundingClientRect();
-    if (rect.top <= readingLine && rect.bottom > readingLine) return { page, section: id };
+    // A short section (one line, like Currently) can sit whole above the
+    // reading line. Seen in full there, below the bar, it is the one being read.
+    if (rect.top >= barBottom && rect.bottom <= readingLine) return { page, section: id };
+    if (!reading && rect.top <= readingLine && rect.bottom > readingLine) reading = id;
   }
-  return { page };
+  return reading ? { page, section: reading } : { page };
 }
 
 // Only one terminal instruction is accepted. Never display a partial marker,

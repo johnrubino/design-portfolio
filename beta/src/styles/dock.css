@@ -145,6 +145,11 @@ body:has(.cdock) .foot { padding-bottom: 76px; }
     --height: min(78dvh, 660px, calc(var(--visible) - 28px - env(safe-area-inset-bottom)));
   }
   .cdock-avatar { --scale: .65; }
+  /* Phones: while closed he waits out of sight, so he never covers the page;
+     the Ask button in the site bar brings him (SiteBar.tsx). Hidden, not
+     removed, so his arrival, memory and 3D scene carry on exactly as before.
+     The Navori sheet covers the bar (and makes it inert), so there he stays. */
+  body:not(:has(#story)) .cdock[data-state="closed"]:not([data-flight]) :is(.cdock-avatar, .cdock-launch) { visibility: hidden; pointer-events: none; }
   .cdock:has(.cdock-launch:hover) .cdock-avatar { --scale: .68; }
   .cdock[data-state="thread"] .cdock-avatar { --scale: .73; }
   .cdock-bubble { right: 16px; bottom: calc(var(--bottom) + 88px); }

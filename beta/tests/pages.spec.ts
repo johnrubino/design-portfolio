@@ -63,7 +63,7 @@ for (const p of PAGES) {
       await open(page, p.path);
       await expect(page).toHaveTitle(p.title);
       await expect(page.locator('h1')).toHaveText(p.label);
-      await expect(page.locator('header.bar nav a[aria-current="page"]')).toHaveText(p.label);
+      await expect(page.locator('header.bar .bar-nav a[aria-current="page"]')).toHaveText(p.label);
       await expect(page.locator('main section').first()).toHaveAttribute('aria-labelledby', /.+/);
     });
 
