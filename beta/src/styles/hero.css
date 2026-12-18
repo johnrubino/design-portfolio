@@ -99,11 +99,12 @@
 /* Section labels: small mono caps. */
 .sec { font-family: var(--mono); font-size: var(--t-12); font-weight: 400; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; margin: 20px 0 8px; }
 
-/* Selected work: the second focal point, right under the intro. The first case
+/* Work: the second focal point, right under the intro. The first case
    study is the feature and spans the sheet; the other two share a row. Each
    screen rests on a tray washed in its line's colour (the .l-* bands below). */
 .work { min-width: 0; }
-.work .sec { margin: 0 0 12px; }
+/* The section title uses the page's display heading, as How I AI does. */
+.work-h { font-family: var(--display); font-size: var(--t-72); line-height: .92; font-weight: 600; letter-spacing: -.035em; color: var(--ink); margin: 12px 0 28px; }
 .work-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .work-item {
   display: flex; flex-direction: column; min-width: 0; padding: 10px; border-radius: 22px;

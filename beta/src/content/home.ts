@@ -120,7 +120,7 @@ export const INTRO: IntroPara[] = [
 ];
 
 /**
- * "Selected work": the three case studies (brief §8), right under the intro so
+ * "Work": the three case studies (brief §8), right under the intro so
  * the work is the second thing a visitor sees. Descriptions are verbatim from
  * the live johnrubino.design work cards; sublines follow brief §8, with "Bank of
  * New York" as on the rest of this page. All three are behind a request, as on
@@ -131,7 +131,7 @@ const ask = (name: string) =>
   + `&body=${encodeURIComponent(`Hi John,\n\nI'd like to request access to your case study: ${name}.\n`)}`;
 
 export const WORK = {
-  heading: 'Selected work',
+  heading: 'Work',
   cta: 'Request access',
   items: [
     {

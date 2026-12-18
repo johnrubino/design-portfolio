@@ -9,7 +9,7 @@ import { Work } from './Work';
 
 /**
  * Home, laid out as one centred sheet (after delphi.co): a profile header, the
- * intro with its expanding words, then Selected work (the second focal point),
+ * intro with its expanding words, then Work (the second focal point),
  * "Currently shipping for" as a carousel, How I AI, then the latest essays.
  */
 export function Hero() {
