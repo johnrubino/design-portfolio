@@ -30,6 +30,11 @@
 
   /* Depth */
   --rim: inset 0 1px 0 rgba(255, 255, 255, .75), inset 0 0 0 1px rgba(20, 20, 19, .05);
+  /* Frosted glass (Labs): the tray blurs the backdrop, the cards are milky panes on it. */
+  --frost-lens: blur(18px) saturate(1.35);
+  --frost-tray: rgba(231, 229, 225, .42);
+  --frost-card: rgba(251, 250, 248, .62);
+  --sky-calm: .4;         /* the Labs backdrop once it settles */
   --tray-in: inset 0 1px 2px rgba(20, 20, 19, .07), inset 0 0 0 1px rgba(20, 20, 19, .05), 0 1px 0 rgba(255, 255, 255, .8);
   --raise-1: inset 0 1px 0 rgba(255, 255, 255, .95), 0 0 0 1px rgba(20, 20, 19, .07), 0 1px 2px rgba(20, 20, 19, .06);
   --raise-2: inset 0 1px 0 rgba(255, 255, 255, .95), 0 0 0 1px rgba(20, 20, 19, .08), 0 2px 6px rgba(20, 20, 19, .09);
