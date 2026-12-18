@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { SIZES, SIZES_LABEL, TYPE } from './typeScale';
 
 /**
  * Acceptance checks from the v5 brief (design/v5/CLAUDE_CODE_HANDOFF.md §11, §12).
@@ -195,14 +196,14 @@ test.describe('word expansions', () => {
 
 test.describe('typography', () => {
   for (const viewport of [DESKTOP, { width: 390, height: 844 }]) {
-    test(`only 12/16/22/72px, one typeface and no italics at ${viewport.width}px`, async ({ page }) => {
+    test(`only ${SIZES_LABEL}, one typeface and no italics at ${viewport.width}px`, async ({ page }) => {
       await open(page, viewport);
       // Open everything so hidden paragraphs are measured too.
       const hl = page.locator('.hero-top button.hl');
       while (await hl.count()) await hl.first().click();
       await page.locator('.tools-b').click();
 
-      const report = await page.evaluate(() => {
+      const report = await page.evaluate((allowed) => {
         const sizes = new Set<string>();
         const families = new Set<string>();
         const italics: string[] = [];
@@ -217,14 +218,15 @@ test.describe('typography', () => {
           sizes.add(cs.fontSize);
           const family = cs.fontFamily.split(',')[0].replace(/["']/g, '').trim();
           families.add(family);
-          if (!['12px', '16px', '22px', '72px'].includes(cs.fontSize)) odd.push(`${el.nodeName}.${el.getAttribute('class')} ${cs.fontSize}`);
+          if (!allowed.includes(cs.fontSize)) odd.push(`${el.nodeName}.${el.getAttribute('class')} ${cs.fontSize}`);
         }
         return { sizes: [...sizes].sort(), families: [...families].sort(), italics, odd };
-      });
+      }, SIZES);
       expect(report.odd).toEqual([]);
       expect(report.italics).toEqual([]);
       expect(report.families).toEqual(['Google Sans']);
-      expect(report.sizes).toEqual(['12px', '16px', '22px', '72px']);
+      // Home uses every step but the page-title one (it has no page title).
+      expect(report.sizes).toEqual([TYPE['12'], TYPE['16'], TYPE['22'], TYPE.section].sort());
     });
   }
 

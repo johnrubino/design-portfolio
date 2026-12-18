@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { SIZES, SIZES_LABEL } from './typeScale';
 
 /** The Labs, About, Writing and Resume pages (run `npm run build` first). */
 
@@ -76,20 +77,20 @@ for (const p of PAGES) {
       expect(results.violations.flatMap((v) => v.nodes.map((n) => n.target.join(' ')))).toEqual([]);
     });
 
-    test('type: only 12/16/22/72px, one typeface, no italics', async ({ page }) => {
+    test(`type: only ${SIZES_LABEL}, one typeface, no italics`, async ({ page }) => {
       await open(page, p.path);
       if (p.path === '/labs') await page.locator('.lab-story').click();
-      const r = await page.evaluate(() => {
+      const r = await page.evaluate((allowed) => {
         const odd: string[] = []; const fam = new Set<string>(); let italic = 0;
         for (const el of document.body.querySelectorAll('*')) {
           const cs = getComputedStyle(el);
           if (cs.fontStyle !== 'normal') italic++;
           if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim())) continue;
           fam.add(cs.fontFamily.split(',')[0].replace(/["']/g, '').trim());
-          if (!['12px', '16px', '22px', '72px'].includes(cs.fontSize)) odd.push(`${el.nodeName}.${el.getAttribute('class')} ${cs.fontSize}`);
+          if (!allowed.includes(cs.fontSize)) odd.push(`${el.nodeName}.${el.getAttribute('class')} ${cs.fontSize}`);
         }
         return { odd, fam: [...fam], italic };
-      });
+      }, SIZES);
       expect(r.odd).toEqual([]);
       expect(r.fam).toEqual(['Google Sans']);
       expect(r.italic).toBe(0);

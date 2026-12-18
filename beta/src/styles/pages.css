@@ -2,7 +2,7 @@
    tiles as Home. */
 .page { display: flex; flex-direction: column; min-height: 100vh; padding: 44px 56px 24px; }
 .page-in { flex: 1; max-width: 1040px; }
-.page-t { font-family: var(--display); font-size: var(--t-72); line-height: .92; font-weight: 600; letter-spacing: -.035em; color: var(--name); }
+.page-t { font-family: var(--display); font-size: var(--t-page); line-height: 1; font-weight: 600; letter-spacing: -.03em; color: var(--name); }
 .page-foot { margin-top: 56px; }
 
 .lede { font-size: var(--t-22); line-height: 1.4; font-weight: 400; color: var(--ink); margin-top: 24px; max-width: var(--measure); }
@@ -147,7 +147,6 @@
 }
 @media (max-width: 760px) {
   .page { padding: 24px 20px; min-height: 0; }
-  .page-t { font-size: var(--t-72); }
   .about-hero { grid-template-columns: 1fr; gap: 0; }
   .about-photo { width: 96px; height: 96px; margin-top: 20px; }
   .stats { grid-template-columns: 1fr 1fr; }

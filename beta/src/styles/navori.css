@@ -106,7 +106,7 @@ html:has(.story-overlay:not([inert])), body:has(.story-overlay:not([inert])) { o
 .story .facts > div { padding: 14px 18px; }
 .story-mobile, .story-chapter { display: none; }
 @media (min-width: 1180px) {
-  .story-sec:first-child h2 { font-size: var(--t-72); letter-spacing: -.055em; line-height: 1.02; }
+  .story-sec:first-child h2 { font-size: var(--t-page); letter-spacing: -.035em; line-height: 1.05; }
 }
 @media (max-width: 1050px) {
   .story-layout { width: calc(100vw - 136px); grid-template-columns: 218px minmax(0,1fr); gap: 48px; }
