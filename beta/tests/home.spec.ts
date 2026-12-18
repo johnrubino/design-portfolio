@@ -111,8 +111,8 @@ test.describe('word expansions', () => {
     await word(page, 'fowa').click();
     // The pill is gone: the words are plain text in the sentence, with no underline.
     await expect(word(page, 'fowa')).toHaveCount(0);
-    await expect(page.locator('p.stand')).toContainText('working on wealth advisory for wealth');
-    expect(await page.locator('p.stand').evaluate((p) => [...p.querySelectorAll('*')].some((e) => e.textContent === 'wealth advisory'))).toBe(false);
+    await expect(page.locator('p.stand')).toContainText('designing how advisors open accounts, move assets and lend');
+    expect(await page.locator('p.stand').evaluate((p) => [...p.querySelectorAll('*')].some((e) => e.textContent === 'open accounts'))).toBe(false);
 
     expect(await isInert(page, 'fowa')).toBe(false);
     await expect(panel(page, 'fowa').locator('.xpp')).toHaveCSS('opacity', '1');
@@ -254,11 +254,13 @@ test.describe('typography', () => {
 });
 
 test.describe('content', () => {
-  test('placeholder tags and both slots are present and untouched', async ({ page }) => {
+  test('the How I AI tag is gone and both slots are present and untouched', async ({ page }) => {
     await open(page);
     // The sign-off slot was removed at John's request.
     await expect(page.locator('.signoff')).toHaveCount(0);
-    await expect(page.locator('.ph3')).toHaveText('Placeholder · John to rewrite');
+    // How I AI was rewritten (Batch 2): the placeholder tag is gone and an opening line sits under the heading.
+    await expect(page.locator('.ph3')).toHaveCount(0);
+    await expect(page.locator('#howai .ai-open')).toHaveText('I use AI in two modes: inside a locked design system at work, and to invent outside it on my own.');
     await expect(page.locator('.pf.slot')).toHaveText('An AI-first vision prototype with four designers. [Project name · link · John to confirm]');
     await expect(page.locator('.tools-p .slot')).toHaveText('[daily stack · John to confirm]');
   });
@@ -272,7 +274,8 @@ test.describe('content', () => {
     expect(text).not.toMatch(/founder of Colllective|co-founder/i);
     expect(text).not.toContain('New Account Opening');
     expect(text).not.toContain('AI-first advisor workspace');
-    expect(text).not.toMatch(/\$\s?\d|\d\+?\s+years/i);
+    // The one dollar figure John approved (Batch 2): the Fully Paid Lending beta result. No others, and no years of experience.
+    expect(text.replaceAll('$27M lent in a day', '')).not.toMatch(/\$\s?\d|\d\+?\s+years/i);
 
     // The legend, the latest-essay card and the Case studies key were removed from the hero at John's request.
     await expect(page.locator('.legend, .dt, .continue')).toHaveCount(0);
