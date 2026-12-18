@@ -8,6 +8,14 @@ Edit the public list in `src/content/activity.js` and deploy the beta. Give each
 
 The homepage shows up to three entries below the current work cards. Choose **What’s John been up to?** in the dock or sandbox for the latest day's entries. This answer comes directly from the list without a model request. Other questions can use the same dated updates as evidence. After 30 days the heading changes to **Last shared**.
 
+## Studio and optional sharing
+
+The connected dashboard at /admin/creature runs only on develop Preview. Local builds use fixtures. The owner signs in through Supabase Auth. The server checks the verified account for every private operation. Real data never appears in the sample dashboard.
+
+The owner can enable the sharing option. Visitors must then explicitly choose to share new exchanges. Groq processes live prompts whether or not the visitor opts into Studio. Starting over pauses sharing, and deletion uses a random secret held in the current tab. The delete control is lost when the tab closes. The server filters common contact details and secrets, but the filter cannot guarantee anonymity. Chats expire after 30 days and an hourly database job removes expired records.
+
+Use only trusted code in Vercel Preview branches with access to the database. The Vercel integration provides credentials to the entire Preview environment. The database schema is initialized in scripts/studio-db.mjs and kept outside the public API. Drafts are private. Publishing and contact delivery remain separate.
+
 ## Try it
 
 Run `npm run dev` in `beta/` and open Home in a fresh tab. Click the creature to see its greeting. Choose **Ask your own question** to type, or select **What has John built with agents?** to try the suggested question. Choose **Show me how he designed it** to open the Navori story in Labs. Click the character again to resume the thread. The full test stage remains at `/sandbox`.
@@ -114,7 +122,7 @@ visitor ─► Sandbox.tsx ──POST /api/creature──► api/creature.js ─
   - System turns from the browser are rejected.
   - History and length are capped.
   - The beta's password gate also covers `/api`.
-- **No logging.** The server stores nothing. The conversation lives only in the visitor's own tab (`sessionStorage`), ends when the tab closes, and "Start over" clears it. If you later log questions to tune him, add a one-line notice under the chat first.
+- **Sharing is off by default.** Tab memory and optional Studio copies are separate. See Studio and optional sharing above.
 
 ---
 

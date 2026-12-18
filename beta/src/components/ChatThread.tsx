@@ -166,6 +166,7 @@ export function ChatThread({ chat, onGuide }: { chat: CreatureChat; onGuide?: (i
         })}
       </ol>
       <Composer chat={chat} onAsk={chat.ask} dock={scroll} />
+      <ShareControls chat={chat}/>
       {!scroll && <ul className="starters">
         {STARTERS.map((s) => (
           <li key={s}><button type="button" className="btn" disabled={busy || !chat.canTalk} onClick={() => chat.ask(s)}>{s}</button></li>
@@ -173,4 +174,19 @@ export function ChatThread({ chat, onGuide }: { chat: CreatureChat; onGuide?: (i
       </ul>}
     </div>
   );
+}
+
+function ShareControls({chat}:{chat:CreatureChat}) {
+  const s = chat.sharing;
+  if (!s.available && !s.hasCopy && !s.notice) return null;
+  return <div className="share-controls">
+    <details>
+      <summary>{s.active ? 'Sharing new replies with John' : 'Chat privacy · Sharing off'}</summary>
+      <p>Groq processes live questions. You can also share new questions and replies with John for up to 30 days to improve Zee. Avoid sensitive details. Delete the shared copy here before closing this tab. Start over only clears local history and pauses sharing.</p>
+      {s.available && <button type="button" className="text-btn" disabled={s.pending || chat.busy}
+        onClick={s.active ? s.stop : s.start}>{s.active ? 'Stop sharing' : 'Share new exchanges with John'}</button>}
+      {s.hasCopy && <button type="button" className="text-btn" disabled={s.pending || chat.busy} onClick={s.forget}>Delete shared copy</button>}
+    </details>
+    <span role="status">{s.notice}</span>
+  </div>;
 }

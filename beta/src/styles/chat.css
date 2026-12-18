@@ -14,6 +14,9 @@
 .bubble-links a { font-size: var(--t-16); color: var(--ink); text-underline-offset: 3px; }
 
 .ask { display: grid; gap: 6px; }
+.share-controls { font-size: var(--t-12); color: var(--muted); max-height: 150px; overflow: auto; }
+.share-controls summary { cursor: pointer; padding: 4px 0; }
+.share-controls button { margin: 6px 12px 0 0; }
 .ask .sec { margin: 0; }
 .ask-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .text-btn {

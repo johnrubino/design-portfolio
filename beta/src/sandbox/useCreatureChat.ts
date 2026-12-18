@@ -12,6 +12,7 @@ import { streamReply, type Turn } from './live';
 import { loadConversation, loadVisit, saveConversation, saveVisit, type Line } from './memory';
 import { activityReply, answer, type AgentLink } from './reply';
 import { activityQuestion } from '../content/activity';
+import { useSharing } from './sharing';
 
 export const STARTERS = [activityQuestion, 'What is he working on?', 'How does he use AI?', 'What has he written?', 'How do I reach him?'];
 
@@ -51,6 +52,7 @@ export function useCreatureChat(page?: PortfolioPage) {
   const [lines, setLines] = useState<Line[]>([OPENING]);
   /** The last finished reply, for screen readers. */
   const [heard, setHeard] = useState('');
+  const sharing = useSharing();
   /** True once the conversation has been restored from this tab's memory. */
   const [ready, setReady] = useState(false);
   const stops = useRef<Array<() => void>>([]);
@@ -171,7 +173,7 @@ export function useCreatureChat(page?: PortfolioPage) {
   };
 
   /** Think, then write out the reply to `text`. `before` is the conversation up to and including the question. */
-  const respond = (text: string, before: Line[]) => {
+  const respond = (text: string, before: Line[], capture?: ReturnType<typeof sharing.capture>) => {
     const history: Turn[] = before
       .filter((l) => l.id !== OPENING.id && l.done !== false && !l.stopped && !l.interrupted && !l.failed && l.text)
       .slice(-HISTORY)
@@ -211,6 +213,7 @@ export function useCreatureChat(page?: PortfolioPage) {
       }
       if (!ended) return;
       window.clearInterval(timer);
+      capture?.(full, failed ? 'Interrupted' : uncertain ? 'Unanswered' : fallback ? 'Saved reply' : 'Answered');
       update(replyId, { text: full, shown: undefined, done: true, links, fallback, retryAt, destination, failed: failed || undefined });
       motion.current.pulse = 0;
       if (uncertain || failed) setMood('unsure');
@@ -293,7 +296,7 @@ export function useCreatureChat(page?: PortfolioPage) {
     stopAll();
     const you: Line = { id: nextId.current++, role: 'you', text };
     setLines((prev) => [...finish(prev), you]);
-    respond(text, [...lines, you]);
+    respond(text, [...lines, you], sharing.capture(text));
   };
 
   /** Ask the same question again in place of a dropped, stopped or interrupted reply. */
@@ -311,6 +314,7 @@ export function useCreatureChat(page?: PortfolioPage) {
 
   /** Forget this conversation and start a new one. */
   const startOver = () => {
+    if (sharing.active) sharing.stop();
     stopAll();
     setDraft('');
     setLines([OPENING]);
@@ -346,6 +350,7 @@ export function useCreatureChat(page?: PortfolioPage) {
         : mood === 'think' ? 'Thinking.' : mood === 'talk' ? 'Answering.' : 'The eyes follow the pointer.';
 
   return {
+    sharing,
     motion, lookRef, inputRef, mood, setMood, visit, setVisit, draft, setDraft, lines, heard, ready, busy, canTalk, last, note,
     ask, retry, stop, startOver, fly, face, look, lookFrom, cancelPending, typed,
   };
