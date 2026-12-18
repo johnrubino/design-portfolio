@@ -5,7 +5,7 @@ import { href, ROUTE, ROUTES, type RouteId } from '../routes';
 import { Icon } from './Icon';
 import { SheenGlass } from './SheenPill';
 
-const EMAIL = SITE.contact.find((c) => c.href.startsWith('mailto:'))!;
+export const EMAIL = SITE.contact.find((c) => c.href.startsWith('mailto:'))!;
 const NAV = ROUTES.filter((r) => r.nav !== false);
 
 /** Opens the creature's chat. On phones he waits out of sight until asked (Dock listens for this). */
@@ -25,7 +25,8 @@ function ZeeGlyph() {
 /** One glass indicator follows the selected link, including back/forward and guide flights. */
 export function SiteBar({ route, pending }: { route: RouteId; pending: RouteId | null }) {
   const nav = useRef<HTMLElement>(null);
-  const selected = pending ?? route;
+  // A case study keeps its parent's tab (Home) in the bar.
+  const selected = ROUTE[pending ?? route].under ?? pending ?? route;
   // Phones: the pages live in a menu (portfolio plan 2.10); Resume, Ask and email stay in the bar.
   const [menu, setMenu] = useState(false);
   const menuId = useId();

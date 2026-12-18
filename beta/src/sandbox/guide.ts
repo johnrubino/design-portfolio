@@ -13,6 +13,7 @@ export const suggestions: Record<PortfolioPage, string> = {
   resume: 'What impact did John have at BNY?',
   about: 'What is John working on now?',
   board: 'How does John use AI in design?',
+  fowa: 'What did John change in account opening?',
 };
 
 export function isDestination(value: unknown): value is Destination {

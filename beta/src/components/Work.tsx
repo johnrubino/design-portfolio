@@ -44,7 +44,7 @@ export function Work() {
                 <h3 className="work-t">{item.name}</h3>
                 <p className="work-d">{item.text}</p>
                 <a className="btn work-go" href={item.href}>
-                  {W.cta}<span className="sr-only"> for {item.name}</span> <Icon id="arrow" />
+                  {'cta' in item ? item.cta : W.cta}<span className="sr-only">: {item.name}</span> <Icon id="arrow" />
                 </a>
               </div>
             </li>

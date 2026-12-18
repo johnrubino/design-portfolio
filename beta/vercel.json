@@ -44,5 +44,10 @@
       ]
     }
   ],
-  "cleanUrls": true
+  "cleanUrls": true,
+  "functions": {
+    "api/case.js": {
+      "includeFiles": "api/_lib/deep/**"
+    }
+  }
 }

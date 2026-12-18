@@ -8,6 +8,7 @@
 import type { LineId } from './lines';
 import { ESSAY_URL } from './lines';
 import { SITE } from './site';
+import { href } from '../routes';
 
 /** A run of text: plain, an expanding word, a link, or John's name with his photo beside it. */
 export type Seg =
@@ -139,7 +140,9 @@ export const WORK = {
       text: 'Reimagined account opening and asset movement for a two-platform consolidation, and delivered validated, development-ready designs for both.',
       media: 'fowa' as const,
       alt: 'Future of Wealth Advisory: the To-Do List design',
-      href: ask('Future of Wealth Advisory'),
+      // The public trailer (portfolio plan 1.1); the full study is behind a password there.
+      href: href('fowa'),
+      cta: 'Read the case study',
     },
     {
       line: 'fpl' as LineId,

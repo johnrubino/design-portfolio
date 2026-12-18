@@ -47,7 +47,10 @@ All copy lives in typed files in `src/content/`. You don't need to touch compone
 |---|---|
 | `site.ts` | Name, footer line, Substack and About links, the latest essay |
 | `lines.ts` | The five bodies of work: code, accent colour, name, icon |
-| `home.ts` | Intro paragraphs and their expanding words, Currently shipping for, How I AI |
+| `home.ts` | Intro paragraphs and their expanding words, Work, Currently shipping for, How I AI |
+| `cases.ts` | Case-study trailers: the public page for each project, in the plan's eight parts |
+
+**Case studies.** Each project has a public trailer page (`cases.ts`, rendered by `src/pages/CaseStudy.tsx`) and a full study behind a password. The full study is never in the page or its scripts: it lives in `api/_lib/deep/<slug>.json` with its images in `api/_lib/deep/<slug>/`, and `api/case.js` sends it only after the password. Both are generated from the old `hiring.html` with `python3 scripts/extract-case.py <slug> "<first section title>" "<next case title>"`. Add a new case by adding a route in `src/routes.ts`, a trailer in `cases.ts`, and its deep dive to `DEEP` in `api/case.js`.
 
 Open items are marked `TODO(john)`. Find them all with:
 
@@ -117,7 +120,7 @@ The beta is its **own Vercel project**, so production isn't affected.
 
 1. In Vercel: **Add New → Project**, import `johnrubino/design-portfolio`.
 2. Set **Root Directory** to `beta`. The framework (Vite), build command and output come from `beta/vercel.json`.
-3. Under **Settings → Environment Variables**, add `BETA_PASSWORD` (required; without it every request gets 503).
+3. Under **Settings → Environment Variables**, add `BETA_PASSWORD` (required; without it every request gets 503) and `CASE_STUDY_PASSWORD` (the password for the full case studies; without it they stay locked). Changing `CASE_STUDY_PASSWORD` signs out everyone who entered the old one.
 4. Deploy the branch. Visitors get a browser password prompt; any username works.
 
 **Private beta protections**, all to be removed when the site goes live:

@@ -327,7 +327,10 @@ test.describe('content', () => {
     expect(shot.y).toBeLessThan(800);
     const ctas = page.locator('a.btn.work-go');
     await expect(ctas).toHaveCount(3);
-    for (const a of await ctas.all()) await expect(a).toHaveAttribute('href', /^mailto:/);
+    // FoWA opens its public case study; the others still ask by email until theirs exist.
+    await expect(ctas.first()).toHaveAttribute('href', '/future-of-wealth-advisory');
+    await expect(ctas.first()).toContainText('Read the case study');
+    for (const a of (await ctas.all()).slice(1)) await expect(a).toHaveAttribute('href', /^mailto:/);
     await open(page, { width: 390, height: 844 });
     expect((await page.locator('#h-work').boundingBox())!.y).toBeLessThan(844);
   });

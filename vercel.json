@@ -49,6 +49,9 @@
   "functions": {
     "api/creature.js": {
       "maxDuration": 30
+    },
+    "api/case.js": {
+      "includeFiles": "beta/api/_lib/deep/**"
     }
   }
 }

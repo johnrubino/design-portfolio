@@ -1,0 +1,1708 @@
+{
+ "slug": "fowa",
+ "title": "Designing for a System in Transition",
+ "subtitle": "BNY Pershing was consolidating two platforms into one. I helped reimagine how advisors open accounts and move assets — two workflows that touch millions of dollars daily but were failing users at every turn.",
+ "blocks": [
+  {
+   "type": "h3",
+   "text": "Two platforms, one future"
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "BNY Pershing's Wealth Services group operates two platforms: NetX360+, a legacy system used by traditional broker-dealers and their advisors, and Wove, a newer platform built for RIAs. The company's long-term strategy is to consolidate these into a single unified experience — Wove — with features white-labeled based on client needs."
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "But you can't flip a switch. NetX360 has decades of features Wove doesn't yet support. The transition happens piece by piece, workflow by workflow."
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "Our team was asked to envision what two critical workflows — New Account Opening and Asset Movement — should look like in that future state. Not incremental improvements to the legacy system, but a rethinking of how these experiences should work when built from the ground up."
+    }
+   ]
+  },
+  {
+   "type": "h3",
+   "text": "One project, two workflows"
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "This case study covers both workflows in sequence. They share a research foundation and a common design philosophy, but each had distinct problems and required distinct solutions."
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "Part One",
+     "b": true
+    },
+    {
+     "t": " covers New Account Opening — a multi-participant workflow with the highest advisor pain point rating in our research."
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "Part Two",
+     "b": true
+    },
+    {
+     "t": " covers Asset Movement — a more transactional flow where the legacy interface was creating directional fear and operational risk."
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "The design principles that emerged from each, and how they converged, are documented in the closing section."
+    }
+   ]
+  },
+  {
+   "type": "part",
+   "label": "Part One",
+   "title": "New Account Opening"
+  },
+  {
+   "type": "h2",
+   "text": "Discovery: Understanding the Problem Before Designing the Solution"
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "Before any design work began, our research team conducted extensive discovery across two workstreams. The Custody Client Research surveyed clients spanning every key persona — advisors, operations staff, client associates, compliance managers, and senior leaders — to understand where pain was concentrated across the full scope of advisor responsibilities. Running alongside this, the team conducted moderated research sessions and a full journey mapping exercise to understand how account opening actually worked in practice, firm by firm, day by day."
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "The picture that emerged wasn't abstract. It was specific, consistent, and in some cases striking. Here's what we found."
+    }
+   ]
+  },
+  {
+   "type": "h3",
+   "text": "Account opening was the single biggest pain point advisors had"
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "When asked to rate pain across all their daily tasks, advisors ranked \"Onboard clients and/or open accounts\" as their highest pain point — above trading, transfers, and every other workflow."
+    }
+   ]
+  },
+  {
+   "type": "figure",
+   "alt": "Advisor and Portfolio Manager persona pain point ratings chart — onboarding ranked highest across all task categories",
+   "caption": "Advisor and Portfolio Manager persona pain point ratings chart — onboarding ranked highest across all task categories. Quantitative data confirmed what interviews had been surfacing: account opening wasn't just painful, it was the most painful thing advisors did.",
+   "src": "custody-client-research-summary.webp",
+   "w": 1040,
+   "h": 588
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "Zooming out from that finding, four themes emerged across all the research that would anchor every design decision that followed:"
+    }
+   ]
+  },
+  {
+   "type": "list",
+   "ordered": true,
+   "items": [
+    [
+     {
+      "t": "Intuitiveness over efficiency",
+      "b": true
+     },
+     {
+      "t": " — Reducing reliance on external help — calls to reps, tech support, help desks — was critical. Intuitiveness directly correlates to speed."
+     }
+    ],
+    [
+     {
+      "t": "Integration and interoperability",
+      "b": true
+     },
+     {
+      "t": " — Users wanted data entered once and populated everywhere. They wanted their existing tools to communicate."
+     }
+    ],
+    [
+     {
+      "t": "Less is more",
+      "b": true
+     },
+     {
+      "t": " — Users wanted to complete only required fields. Less input meant less time spent and more cognitive bandwidth for actual client work."
+     }
+    ],
+    [
+     {
+      "t": "Information organization",
+      "b": true
+     },
+     {
+      "t": " — Users wanted systematic ways to track progress, clearer signals about what was required versus missing, and persistent visibility into where they were in the process."
+     }
+    ]
+   ]
+  },
+  {
+   "type": "figure",
+   "alt": "Expectations for Account Opening research slide — the four themes visualized as a synthesized framework",
+   "caption": "Expectations for Account Opening research slide — the four themes visualized as a synthesized framework. Four themes synthesized from discovery — these became the design principles for the entire NAO redesign.",
+   "src": "problem-framework-synthesizing-research.webp",
+   "w": 1600,
+   "h": 900
+  },
+  {
+   "type": "h3",
+   "text": "The process was an ecosystem problem, not a form problem"
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "Digging deeper into how account opening actually worked in the field, the scale of the problem became clearer. Participants reported using at least 10 separate tools as part of their account opening process — Wealthbox, eMoney, Advent APX, Juncture, Envestnet, DST, NetX360, email, cloud storage, and handwritten notes."
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "The process itself took anywhere from 3 to 30 days depending on account type, compliance requirements, firm-specific processes, and how much back-and-forth was needed to gather client information."
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "This wasn't a usability problem with a single interface. It was an ecosystem problem with no center of gravity."
+    }
+   ]
+  },
+  {
+   "type": "figure",
+   "alt": "Integration and Interoperability research slide — the 10+ tools advisors used across a single account opening workflow",
+   "caption": "Integration and Interoperability research slide — the 10+ tools advisors used across a single account opening workflow. Ten or more tools. No unified workflow. No shared data layer. This was the reality advisors were working inside.",
+   "src": "intergration-and-interoperability-slide.webp",
+   "w": 1600,
+   "h": 900
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "And when we looked at the tool they were supposed to be using — NetX360 — it wasn't helping. Account opening presented itself as a clean 5-step process: Getting Started → Enter Account Info → Review Clients & Accounts → Choose Forms & Signature → Submit. The reality behind step two was a monolithic scrolling form — dozens of fields spanning client details, account attributes, regulatory requirements, and custodian features — with no indication of how much remained, which fields were required, or whether something critical had been missed."
+    }
+   ]
+  },
+  {
+   "type": "figure",
+   "alt": "Legacy NetX360 NAO interface — the 5-step wizard and account selection step",
+   "caption": "Legacy NetX360 NAO interface — the 5-step wizard and account selection step. The legacy interface: a 5-step wizard that implied simplicity and delivered something very different.",
+   "src": "legacy-netx360-wizard.webp",
+   "w": 1438,
+   "h": 913
+  },
+  {
+   "type": "figure",
+   "alt": "Legacy NetX360 NAO account info form — the dense scrolling field layout inside a single step",
+   "caption": "Legacy NetX360 NAO account info form — the dense scrolling field layout inside a single step. Inside \"Enter Account Info\": a monolithic form with no progress signal, no end visible, and no way to know what was blocking you.",
+   "src": "legacy-netx360-form.webp",
+   "w": 1430,
+   "h": 1107
+  },
+  {
+   "type": "h3",
+   "text": "Pain clustered at every phase — and worst at the end"
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "The journey mapping work traced the full account opening experience across six phases: Setup → Prepare → Input → Get Signature → Check Status & Resolve Issues → Locate New Account. Pain was present throughout, but it concentrated hardest at \"Check Status & Resolve Issues\" — where NIGO (Not In Good Order) rejections accumulated and users had no clear path to understanding what was wrong or who could fix it."
+    }
+   ]
+  },
+  {
+   "type": "figure",
+   "alt": "Client Onboarding experience flow and pain points — six-phase journey map with pain point annotations",
+   "caption": "Client Onboarding experience flow and pain points — six-phase journey map with pain point annotations. Pain mapped across six phases. The worst of it wasn't the form itself — it was the aftermath, when something went wrong and there was no visibility into why.",
+   "src": "cob-process-flowchart.webp",
+   "w": 1310,
+   "h": 570
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "The specific failure patterns were consistent across firms, regardless of size or structure."
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "Configuration didn't carry over.",
+     "b": true
+    },
+    {
+     "t": " When users copied an existing client's setup, preferences like e-delivery settings wouldn't transfer. Joint account configurations applied to one account but not both."
+    }
+   ]
+  },
+  {
+   "type": "quote",
+   "text": "My eDelivery preferences, I should be able to do that across the board for everybody or my additional account information — none of this ever flows over. I want it to be the same across everybody across all account types. I can tell you this is very, very time consuming.",
+   "by": "First Command"
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "Systems didn't talk to each other.",
+     "b": true
+    },
+    {
+     "t": " Advisors ran NetX360 and their CRM in parallel windows, manually syncing status between them after every action."
+    }
+   ]
+  },
+  {
+   "type": "quote",
+   "text": "Our CRM doesn't talk to NetX360 at all, so the advisors are basically doing it in parallel. They've got NetX360 open, they've got the CRM open, so they have a Pershing account assigned to them, they go upload the documents into NetX360 to kick off this account opening. Then update my workflow and now the account got opened. In the CRM they mark the account got open, account open date.",
+   "by": "Ops Manager, Captrust"
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "Multiple accounts meant multiple signature envelopes.",
+     "b": true
+    },
+    {
+     "t": " Opening five accounts for one client meant five separate envelopes — a friction point with an obvious fix that had never been made."
+    }
+   ]
+  },
+  {
+   "type": "quote",
+   "text": "If we have multiple accounts, we'll open multiple accounts. We would like to have instead of five different envelopes go, if it's five different accounts, have one envelope go.",
+   "by": "COO, Davenport"
+  },
+  {
+   "type": "h3",
+   "text": "The cognitive picture: hidden complexity at every turn"
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "Beyond the workflow failures, research surfaced a deeper cognitive burden. Different tools used different terminology. Compliance minimums varied by firm. Context lived in a dozen places at once. Advisors weren't just filling out forms — they were holding an entire process in their heads because nothing was designed to hold it for them."
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "What users consistently described wanting was straightforward: in-context help when they had questions, the ability to toggle optional fields on only when relevant, a clear view of what was pending and who owned it, and a way to collect sensitive client data directly rather than relaying it over the phone."
+    }
+   ]
+  },
+  {
+   "type": "figure",
+   "alt": "Cognitive Load research slide — pain points around information overload and the mental cost of working across disconnected systems",
+   "caption": "Cognitive Load research slide — pain points around information overload and the mental cost of working across disconnected systems. Advisors described account opening as cognitively exhausting — not because any one step was complicated, but because complexity was hidden, distributed, and unmanaged.",
+   "src": "congnitive-load-slide.webp",
+   "w": 1600,
+   "h": 900
+  },
+  {
+   "type": "h3",
+   "text": "The finding that shaped everything: advisors never start with complete information"
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "One discovery finding had more design implications than any other: advisors rarely have all the information they need when they begin an application. They start with what they have, then spend days or weeks chasing clients for income details, beneficiary information, and regulatory disclosures."
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "The legacy system had no model for this reality. You either completed the form or you didn't. There was no partial progress, no way to flag what was missing, and no mechanism for routing specific fields to clients for direct input."
+    }
+   ]
+  },
+  {
+   "type": "h3",
+   "text": "What the research pointed toward"
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "Taken together, the discovery work made one thing clear: this wasn't about making the form shorter or the interface cleaner. It was about four structural failures that needed structural solutions:"
+    }
+   ]
+  },
+  {
+   "type": "list",
+   "ordered": true,
+   "items": [
+    [
+     {
+      "t": "Visibility",
+      "b": true
+     },
+     {
+      "t": " — Users couldn't see where they were, what was complete, or what was blocking them"
+     }
+    ],
+    [
+     {
+      "t": "Flexibility",
+      "b": true
+     },
+     {
+      "t": " — A linear form didn't match non-linear work; users needed to move freely across sections"
+     }
+    ],
+    [
+     {
+      "t": "Integration",
+      "b": true
+     },
+     {
+      "t": " — 10+ tools meant constant context-switching and repeated manual data entry"
+     }
+    ],
+    [
+     {
+      "t": "Communication",
+      "b": true
+     },
+     {
+      "t": " — Missing information required chasing clients through separate channels with no audit trail"
+     }
+    ]
+   ]
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "Our design benchmark became the \"TurboTax-like experience\" that participants kept referencing — guided, intuitive, and honest about complexity rather than burying it."
+    }
+   ]
+  },
+  {
+   "type": "h4",
+   "text": "The Core Question"
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "\"How might we make a complex, multi-participant workflow navigable without hiding its true complexity?\""
+    }
+   ]
+  },
+  {
+   "type": "h2",
+   "text": "Exploring the Solution Space"
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "With research findings defined, we moved into structured exploration. The goal wasn't to find the most visually interesting pattern — it was to find the structural model that best fit how advisors actually worked."
+    }
+   ]
+  },
+  {
+   "type": "figure",
+   "alt": "Full wireframe exploration grid — multiple NAO navigation pattern approaches laid out together",
+   "caption": "Full wireframe exploration grid — multiple NAO navigation pattern approaches laid out together. Exploration phase: mapping competing navigation patterns before committing to a direction.",
+   "src": "wireframes-grouping.webp",
+   "w": 1600,
+   "h": 1394
+  },
+  {
+   "type": "h3",
+   "text": "Pre-flow: reducing complexity before it starts"
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "One research insight stood out: users were spending significant time configuring accounts that could have been set up faster with the right upfront decisions. We explored a pre-flow pattern that would capture key choices — custodian, account type, sub-type — before entering the main form."
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "This served two purposes: it filtered out irrelevant fields based on account type, and it gave users a sense of forward momentum before encountering more complex form sections."
+    }
+   ]
+  },
+  {
+   "type": "figure",
+   "alt": "Pre-flow wireframes — Custodian → Account Type → Sub Type progression",
+   "caption": "Pre-flow wireframes — Custodian → Account Type → Sub Type progression. Pre-flow: three upfront decisions that reduce the number of fields shown downstream.",
+   "src": "wireframe-preflow.webp",
+   "w": 1440,
+   "h": 1346
+  },
+  {
+   "type": "h3",
+   "text": "Three competing navigation approaches"
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "For the core form, we evaluated three distinct structural patterns:"
+    }
+   ]
+  },
+  {
+   "type": "h4",
+   "text": "Approach 1 — Sidebar stepper"
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "A traditional stepped sidebar showing major sections: Client Details, Account Details, Documents, Funding Instructions, Review. Linear, familiar, but limited visibility into sub-tasks within each step."
+    }
+   ]
+  },
+  {
+   "type": "figure",
+   "alt": "Sidebar stepper wireframe — traditional linear step-by-step navigation in the left rail",
+   "caption": "Sidebar stepper wireframe — traditional linear step-by-step navigation in the left rail. Approach 1: familiar, but limited visibility into what lived inside each step.",
+   "src": "wireframe.webp",
+   "w": 1440,
+   "h": 1346
+  },
+  {
+   "type": "h4",
+   "text": "Approach 2 — To-Do dashboard"
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "A fundamentally different model — presenting the entire workflow as a task list with completion percentages. Sections show status at a glance and expand to reveal remaining items. This reframed NAO as a project to manage rather than a form to fill out."
+    }
+   ]
+  },
+  {
+   "type": "figure",
+   "alt": "To-Do dashboard wireframe — NAO presented as a task list with progress percentages and expandable sections",
+   "caption": "To-Do dashboard wireframe — NAO presented as a task list with progress percentages and expandable sections. Approach 2: NAO as a project — every section visible, completion tracked throughout.",
+   "src": "wireframe-2.webp",
+   "w": 1440,
+   "h": 1346
+  },
+  {
+   "type": "h4",
+   "text": "Approach 3 — Full-page form with progress indicators"
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "Keeping the form as the primary experience but adding progress signals and section navigation. Less structural change, more incremental improvement to the existing paradigm."
+    }
+   ]
+  },
+  {
+   "type": "h3",
+   "text": "The open design questions"
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "Exploration surfaced specific decisions we needed to resolve:"
+    }
+   ]
+  },
+  {
+   "type": "list",
+   "ordered": false,
+   "items": [
+    [
+     {
+      "t": "Where does the To-Do list or stepper live? Sidebar? Top nav? Collapsible?"
+     }
+    ],
+    [
+     {
+      "t": "Where is the \"Next\" button? Fixed footer? Inline with content? In the nav?"
+     }
+    ],
+    [
+     {
+      "t": "How do we handle sub-flows? Modal overlay? Full page? Dedicated flow?"
+     }
+    ],
+    [
+     {
+      "t": "What's the right level of detail? Major sections only? Every field group?"
+     }
+    ]
+   ]
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "These weren't visual preferences — they had direct implications for how users would understand and move through complexity."
+    }
+   ]
+  },
+  {
+   "type": "h3",
+   "text": "The collaborative flow"
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "One exploration directly addressed the finding that advisors often lacked complete client information mid-application. We designed a flow where advisors could invite clients to fill in protected personal information (PPI) directly — Social Security numbers, income details, financial information clients might not want to share over the phone."
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "The flow branched: advisors would collect basic contact information first, then send a secure link to the client. The client would complete their section, the data would merge back into the application, and both parties could see what was complete versus pending."
+    }
+   ]
+  },
+  {
+   "type": "figure",
+   "alt": "Proposed collaborative flow diagram — showing advisor and client parallel paths converging at account completion",
+   "caption": "Proposed collaborative flow diagram — showing advisor and client parallel paths converging at account completion. Collaborative flow: advisor collects contact info, client fills in sensitive fields directly, data merges automatically.",
+   "src": "nao-vision-proposed-flow.webp",
+   "w": 1600,
+   "h": 573
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "This concept surfaced a specific UI element: a \"Send to client\" toggle on form sections containing PPI — a persistent affordance that made the collaborative model explicit rather than buried in settings."
+    }
+   ]
+  },
+  {
+   "type": "figure",
+   "alt": "Send to client toggle — shown in context within the Contact and Personal Information form section",
+   "caption": "Send to client toggle — shown in context within the Contact and Personal Information form section. \"Send to client\" toggle: the UI expression of the collaborative flow pattern.",
+   "src": "wireframe-send-to-client-toogle.webp",
+   "w": 1440,
+   "h": 1346
+  },
+  {
+   "type": "h3",
+   "text": "The To-Do List pattern emerges"
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "After evaluating all three approaches against the research findings, the To-Do List pattern was the clear direction. It was the only model that addressed all four structural problems identified in discovery simultaneously:"
+    }
+   ]
+  },
+  {
+   "type": "list",
+   "ordered": false,
+   "items": [
+    [
+     {
+      "t": "Visibility",
+      "b": true
+     },
+     {
+      "t": " — every section and its completion status visible at all times"
+     }
+    ],
+    [
+     {
+      "t": "Flexibility",
+      "b": true
+     },
+     {
+      "t": " — users can navigate to any section at any point, in any order"
+     }
+    ],
+    [
+     {
+      "t": "Communication",
+      "b": true
+     },
+     {
+      "t": " — missing or incomplete sections flagged persistently, not buried in error states"
+     }
+    ],
+    [
+     {
+      "t": "Progress",
+      "b": true
+     },
+     {
+      "t": " — completion percentage gives users a genuine sense of forward movement"
+     }
+    ]
+   ]
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "The key structural insight: instead of choosing between a linear stepper or a task dashboard, we could have both — a persistent navigation that functions as a live checklist, with section-level completion states and free navigation throughout."
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "With a clear structural direction established, we moved into design."
+    }
+   ]
+  },
+  {
+   "type": "h2",
+   "text": "The Design"
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "The exploration phase gave us a structural model. The design phase gave it form — working through what the To-Do List actually looked like in practice, how each component behaved, and how the collaborative flow translated into a finished UI."
+    }
+   ]
+  },
+  {
+   "type": "h3",
+   "text": "The To-Do List in high fidelity"
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "The final NAO experience opens with the pre-flow — a focused three-step setup that captures custodian, account type, and sub-type before the main form begins. These upfront decisions filter out irrelevant fields downstream and give users a sense of momentum before encountering more complex sections."
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "From there, the To-Do List becomes the persistent backbone of the experience. Every section is visible in the left rail with its completion state — not started, in progress, complete. Users can jump to any section at any time. The form panel on the right updates to reflect wherever they are."
+    }
+   ]
+  },
+  {
+   "type": "figure",
+   "alt": "Final NAO To-Do List design — high fidelity, showing the persistent left-rail navigation with completion states and the active form panel",
+   "caption": "Final NAO To-Do List design — high fidelity, showing the persistent left-rail navigation with completion states and the active form panel. The To-Do List in high fidelity: full workflow visibility, non-linear navigation, completion tracking throughout.",
+   "src": "to-do-list-high-fidelity-design.webp",
+   "w": 1440,
+   "h": 980
+  },
+  {
+   "type": "h3",
+   "text": "The send-to-client capability"
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "One of the most direct design responses to a research finding: advisors rarely have all client information when they begin an application, and the legacy system had no model for that reality. The finished design surfaces a \"Send to client\" toggle on any form section containing protected personal information — Social Security numbers, income details, financial data clients might not want to relay verbally."
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "The flow is straightforward: an advisor completes the fields they have access to, toggles the section to send, and the client receives a secure link to fill in their portion directly. Both parties can see what's complete and what's pending without any back-and-forth."
+    }
+   ]
+  },
+  {
+   "type": "h3",
+   "text": "Validating the Design"
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "With the core NAO designs complete, our research team conducted a separate moderated validation study to test whether the new patterns actually worked in practice. The study tested four features — Set-up/Pre-flow, the To-Do List, Account Details, and Documents — across nine participants from both Pershing and non-Pershing firms."
+    }
+   ]
+  },
+  {
+   "type": "figure",
+   "alt": "Validation Research Summary slide — 4 features, 9 participants, 6 insights summary",
+   "caption": "Validation Research Summary slide — 4 features, 9 participants, 6 insights summary. Study scope: 4 features tested, 9 participants across Citi, Davenport, Lincoln, HTK, Ameriprise, Neuberger Berman, Treasure Valley, NYLife Securities, and T. Rowe Price.",
+   "src": "validation-research-summary-slide.webp",
+   "w": 1600,
+   "h": 900
+  },
+  {
+   "type": "h4",
+   "text": "The To-Do List: the clearest win"
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "The To-Do List was the design decision we were most confident about going into testing. The validation confirmed it — and gave us language for why it worked that was sharper than anything we'd articulated ourselves."
+    }
+   ]
+  },
+  {
+   "type": "quote",
+   "text": "I think having a checklist off to the side, it's really nice. It shows where I'm at in the process — so many times I feel like I can get lost, especially if it's a new workflow.",
+   "by": "Participant 6, Ameriprise"
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "The research team's synthesis put it plainly: the To-Do List palpably reduced cognitive load by indicating progress, location, and completion throughout the NAO process. Participants used it as both a checklist and a progress tracker simultaneously, and the ability to navigate non-linearly was called out as genuinely valuable — not a nice-to-have, but something that changed how manageable the process felt."
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "Users also pushed the concept further. Several participants asked whether the To-Do List could indicate who owned which tasks — surfacing the multi-participant reality of NAO directly in the interface rather than leaving it to be managed through email and phone calls."
+    }
+   ]
+  },
+  {
+   "type": "figure",
+   "alt": "To-do list cognitive load slide — annotated To-Do List showing useful for visual double-checking, indicating location in process",
+   "caption": "To-do list cognitive load slide — annotated To-Do List showing useful for visual double-checking, indicating location in process, and the question \"Where are the beneficiaries?\" Validation confirmed the To-Do List's core value — and surfaced the next design question: how might it show task ownership across participants?",
+   "src": "validation-research-to-do-list.webp",
+   "w": 1600,
+   "h": 900
+  },
+  {
+   "type": "h4",
+   "text": "The pre-flow: intuitive, with one friction point"
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "Participants found the pre-flow setup logical and easy to move through. Copy existing client was immediately understood and appreciated. The suggested clients association — linking existing client profiles to the new account — was intuitive without explanation."
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "The friction point was account type selection. Participants didn't want a flat grid of options — they wanted types organized by how they actually think about accounts: taxable versus non-taxable, retail versus retirement. Several participants described their firm's internal mental models for account categorization and noted the current structure didn't reflect them."
+    }
+   ]
+  },
+  {
+   "type": "quote",
+   "text": "We kind of break accounts up into four different types — it's all based on taxation really. Business accounts, retirement accounts, estate accounts, and individual non-qualified accounts.",
+   "by": "Participant 3, Treasure Valley Financial Planning"
+  },
+  {
+   "type": "figure",
+   "alt": "Pre-flow account type selection screen with participants discussing organization logic",
+   "caption": "Pre-flow account type selection screen with participants discussing organization logic. Account type selection: the pre-flow logic was sound, but the organization of account types needed to reflect how advisors actually categorize them — by tax treatment and management type.",
+   "src": "validation-research-pre-flow.webp",
+   "w": 1600,
+   "h": 900
+  },
+  {
+   "type": "h4",
+   "text": "Account Details: auto-fill as delight and concern"
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "The inclusion of trading restrictions in Account Details — pre-populated from existing client data — was a genuine surprise. Participants called it a unique innovation and expressed enthusiasm for the time it would save. Auto-filling known beneficiaries from existing profiles was similarly well-received."
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "But auto-fill also introduced a new responsibility. Participants wanted a clear visual mechanism to verify that auto-filled information was accurate — a highlight, a percentage indicator for beneficiary allocations, or some signal that flagged pre-populated fields as requiring confirmation before submission."
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "Groups and groupings remained a persistent confusion point. Most participants said they'd more naturally assign an account to a household than a billing or performance group — a mental model mismatch that the current design hadn't resolved."
+    }
+   ]
+  },
+  {
+   "type": "h4",
+   "text": "Documents: the select-and-send pattern landed"
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "The Documents section received strong positive sentiment. Participants appreciated that required documents were identified automatically, and several were enthusiastic about the select-and-send model — the ability to select specific forms and send them directly from within the NAO flow rather than switching to a separate tool."
+    }
+   ]
+  },
+  {
+   "type": "quote",
+   "text": "I like the document section, the select and send... if you could go into those documents and select like the form CRS, the form CRG, and whatever prospectus you need and it just did it in there, that would be awesome.",
+   "by": "Participant 5, NYLife Securities"
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "The clearest opportunity: required documents should be auto-checked and locked — visible but not removable — with optional documents surfaced in a separate section below. Participants also wanted to preview document content by clicking the hyperlink before sending, and to see suggested forms they might be missing."
+    }
+   ]
+  },
+  {
+   "type": "h4",
+   "text": "KYC placement: a structural change prompted by testing"
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "Users told us that Know Your Customer fields — broker-dealer affiliations, regulatory disclosures — felt misplaced inside Account Details. Compliance requirements have their own logic and their own responsible parties, and burying them within Account Details created cognitive friction."
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "The recommendation from the study was specific: KYC should sit closer to Client Details, above Account Details in the To-Do List structure. The fields themselves should also default to collapsed — most answers are \"No,\" and the \"if yes\" sub-sections should only expand when a positive answer is selected."
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "We restructured the To-Do List order as a direct result of this finding."
+    }
+   ]
+  },
+  {
+   "type": "figure",
+   "alt": "KYC section — Broker Dealer Affiliations and Regulatory positioned above Account Details in the To-Do List",
+   "caption": "KYC section — Broker Dealer Affiliations and Regulatory positioned above Account Details in the To-Do List. KYC repositioned: closer to Client Details, above Account Details, with conditional expansion for \"if yes\" fields.",
+   "src": "kyc-section-design.webp",
+   "w": 1440,
+   "h": 980
+  },
+  {
+   "type": "h4",
+   "text": "Submit ≠ create: the most important language fix"
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "The most nuanced finding from the study came at the end of the flow. The confirmation screen read \"New account has been created\" — but several participants pointed out that this was factually incorrect. If documents had just been sent for signature, the account hadn't been created yet. It wouldn't be created until those documents were signed, returned, and reviewed by an approver."
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "The design was implying a completed state that hadn't happened. And placing a \"Create new account\" button on the same screen as a creation confirmation made the contradiction visible."
+    }
+   ]
+  },
+  {
+   "type": "quote",
+   "text": "Yeah. Not created. It really hasn't been created until we upload documents.",
+   "by": "Participant 4, Davenport"
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "Three specific fixes emerged: language that reflected the actual account status at the point of submission, removal of the confirmation/create button contradiction, and making the account number clickable so users could navigate directly to the account page once it was active."
+    }
+   ]
+  },
+  {
+   "type": "part",
+   "label": "Part Two",
+   "title": "Asset Movement"
+  },
+  {
+   "type": "h2",
+   "text": "Discovery: A Different Problem, A Different Kind of Fear"
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "Asset Movement looks simpler than account opening on paper. It's transactional — move money from one place to another. But the research told a different story."
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "Discovery for Asset Movement drew from the same Custody Client Research that anchored the NAO work, supplemented by targeted sessions focused on how advisors and operations staff actually initiated and processed transfers day to day. What emerged wasn't a complexity problem. It was a confidence problem."
+    }
+   ]
+  },
+  {
+   "type": "h3",
+   "text": "The interface was creating fear"
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "The deepest finding wasn't about missing features or slow processes. It was about trust — specifically, the lack of it."
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "The legacy experience offered multiple entry points into the same workflow: the Balance screen, the Profile tab, Servicing Asset Movement. Each path looked and behaved slightly differently. Forms for supporting documentation lived on a separate screen from the transfer itself, forcing reviewers to manually match documents to requests with no connective tissue between them."
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "The result was an interface that made advisors afraid to use it."
+    }
+   ]
+  },
+  {
+   "type": "quote",
+   "text": "I'm scared somebody's going to click 'to' and send somewhere totally different because you didn't choose what you were trying to do from the beginning.",
+   "by": ""
+  },
+  {
+   "type": "figure",
+   "alt": "Asset Movement pain points diagram — multiple entry points, fragmented form structure, directional confusion mapped across the experience",
+   "caption": "Asset Movement pain points diagram — multiple entry points, fragmented form structure, directional confusion mapped across the experience. Asset Movement pain points: three entry points into the same workflow, documents living separately from transfers, and directional confusion at the moment of highest stakes.",
+   "src": "asset-movement-pain-points-slide.webp",
+   "w": 1600,
+   "h": 900
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "This wasn't a minor usability issue. Advisors were moving client money. A mistake wasn't recoverable with an undo button. The design had to make the right action obvious and the wrong action nearly impossible."
+    }
+   ]
+  },
+  {
+   "type": "h3",
+   "text": "Two personas, two fundamentally different needs"
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "Research also surfaced a meaningful split — two user types with fundamentally different relationships to the same workflow."
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "Advisors",
+     "b": true
+    },
+    {
+     "t": " initiated transfers occasionally. They needed guidance through the process and cared most about not making a costly mistake with client money. Speed was secondary to confidence."
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "Home Office and Operations staff",
+     "b": true
+    },
+    {
+     "t": " processed transfers all day, every day. They needed to move fast, see everything at once, and get through high volumes without being walked through steps they already knew cold."
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "The same interface couldn't serve both equally. That tension shaped everything that came next."
+    }
+   ]
+  },
+  {
+   "type": "h3",
+   "text": "Exploration: Two Users, Two Approaches"
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "With two distinct personas pulling in different directions, we explored the solution space along two parallel tracks before narrowing to a single direction."
+    }
+   ]
+  },
+  {
+   "type": "h4",
+   "text": "The power user approach"
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "For operations staff, we explored a single-page model where every element of the transfer — Assets, Schedule, Method, Documents — was visible simultaneously, with a Transfer Details sidebar showing a running summary on the right."
+    }
+   ]
+  },
+  {
+   "type": "figure",
+   "alt": "Power user single-page wireframe — Assets, Schedule, Method, and Documents all visible at once with Transfer Details sidebar",
+   "caption": "Power user single-page wireframe — Assets, Schedule, Method, and Documents all visible at once with Transfer Details sidebar. Power user exploration: everything on one screen, no steps, no guidance — just speed.",
+   "src": "asset-movement-wireframes-power-user-approach.webp",
+   "w": 1440,
+   "h": 1399
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "We ultimately paused development on the power user flow to concentrate on the advisor experience — it had clearer near-term priority, and the structural patterns we established there would inform the operations design in a future phase."
+    }
+   ]
+  },
+  {
+   "type": "h4",
+   "text": "The advisor approach: first iteration"
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "For advisors, our first direction used a horizontal stepper inside a modal: Accounts → Assets → Schedule → Method → Documents → Submit. Each step was a discrete page. Navigation was linear."
+    }
+   ]
+  },
+  {
+   "type": "figure",
+   "alt": "V1 Asset Movement design — modal with horizontal stepper showing all six steps",
+   "caption": "V1 Asset Movement design — modal with horizontal stepper showing all six steps. V1: a step-by-step modal that offered guidance but sacrificed visibility of the full transfer.",
+   "src": "asset-movement-horizontal-stepper-design.webp",
+   "w": 1440,
+   "h": 980
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "To pressure-test this direction, we ran a moderated usability study on V1 with 11 advisors across Cambridge, Davenport, Mutual of Omaha, Northwestern Mutual, Sensible Financial Planning, Spire Wealth Management, Wealth Enhancement Group, and Wood Opel Financial Advisors. The findings were specific and actionable."
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "The step-by-step structure was working — most participants said the order made sense and matched how they thought about the process. But the modal format created a clear problem: at no point could users see the full picture of what they were building. Each step replaced the last. By the time they reached Review, they were reconstructing the transfer from memory rather than reading it back from the screen."
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "The Documents step caused consistent confusion. Users thought it was a summary page. They expected documents to be sent to clients for signature — not uploaded by the advisor. And the single authorization path couldn't accommodate how different firms handled approvals."
+    }
+   ]
+  },
+  {
+   "type": "quote",
+   "text": "Thought Documents section was a summary page of transfer.",
+   "by": ""
+  },
+  {
+   "type": "quote",
+   "text": "Expected after submitting that the documents would be sent to client to sign.",
+   "by": ""
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "Beyond the structural issues, the study surfaced a specific list of things V1 wasn't providing that users needed:"
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "A transfer record they could save.",
+     "b": true
+    },
+    {
+     "t": " Advisors aren't just completing a transaction — they're building a paper trail for client files. V1 gave them no way to do this."
+    }
+   ]
+  },
+  {
+   "type": "quote",
+   "text": "I double and triple check everything. So that summary I need is usually that summary. I save it. I save it in a PDF and put in the client's file. So I would want some type of documentation — this is what happened.",
+   "by": "Advisor, Best Wealth Advisory"
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "Standing instructions at the point of need.",
+     "b": true
+    },
+    {
+     "t": " Users expected to save and reuse common transfer configurations — destination accounts, recurring amounts, routing details — without re-entering them each time."
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "Critical data that was absent or unclear.",
+     "b": true
+    },
+    {
+     "t": " Account numbers, available cash balances, tax withholding options, lot selection for security transfers, verbal authorization options, and a confirmation number upon completion. Several were missing entirely."
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "Clarity on recurring vs. one-time dates.",
+     "b": true
+    },
+    {
+     "t": " Users consistently conflated the two. The interface treated them identically."
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "A clear next step after submission.",
+     "b": true
+    },
+    {
+     "t": " Once submitted, the interface went quiet. Users didn't know what happened next, who was reviewing it, or when to expect confirmation."
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "The guidance was working. The visibility, the documentation, and the flexibility weren't."
+    }
+   ]
+  },
+  {
+   "type": "h2",
+   "text": "The Design: The Collapsing Stepper"
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "The V1 feedback pointed to a clear tension: advisors needed the guidance of a stepped flow, but they also needed to see the full transfer take shape as they built it. Those two things felt like opposites — until we found a structure that could hold both."
+    }
+   ]
+  },
+  {
+   "type": "h3",
+   "text": "How it works"
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "Instead of separate pages, each step lives inline on the same screen. As users complete a step, it collapses into a compact summary card showing just the essential information — with an Edit button to reopen it at any time. The next step expands automatically below."
+    }
+   ]
+  },
+  {
+   "type": "figure",
+   "alt": "V2 Asset Movement collapsing stepper — completed steps shown as summary cards, active step expanded, full transfer visible as it builds",
+   "caption": "V2 Asset Movement collapsing stepper — completed steps shown as summary cards, active step expanded, full transfer visible as it builds. V2: the collapsing stepper. Each completed step collapses to a summary, building the full transfer picture progressively.",
+   "src": "asset-movement-v2.webp",
+   "w": 1440,
+   "h": 1059
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "By the time users reach Review, they haven't navigated away from anything. The entire transfer — accounts, assets, schedule, method, documents — is visible on one screen as a series of confirmed cards. There's nothing to reconstruct from memory."
+    }
+   ]
+  },
+  {
+   "type": "h3",
+   "text": "Direction locked from the start"
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "The feature that addressed the fear finding most directly: once accounts are confirmed in step one, the direction of the transfer — \"Hayden Oswin Individual → JP Morgan Chase\" — is locked and visible at the top of the screen for the rest of the flow."
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "No matter how many steps follow, the answer to \"where is this money going?\" is always on screen. The anxiety that the legacy interface created by obscuring direction until the final review simply doesn't exist in this model."
+    }
+   ]
+  },
+  {
+   "type": "h3",
+   "text": "Saved instructions surfaced at the point of need"
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "Research showed that advisors frequently repeated the same transfers — the same accounts, the same destinations, the same amounts. The legacy experience required manually re-entering everything each time."
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "The redesign surfaces Saved Instructions and Recently Used transfers directly in the destination selection step — not buried in settings, not requiring a separate lookup. Common transfers are one tap away at the exact moment they're needed."
+    }
+   ]
+  },
+  {
+   "type": "figure",
+   "alt": "Transfer To dropdown — Saved Instructions and Recently Used sections visible immediately on opening",
+   "caption": "Transfer To dropdown — Saved Instructions and Recently Used sections visible immediately on opening. Saved Instructions at the point of need: the most common transfers one tap away, no context-switching required.",
+   "src": "asset-movement-transfer-to-dropdown.webp",
+   "w": 1440,
+   "h": 1000
+  },
+  {
+   "type": "h3",
+   "text": "Method follows asset type"
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "One key structural decision came from the design lead: instead of asking users to choose a transfer method upfront, we ask what assets are being transferred first. Available methods then filter automatically based on what makes sense for that asset type."
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "This removes a failure mode — users selecting incompatible method and asset combinations — and removes cognitive load from advisors who may not know which methods apply to their specific situation."
+    }
+   ]
+  },
+  {
+   "type": "figure",
+   "alt": "Method step — ACH, Check, and Wire options shown with estimated time and cost, filtered by asset type",
+   "caption": "Method step — ACH, Check, and Wire options shown with estimated time and cost, filtered by asset type. Method options filtered by asset type: users see only what's valid for their transfer, with time and cost visible upfront.",
+   "src": "asset-movement-method-design.webp",
+   "w": 1440,
+   "h": 1000
+  },
+  {
+   "type": "h3",
+   "text": "Edit without losing context"
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "Every completed summary card carries an Edit button. Users can return to any earlier step, make a change, and the subsequent steps update to reflect it — without starting over or losing work already done."
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "This was a direct response to the anxiety the legacy interface created. In the old experience, going back often meant losing progress. In the collapsing stepper, nothing is permanent until submission, and everything is recoverable."
+    }
+   ]
+  },
+  {
+   "type": "h2",
+   "text": "The Common Thread"
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "Two workflows. Different timelines. Different risk profiles. Different users. NAO is a multi-participant process that can take weeks. Asset Movement is a high-stakes transaction that takes minutes. On the surface they have almost nothing in common."
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "But the same five principles emerged from both — independently, through separate research, separate exploration phases, and separate validation efforts."
+    }
+   ]
+  },
+  {
+   "type": "h3",
+   "text": "Make complexity visible, not smaller"
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "The instinct in both workflows was to simplify — to reduce, hide, or abstract complexity so users wouldn't feel overwhelmed. The research said the opposite. Users weren't afraid of complexity. They were afraid of hidden complexity. They needed to see the full shape of what they were doing."
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "In NAO, that meant showing every section of the workflow upfront in the To-Do List rather than revealing it one step at a time. In Asset Movement, it meant keeping every completed step visible on screen as a summary card rather than replacing it with the next one."
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "The design principle: don't hide what's hard. Make it navigable."
+    }
+   ]
+  },
+  {
+   "type": "h3",
+   "text": "Structure that flexes"
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "Both workflows had users who needed to move non-linearly. In NAO, advisors rarely have complete client information when they start — they need to jump between sections as information arrives. In Asset Movement, experienced users needed to edit a step they'd already completed without starting over."
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "Linear forms punish non-linear work. The design in both cases offered guidance without enforcing sequence — a structure that held the user's place while giving them freedom to move."
+    }
+   ]
+  },
+  {
+   "type": "h3",
+   "text": "Progress as a first-class feature"
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "In both workflows, users had no reliable way to know where they were, how much remained, or what was blocking them. This wasn't a minor friction — it was the source of anxiety that made advisors double-check everything, call their reps, and avoid the tool entirely."
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "Progress indicators aren't decorative. In NAO, completion states in the To-Do List told users what was done and what wasn't. In Asset Movement, the locked direction header and building summary cards told users exactly where their transfer stood at every moment. Both designs treated progress visibility as functional, not ornamental."
+    }
+   ]
+  },
+  {
+   "type": "h3",
+   "text": "Information at the point of need"
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "Users shouldn't have to go looking for what they need mid-task. In NAO, the send-to-client toggle lives on the form section where the need arises — not in settings, not in a separate flow. In Asset Movement, saved instructions and recently used transfers surface at the destination selection step — the exact moment they're useful."
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "The pattern: anticipate where users will need something and surface it there, not somewhere logical but elsewhere."
+    }
+   ]
+  },
+  {
+   "type": "h3",
+   "text": "Honest end states"
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "Both workflows had interfaces that implied completion before it had occurred. In NAO, \"New account has been created\" appeared before documents were signed or approvals granted. In Asset Movement, submission implied resolution when review still followed."
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "In both cases, the fix was the same: make the interface reflect what was actually true at that moment. Not aspirational. Not simplified. Honest."
+    }
+   ]
+  },
+  {
+   "type": "h2",
+   "text": "Outcomes"
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "New Account Opening",
+     "b": true
+    }
+   ]
+  },
+  {
+   "type": "table",
+   "rows": [
+    [
+     "What changed",
+     "What it enabled"
+    ],
+    [
+     "To-Do List replaced linear stepper",
+     "Non-linear navigation; full workflow visible at all times"
+    ],
+    [
+     "Pre-flow scoping",
+     "Irrelevant fields filtered before the main form begins"
+    ],
+    [
+     "Send-to-client capability",
+     "Client data collected directly; no relay through advisor"
+    ],
+    [
+     "KYC promoted to its own section",
+     "Compliance requirements separated from contact fields"
+    ],
+    [
+     "Submission language corrected",
+     "Honest account status at every point in the process"
+    ]
+   ]
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "Asset Movement",
+     "b": true
+    }
+   ]
+  },
+  {
+   "type": "table",
+   "rows": [
+    [
+     "What changed",
+     "What it enabled"
+    ],
+    [
+     "Collapsing stepper replaced modal",
+     "Full transfer visible as it builds; edit without losing context"
+    ],
+    [
+     "Direction locked from step one",
+     "Transfer destination confirmed and visible throughout"
+    ],
+    [
+     "Saved instructions surfaced at point of need",
+     "Common transfers accessible in one tap at the right moment"
+    ],
+    [
+     "Method filtered by asset type",
+     "Invalid method/asset combinations eliminated by design"
+    ],
+    [
+     "Confirmation state and next steps clarified",
+     "No ambiguity about what happens after submission"
+    ]
+   ]
+  },
+  {
+   "type": "h3",
+   "text": "What remained open"
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "Both designs are validated and staged for implementation as BNY Pershing's platform consolidation continues."
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "For NAO, the validation pointed toward a clear next iteration — multi-participant task ownership in the To-Do List, document preview before sending, and clearer account type categorization by tax treatment. For Asset Movement, the V1 study surfaced design questions that carry into the next phase: how verbal authorization options get surfaced, how recurring and one-time transfer dates are distinguished visually, and how confirmation numbers are surfaced immediately upon submission."
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "These aren't design failures. They're the natural output of a research loop that closed well: you learn what to do next because you tested what you built."
+    }
+   ]
+  },
+  {
+   "type": "h2",
+   "text": "Reflection"
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "The most striking thing about this project wasn't the design. It was the research gap."
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "The pain points advisors described in 2024 — the fragmented tools, the hidden complexity, the inability to track progress, the fear of making an irreversible mistake — matched documented research from 2018 almost exactly. Six years. The same problems, described in nearly the same language, by different people at different firms."
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "That's not a coincidence. It's what happens when structural problems get addressed with incremental solutions. Forms get shorter. Steps get labeled. Tooltips get added. But the underlying architecture stays the same. And so the pain stays the same."
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "What this project required wasn't a better form. It was a different mental model of what the workflow was doing. NAO isn't a form to fill out — it's a project to manage. Asset Movement isn't a step-by-step process — it's a high-stakes decision that needs to be visible from start to confirmation. The design followed from the reframe, not the other way around."
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "Working on a platform in transition also shaped how I thought about every decision. These designs don't live in a finished system. They live in a future state that's still being built, feature by feature, workflow by workflow. That changes the design constraint: you're not solving for today's edge cases. You're establishing patterns that need to hold up as the system grows around them. The To-Do List, the collapsing stepper, the send-to-client model — these aren't one-off solutions. They're structural decisions that will carry forward into every workflow that follows."
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "segs": [
+    {
+     "t": "The most durable design decisions in this project weren't the ones that solved for the immediate problem. They were the ones that would still make sense when the problem evolved."
+    }
+   ]
+  }
+ ]
+}
